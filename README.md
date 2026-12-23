@@ -1,7 +1,7 @@
 # DoD Fighter 2 (rebuild)
 
 Browser brawler with a depth lane, 3D toon graphics, 1v1 to 3v3. A separate project from the OpenLF2 mod
-(`main` branch of Kries-Dev/DoDFighter); nothing from Little Fighter 2 is used here.
+(Kries-Dev/DoDFighter); nothing from Little Fighter 2 is used here.
 
 `npm install`, `npm run dev`, `npm test`, `npm run build` (one self-contained `dist/index.html`).
 
@@ -9,7 +9,8 @@ Browser brawler with a depth lane, 3D toon graphics, 1v1 to 3v3. A separate proj
   match, and it can be copied and replayed: that is what rollback online play needs (tests cover it).
   `moves.ts` holds every attack as data; numbers start from the mod's DarthNox. `ai.ts` plays by pressing buttons.
 - `src/view/`: three.js. Reads the match, never changes it. `poses.ts` maps states and moves to animation clips.
-  `audio.ts` makes all sounds in code.
+  `cues.ts` says which recording belongs to which move, `audio.ts` plays them (tones made in code fill in where one is missing).
+  Recordings: Pixabay ids in `tools/sfx.json`; download them, then `python3 tools/import_sfx.py FOLDER`.
 - `tools/`: `poses.html` (clips as contact sheets), `shoot.mjs`, `play.mjs` (photographs the real game move by move;
   needs `npm run dev` and Chrome). `#test` in the address gives `window.dod` for stepping by hand.
 
