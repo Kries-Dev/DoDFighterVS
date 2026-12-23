@@ -2,7 +2,7 @@ import type { Fighter, GameEvent } from '../sim/types';
 import { cues } from './cues';
 import LIST from './sfx.json';
 
-// The music is Kries's own track, "Urban Jungle". The effects are recordings from Pixabay (public/sfx, see tools/sfx.json);
+// The music is Kries's own track, "Urban Jungle". The effects are mixed from public-domain (CC0) recordings (public/sfx, see tools/mix_sfx.py);
 // the tones made in code below only fill in while those load.
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -57,7 +57,7 @@ export class Sound {
   private sample(name: string, vol = 1, rate = 1, pan = 0, delay = 0): boolean {
     const takes = this.clips[name]; if (!takes?.length) return false;
     const c = this.ctx!, now = c.currentTime + delay;
-    if (now - (this.when[name] ?? -1) < 0.045) return true; // two at once is only louder, not better
+    if (now - (this.when[name] ?? -1) < (/^(effort|hurt)/.test(name) ? 0.3 : 0.045)) return true; // two at once is only louder, not better
     this.when[name] = now;
     let i = Math.floor(Math.random() * takes.length); if (takes.length > 1 && i === this.last[name]) i = (i + 1) % takes.length; this.last[name] = i;
     const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
@@ -78,7 +78,7 @@ export class Sound {
     o.connect(g).connect(this.out); o.start(t); o.stop(t + dur + 0.02);
   }
 
-  thunder() { if (!this.ctx || this.muted) return; const d = 0.5 + Math.random(); this.burst(2.6, 0.3, 'lowpass', 420, 50, 1, d); this.tone(2.2, 0.22, 'sine', 60, 26, d + 0.1); }
+  thunder() { if (!this.ctx || this.muted || this.sample('thunder', 0.25, 0.6, 0, 0.5 + Math.random())) return; const d = 0.5 + Math.random(); this.burst(2.6, 0.3, 'lowpass', 420, 50, 1, d); this.tone(2.2, 0.22, 'sine', 60, 26, d + 0.1); }
 
   play(e: GameEvent, who?: Fighter, pan = 0) {
     if (!this.ctx || this.muted) return;

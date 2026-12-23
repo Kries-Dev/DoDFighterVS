@@ -30,7 +30,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
   const pitch = f ? PITCH[f.char] ?? 1 : 1, how = e.with ?? '', m = material(how);
   const big = Math.min(1.25, 0.8 + e.power * 0.12);
   switch (e.kind) {
-    case 'swing': { const third = f?.move === 'slash3' || f?.move === 'runSlash' || f?.move === 'dashSlash'; return third ? [swish(f), [voice(f, 'effort'), 0.4, pitch]] : [swish(f)]; }
+    case 'swing': { if (f?.move === 'crescent') return [['wave', 0.9]]; const third = f?.move === 'slash3' || f?.move === 'runSlash' || f?.move === 'dashSlash'; return third ? [swish(f), [voice(f, 'effort'), 0.4, pitch]] : [swish(f)]; }
     case 'hit': return TICKING.includes(how) ? [[BLOW[m], 0.35, 1.2]] : [[BLOW[m], 0.8]];
     case 'knock': return [[BLOW[m], big], ['hit_heavy', 0.7, 0.9], [voice(f, 'hurt'), 0.5, pitch, 0.05]];
     case 'block': return m === 'blade' ? [['guard_blade', 0.55]] : [['guard', 0.6]];
@@ -42,7 +42,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'wall': return [['slam', 0.8, 1.15], ['fall', 0.8]];
     case 'thud': return [['fall', Math.min(1, 0.45 + e.power * 0.25)]];
     case 'burst': return [['dark', 0.7 + e.power * 0.12, 1.12 - e.power * 0.1]];
-    case 'tear': return [['tear', 0.8]];
+    case 'tear': return [['tear', 0.85]];
     case 'swap': return [['blink', 0.55]];
     case 'gun': return [['gun', 0.75]];
     case 'dry': return [['empty', 0.6]];
@@ -51,17 +51,17 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'bolt': return [['thunder', 1]];
     case 'fire': return f?.char === 'godschalk' ? [['skull', 0.8]] : [['fire', 0.9]];
     case 'beam': return [['laser', 0.8]];
-    case 'slam': return [['slam', 0.55 + Math.min(2, e.power) * 0.22]];
+    case 'slam': return f?.char === 'godschalk' ? [['safe', 1]] : [['slam', 0.55 + Math.min(2, e.power) * 0.22]];
     case 'heal': return f?.move === 'milk' ? [['drink', 0.9], ['heal', 0.5, 1, 0.35]] : [['heal', 0.6]];
     case 'rope': return [['whip', 0.7]];
     case 'smoke': return [['smoke', 0.8]];
     case 'coin': return [['coin', 0.7]];
     case 'whistle': return [['whistle', 0.7]];
     case 'grab': return [['grab', 0.8]];
-    case 'ko': return [[f && WOMEN.includes(f.char) ? 'hurt_f' : 'ko', 0.9, pitch], ['hit_heavy', 1.1, 0.75]];
+    case 'ko': return [[f && WOMEN.includes(f.char) ? 'ko_f' : 'ko', 0.9, pitch], ['hit_heavy', 1.1, 0.75]];
     case 'jump': return [['swish_fist', 0.2, 1.2]];
-    case 'land': return [['step', 0.5]];
-    case 'step': return [['step', 0.3]];
+    case 'land': return [['step', 0.4, 0.85]];
+    case 'step': return [['step', 0.22]];
     case 'nomp': return [['empty', 0.3, 0.7]];
   }
 }

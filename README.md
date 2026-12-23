@@ -10,7 +10,8 @@ Browser brawler with a depth lane, 3D toon graphics, 1v1 to 3v3. A separate proj
   `moves.ts` holds every attack as data; numbers start from the mod's DarthNox. `ai.ts` plays by pressing buttons.
 - `src/view/`: three.js. Reads the match, never changes it. `poses.ts` maps states and moves to animation clips.
   `cues.ts` says which recording belongs to which move, `audio.ts` plays them (tones made in code fill in where one is missing).
-  Recordings: Pixabay ids in `tools/sfx.json`; download them, then `python3 tools/import_sfx.py FOLDER`.
+  Recordings: `tools/mix_sfx.py` layers CC0 sounds from github.com/Robj1925/free-sfx-library (Kenney, Warfork, Ben Burnes, rubberduck, Wyzowl and others) into `public/sfx`.
+  Pixabay picks are listed in `tools/sfx.json`; if downloaded, `python3 tools/import_sfx.py FOLDER` puts them in instead.
 - `tools/`: `poses.html` (clips as contact sheets), `shoot.mjs`, `play.mjs` (photographs the real game move by move;
   needs `npm run dev` and Chrome). `#test` in the address gives `window.dod` for stepping by hand.
 
