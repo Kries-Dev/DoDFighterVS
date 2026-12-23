@@ -147,6 +147,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => { const bi
   stick.onpointerup = stick.onpointercancel = () => { input.release(dirs); knob.style.transform = ''; };
 }
 
+const PACE = 0.9; // the whole fight runs at 90%: Kries found full speed too hectic
 let accumulator = 0, last = 0, time = 0, slow = 0;
 const cam = { x: 800, h: 300 };
 // hits in a row on one fighter, shown on the side of the one who deals them
@@ -197,7 +198,7 @@ function frame(now: number) {
 function advance(real: number, render = true) {
   if (busy) return;
   sound.mood = !playing ? 0.6 : paused ? 0.35 : 1;
-  slow = Math.max(0, slow - real); const dt = paused ? 0 : real * (slow > 0 ? 0.35 : 1); time += dt; accumulator += dt * TICK_RATE;
+  slow = Math.max(0, slow - real); const dt = paused ? 0 : real * PACE * (slow > 0 ? 0.35 : 1); time += dt; accumulator += dt * TICK_RATE;
   while (accumulator >= 1) { accumulator--; tick(); }
   match.fighters.forEach((f, i) => views[i].update(f, accumulator, dt, time, street, fx.glow, f.state === 'held' ? match.fighters.find(o => o.hold === f.id) : undefined));
   fx.sync(match, accumulator, time, dt, id => views[match.fighters.findIndex(f => f.id === id)].pos); fx.update(dt);

@@ -29,7 +29,7 @@ function fighter(m: Match, e: Entry, x: number, z: number, face: 1 | -1): Fighte
   const c = CHARACTERS[e.char];
   return { id: m.nextId++, char: e.char, team: e.team, cpu: e.cpu, x, y: 0, z, vx: 0, vy: 0, vz: 0, face, state: 'idle', t: 0, move: '', hits: {},
     hp: c.hp, redHp: c.hp, mp: 200, guard: 0, stagger: 0, wall: 0, juggle: 0, invuln: 0, freeze: 0, buttons: 0, taps: [], buffer: 0,
-    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, summon: 0, ai: { until: 0, buttons: 0 } };
+    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, summon: 0, ai: { until: 0, buttons: 0, calm: false } };
 }
 
 /** Turns a fresh match into practice: the first fighter of team 2 becomes the dummy. */

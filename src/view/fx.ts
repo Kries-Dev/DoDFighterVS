@@ -60,13 +60,13 @@ export class Effects {
   event(e: GameEvent, team: number) {
     const s = depthScale(e.z), y = ground(e.z) + e.y * s, f = ground(e.z), foe = TEAM[1 - team] ?? TEAM[0], gold: [number, number, number] = [1, 0.62, 0.12], water: [number, number, number] = [0.55, 0.78, 1];
     switch (e.kind) {
-      case 'hit': this.pop(e.x, y, 0.36 + e.power * 0.08, 0.2); this.spray(9, e.x, y, f, e.face, 260, gold); this.shake = Math.max(this.shake, 1.8); break;
-      case 'knock': this.pop(e.x, y, 0.58 + e.power * 0.1, 0.3); this.put(2, e.x, y, 150, 150, 0.32, new THREE.Vector3(1, 0.8, 0.4)); this.spray(20, e.x, y, f, e.face, 430, gold, 14); this.shake = Math.max(this.shake, 4.5); this.zoom = 1; break;
+      case 'hit': this.pop(e.x, y, 0.2 + e.power * 0.06, 0.16); this.spray(6, e.x, y, f, e.face, 240, gold); this.shake = Math.max(this.shake, 0.9); break;
+      case 'knock': this.pop(e.x, y, 0.34 + e.power * 0.07, 0.22); this.put(2, e.x, y, 96, 96, 0.26, new THREE.Vector3(1, 0.8, 0.4)); this.spray(13, e.x, y, f, e.face, 400, gold, 13); this.shake = Math.max(this.shake, 3); this.zoom = 1; break;
       case 'wall': { const edge = e.x < 800 ? 12 : 1588; this.put(3, edge, y + 6, 250, 250, 0.9, new THREE.Vector3(0.85, 0.92, 1)); this.pop(edge, y + 6, 0.8, 0.26); this.put(2, edge, y + 6, 230, 230, 0.4, new THREE.Vector3(0.8, 0.9, 1)); this.spray(34, edge, y, f, e.face, 460, [0.75, 0.78, 0.9], 12, 0.7); this.shake = 9; this.zoom = 1; break; }
-      case 'block': this.pop(e.x, y, 0.34, 0.16, true); this.spray(8, e.x, y, f, -e.face, 240, [0.5, 0.75, 1], 7); break;
-      case 'break': this.pop(e.x, y, 0.8, 0.28, true); this.put(2, e.x, y, 150, 150, 0.35, foe); this.spray(26, e.x, y, f, e.face, 380, [0.6, 0.8, 1], 12); this.shake = Math.max(this.shake, 4); break;
-      case 'parry': this.put(2, e.x, y, 200, 200, 0.4, new THREE.Vector3(1, 0.85, 0.4)); this.pop(e.x, y, 0.5, 0.2); this.spray(22, e.x, y, f, 1, 360, [1, 0.9, 0.5], 12); this.zoom = 1; break;
-      case 'cast': this.put(2, e.x, y, 95, 95, 0.3, TEAM[team] ?? TEAM[0]); break;
+      case 'block': this.pop(e.x, y, 0.22, 0.14, true); this.spray(6, e.x, y, f, -e.face, 240, [0.5, 0.75, 1], 7); break;
+      case 'break': this.pop(e.x, y, 0.5, 0.24, true); this.put(2, e.x, y, 110, 110, 0.3, foe); this.spray(26, e.x, y, f, e.face, 380, [0.6, 0.8, 1], 12); this.shake = Math.max(this.shake, 4); break;
+      case 'parry': this.put(2, e.x, y, 130, 130, 0.35, new THREE.Vector3(1, 0.85, 0.4)); this.pop(e.x, y, 0.34, 0.18); this.spray(22, e.x, y, f, 1, 360, [1, 0.9, 0.5], 12); this.zoom = 1; break;
+      case 'cast': this.put(2, e.x, y, 64, 64, 0.25, TEAM[team] ?? TEAM[0]); break;
       case 'thud': this.put(2, e.x, f, 110 * e.power, 32 * e.power, 0.35, new THREE.Vector3(0.45, 0.65, 0.9)); this.splash(e.x, f, 12 * e.power, 190, water); this.shake = Math.max(this.shake, 1.6 * e.power); break;
       case 'land': case 'jump': this.put(2, e.x, f, 62, 18, 0.3, new THREE.Vector3(0.4, 0.6, 0.85)); this.splash(e.x, f, 7, 130, water); break;
       case 'step': this.splash(e.x, f, 4 * e.power, 105, water); break;

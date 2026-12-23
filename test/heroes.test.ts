@@ -48,7 +48,7 @@ describe('J4Jc3', () => {
     for (const [k, gap] of [['DFA', 130], ['DVA', 120], ['DFJ', 100]] as [string, number][]) { const m = duel('j4jc3', gap); expect(play(m, k, 60), k).toContain('knock:2'); expect(lost(m), k).toBeGreaterThan(45); }
   });
   it('swings a foe around and throws him away', () => { const m = duel('j4jc3', 50, 500); play(m, 'DUA', 8); expect(m.fighters[1].state).toBe('held'); play(m, '', 60); expect(m.fighters[1].x).toBeGreaterThan(700); expect(lost(m)).toBeGreaterThan(40); });
-  it('swings the hammer up to three times', () => { const m = duel('j4jc3', 90); play(m, 'DVJ', 50, { 25: 'A' }); expect(m.fighters[0].move).toBe('hammer2'); expect(lost(m)).toBeGreaterThan(50); });
+  it('swings the hammer up to three times', () => { const m = duel('j4jc3', 90); play(m, 'DVJ', 50, { 29: 'A' }); expect(m.fighters[0].move).toBe('hammer2'); expect(lost(m)).toBeGreaterThan(50); });
   it('the shock of the hammer stays close', () => { const m = duel('j4jc3', 175); play(m, 'DVJ', 45); expect(lost(m)).toBe(0); const n = duel('j4jc3', 90); play(n, 'DVJ', 45); expect(lost(n)).toBeGreaterThan(50); });
   it('the guard runs through from outside', () => { const m = duel('j4jc3', 200); expect(play(m, 'DJA', 95)).toContain('knock:2'); expect(m.shots.length).toBe(0); });
   it('is a small target: a high star flies over nobody, a low hit still lands', () => { const m = duel('kries', 45, 700, 'j4jc3'); expect(play(m, 'A', 10)).toContain('hit:2'); });
