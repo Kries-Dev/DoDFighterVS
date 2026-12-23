@@ -1,6 +1,9 @@
-import type { GameEvent } from '../sim/types';
+import type { Fighter, GameEvent } from '../sim/types';
+import { cues } from './cues';
+import LIST from './sfx.json';
 
-// The music is Kries's own track, "Urban Jungle". All sounds are made here from noise and tones, so nothing is borrowed from another game.
+// The music is Kries's own track, "Urban Jungle". The effects are recordings from Pixabay (public/sfx, see tools/sfx.json);
+// the tones made in code below only fill in while those load.
 export class Sound {
   private ctx: AudioContext | null = null;
   private out!: GainNode;
@@ -37,7 +40,29 @@ export class Sound {
     this.out = c.createGain(); this.out.gain.value = 0.5; this.out.connect(comp).connect(c.destination);
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    void this.startSong();
+    void this.startSong(); void this.fetchAll();
+  }
+
+  private clips: Record<string, AudioBuffer[]> = {}; private last: Record<string, number> = {}; private when: Record<string, number> = {};
+  private async fetchAll() {
+    const c = this.ctx!;
+    await Promise.all(Object.entries(LIST as Record<string, number>).flatMap(([name, n]) => Array.from({ length: n }, async (_, i) => {
+      try {
+        const r = await fetch(`sfx/${name}_${i + 1}.mp3`); if (!r.ok) return;
+        (this.clips[name] ??= []).push(await c.decodeAudioData(await r.arrayBuffer()));
+      } catch { /* the tone below is used instead */ }
+    })));
+  }
+  /** One recording, never the same take twice in a row, slightly different in pitch each time. False if it is not there. */
+  private sample(name: string, vol = 1, rate = 1, pan = 0, delay = 0): boolean {
+    const takes = this.clips[name]; if (!takes?.length) return false;
+    const c = this.ctx!, now = c.currentTime + delay;
+    if (now - (this.when[name] ?? -1) < 0.045) return true; // two at once is only louder, not better
+    this.when[name] = now;
+    let i = Math.floor(Math.random() * takes.length); if (takes.length > 1 && i === this.last[name]) i = (i + 1) % takes.length; this.last[name] = i;
+    const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
+    s.buffer = takes[i]; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = vol * 1.6; p.pan.value = Math.max(-0.7, Math.min(0.7, pan));
+    s.connect(g).connect(p).connect(this.out); s.start(now); return true;
   }
 
   private burst(dur: number, vol: number, type: BiquadFilterType, f0: number, f1: number, q = 1, delay = 0) {
@@ -55,8 +80,11 @@ export class Sound {
 
   thunder() { if (!this.ctx || this.muted) return; const d = 0.5 + Math.random(); this.burst(2.6, 0.3, 'lowpass', 420, 50, 1, d); this.tone(2.2, 0.22, 'sine', 60, 26, d + 0.1); }
 
-  play(e: GameEvent) {
+  play(e: GameEvent, who?: Fighter, pan = 0) {
     if (!this.ctx || this.muted) return;
+    const list = cues(e, who); let heard = !list.length;
+    for (const [name, vol, rate, delay] of list) if (this.sample(name, vol, rate, pan, delay)) heard = true;
+    if (heard) return;
     const v = 0.94 + Math.random() * 0.12;
     switch (e.kind) {
       case 'swing': this.burst(0.16, 0.32, 'bandpass', 900 * v, 3200 * v, 1.6); break;

@@ -167,7 +167,7 @@ function grips(m: Match) {
 }
 function letGo(m: Match, f: Fighter, o: Fighter, dmg: number, vx: number, vy: number) {
   f.hold = 0; o.y = Math.max(o.y, 0.1); o.x = clamp(f.x + f.face * 40, EDGE, m.width - EDGE); o.z = clamp(o.z, 0, m.depth);
-  strike(m, o, f.x, f.face, { from: 0, to: 0, box: [0, 0, 0, 0], dmg, stagger: 90, push: vx, lift: vy, stop: 6, unblockable: true }, null);
+  strike(m, o, f.x, f.face, { from: 0, to: 0, box: [0, 0, 0, 0], dmg, stagger: 90, push: vx, lift: vy, stop: 6, unblockable: true }, null, 'throw');
   f.freeze = 6;
 }
 
@@ -486,7 +486,7 @@ function shotHits(m: Match, s: Shot) {
     s.hits[o.id] = m.tick + k.every;
     const drops = bullet && s.by === 'shoot' && !flying && o.shot >= BULLETS - 1; // the second one in a row knocks down
     const dir = !k.vx && !k.follow && k.push > 5 ? (o.x === s.x ? s.face : o.x > s.x ? 1 : -1) : s.face, c = closing ? k.last! : k;
-    strike(m, o, k.vx ? s.x - s.face * 30 : s.x, closing ? s.face : dir, { from: 0, to: 0, box: k.box, dmg: c.dmg, stagger: closing || drops ? 90 : k.stagger, push: drops ? 9 : c.push, lift: drops ? 6 : c.lift || undefined, stop: closing ? 9 : k.every < 9 ? 2 : 5 }, null);
+    strike(m, o, k.vx ? s.x - s.face * 30 : s.x, closing ? s.face : dir, { from: 0, to: 0, box: k.box, dmg: c.dmg, stagger: closing || drops ? 90 : k.stagger, push: drops ? 9 : c.push, lift: drops ? 6 : c.lift || undefined, stop: closing ? 9 : k.every < 9 ? 2 : 5 }, null, s.kind);
     if (bullet && (o.state === 'hurt' || o.state === 'fall')) { o.shot++; o.shotUntil = m.tick + 45; }
     if (k.hook && o.state !== 'defend' && o.hp > 0) {
       const by = m.fighters.find(f => f.id === s.owner);
@@ -508,7 +508,7 @@ function clash(m: Match) {
   }
 }
 
-function strike(m: Match, o: Fighter, fromX: number, dir: number, h: Hit, by: Fighter | null) {
+function strike(m: Match, o: Fighter, fromX: number, dir: number, h: Hit, by: Fighter | null, how = by ? `${by.char}:${by.move}` : '') {
   const v = moveOf(o);
   if (o.hold && h.dmg > 0) o.hold = 0;
   const stop = h.stop ?? 3;
@@ -526,7 +526,7 @@ function strike(m: Match, o: Fighter, fromX: number, dir: number, h: Hit, by: Fi
     o.vx = dir * h.push * 0.7;
     o.freeze = stop;
     if (o.guard > 45) { o.guard = 0; enter(o, 'hurt'); emit(m, 'break', o, 14, 46, 2); }
-    else { emit(m, 'block', o, 18, 46); }
+    else { emit(m, 'block', o, 18, 46); m.events[m.events.length - 1].with = how; }
     return;
   }
   const airborne = o.state === 'fall' || o.state === 'wall';
@@ -547,7 +547,7 @@ function strike(m: Match, o: Fighter, fromX: number, dir: number, h: Hit, by: Fi
     if (o.juggle >= JUGGLE_MAX) o.invuln = 60;
     o.y = Math.max(o.y, 0.1);
   } else enter(o, 'hurt');
-  m.events.push({ kind: down ? 'knock' : 'hit', x: o.x - dir * 8, y: o.y + 46, z: o.z, face: dir, power: dmg / 30, who: o.id });
+  m.events.push({ kind: down ? 'knock' : 'hit', x: o.x - dir * 8, y: o.y + 46, z: o.z, face: dir, power: dmg / 30, who: o.id, with: how });
   if (o.hp <= 0) emit(m, 'ko', o, 0, 40, 3);
 }
 

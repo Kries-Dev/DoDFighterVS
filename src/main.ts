@@ -169,7 +169,7 @@ function tick() {
       const side = 1 - match.fighters[i].team; if (playing && (n > 1 || e.kind === 'wall')) { comboText[side] = (n > 1 ? `<b>${n}</b> hits` : '') + (e.kind === 'wall' ? ' <u>Wall bounce!</u>' : ''); comboUntil[side] = time + 1.3; }
     }
     if (e.kind === 'ko') { slow = 0.9; street.excite(1.6); }
-    if (playing) sound.play(e);
+    if (playing) sound.play(e, match.fighters[i], (e.x - cam.x) / 400);
   }
 }
 function aim(dt: number) {

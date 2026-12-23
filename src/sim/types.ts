@@ -66,6 +66,7 @@ export interface GameEvent {
   kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab';
   x: number; y: number; z: number;
   face: number; power: number; who: number;
+  with?: string; // what did it: 'kries:slash3' for a blow, 'skull' for a shot
 }
 
 /** Practice: nobody can be beaten, and one fighter is the dummy. */
