@@ -87,7 +87,7 @@ const RAIN = `uniform float uTime, uAspect, uCam; varying vec2 vUv; varying vec2
 void main(){ float a = 0.; for (int k = 0; k < 3; k++) { float f = float(k), S = 26. + f * 22.; vec2 p = vec2(vUv.x * uAspect + uCam * (.0022 + .0016 * f) + vUv.y * .13, vUv.y); float c = floor(p.x * S), r = h(c + f * 91.); float sp = 2.6 + r * 1.2 - f * .5, L = .16 - f * .035; float y = fract(p.y + uTime * sp + r * 7.); float on = step(.45, h(c * 3.1 + f + floor(p.y + uTime * sp + r * 7.))); float xx = abs(fract(p.x * S) - .5); a += on * smoothstep(.09 + .02 * f, .02, xx) * smoothstep(0., L * .15, y) * smoothstep(L, L * .4, y) * (.34 - f * .08); } gl_FragColor = vec4(.72, .84, 1., 1.) * a; }`;
 
 /** Where a fight happens. */
-export interface Place { readonly group: THREE.Group; readonly width: number; readonly wet: number; readonly music: string; onThunder: () => void; excite(k: number): void; lightAt(x: number): Light; update(cam: { x: number; y: number; w: number; h: number }, t: number, dt: number, m: Match): void }
+export interface Place { dispose?(): void; readonly group: THREE.Group; readonly width: number; readonly wet: number; readonly music: string; onThunder: () => void; excite(k: number): void; lightAt(x: number): Light; update(cam: { x: number; y: number; w: number; h: number }, t: number, dt: number, m: Match): void }
 export interface Light { rim: THREE.Vector3; amb: THREE.Vector3; side: number }
 
 /** The living street: painted panels, moving skyline and train, lamps, onlookers, steam, rain. */

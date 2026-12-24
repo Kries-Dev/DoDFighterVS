@@ -50,6 +50,7 @@ export class Fort implements Place {
     this.air = quad(make(AIR, { uAspect: 1.7, uCam: 0 }), 900); g.add(this.air);
   }
   excite() {}
+  dispose() { this.group.removeFromParent(); this.group.traverse(o => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; (m?.uniforms?.map?.value as THREE.Texture | undefined)?.dispose(); m?.dispose(); }); }
   lightAt(x: number): Light {
     const lamp = Math.exp(-(((x - LAMP[0]) / 90) ** 2)); // low sun from behind on the left, blue sky above
     return { rim: new THREE.Vector3(1.05 + lamp * 0.3, 0.68 + lamp * 0.1, 0.3), amb: new THREE.Vector3(1.1, 1.0, 0.92), side: -1 };

@@ -17,15 +17,36 @@ export interface Stage {
 }
 export type Food = 'meat' | 'orange'; // health, energy
 interface Wave { gate: number; one: string[]; each: string[]; food?: Food[] } // one: for one player, each: more for every other player
-const F = 'evsfan', H = 'evshunt', I = 'ironhide';
-export const STAGES: { id: string; name: string; title: string; width: number; waves: Wave[] }[] = [
-  { id: 'fort', name: '1-1', title: 'Fortress Gate', width: 2400, waves: [
+const F = 'evsfan', H = 'evshunt', I = 'ironhide', U = 'ironhide', D = 'ironhide', B = 'ironhide', E = 'ironhide';
+const mix = (n: number, first = F) => Array.from({ length: n }, (_, i) => ((i * 2 + (first === H ? 1 : 0)) % 5 < 2 ? H : F));
+/** Six waves as in the mod: three before the first line, two before the second, then the boss. */
+const usual = (boss: string, more: number): Wave[] => [
+  { gate: 960, one: mix(3 + more), each: [F, H], food: ['orange'] },
+  { gate: 960, one: mix(4 + more, H), each: [F, H], food: ['meat'] },
+  { gate: 960, one: mix(5 + more), each: [F, F, H], food: ['orange'] },
+  { gate: 1680, one: mix(5 + more, H), each: [H, F, F], food: ['meat'] },
+  { gate: 1680, one: mix(6 + more), each: [F, H, F], food: ['meat', 'orange'] },
+  { gate: 2400, one: [boss, ...mix(4 + more, H)], each: [F, H, F] },
+];
+/** tough: how much more health the ordinary enemies have than on 1-1. */
+export const STAGES: { id: string; name: string; title: string; width: number; tough: number; waves: Wave[] }[] = [
+  { id: 'fort', name: '1-1', title: 'Fortress Gate', width: 2400, tough: 1, waves: [
     { gate: 960, one: [F, F, H], each: [F, F], food: ['orange'] },
     { gate: 960, one: [F, H, F, F], each: [F, H], food: ['meat'] },
     { gate: 960, one: [F, F, H, F, H], each: [F, F, H], food: ['orange'] },
     { gate: 1680, one: [F, H, F, F, H], each: [F, F, H], food: ['meat'] },
     { gate: 1680, one: [F, F, H, F, H, F], each: [F, H, F], food: ['meat', 'orange'] },
     { gate: 2400, one: [I, F, H, F, F], each: [F, H, F] },
+  ] },
+  { id: 'yard', name: '1-2', title: 'Barracks Yard', width: 2400, tough: 1.05, waves: usual(U, 0) },
+  { id: 'cells', name: '1-3', title: 'Cell Block', width: 2400, tough: 1.08, waves: usual(D, 0) },
+  { id: 'barr', name: '1-4', title: 'Barracks', width: 2400, tough: 1.17, waves: usual(B, 1) },
+  { id: 'hall', name: '1-5', title: 'Throne Hall', width: 2400, tough: 1.25, waves: [
+    { gate: 960, one: mix(5), each: [F, H], food: ['orange'] },
+    { gate: 960, one: [E, ...mix(6)], each: [F, H, F], food: ['meat', 'orange'] }, // he comes early, and comes back at the end
+    { gate: 1680, one: mix(6, H), each: [F, H, F], food: ['meat'] },
+    { gate: 1680, one: mix(7), each: [H, F, F], food: ['meat', 'orange'] },
+    { gate: 2400, one: [I, U, D, B, E, F, H], each: [F, H] },
   ] },
 ];
 export const MEAT = 220, ORANGE = 220;
@@ -66,7 +87,7 @@ export function stageStep(m: Match, spawn: (char: string, x: number, z: number, 
     const char = s.left.shift()!, behind = lead > 560 && random() < 0.28;
     const x = behind ? Math.max(50, lead - 430) : Math.max(lead + 380, Math.min(s.gate + 130, lead + 520)); // outside the picture
     const boss = !!CHARACTERS[char].boss, o = spawn(char, boss ? Math.max(lead + 380, s.gate - 60) : x, boss ? m.depth / 2 : 12 + random() * (m.depth - 24), behind && !boss ? 1 : -1);
-    if (boss) o.hp = o.redHp = bossHp(m, char); s.next = m.tick + 16 + Math.floor(random() * 40);
+    if (boss) o.hp = o.redHp = bossHp(m, char); else if (STAGES[s.n].tough > 1) o.hp = o.redHp = Math.round(o.hp * STAGES[s.n].tough); s.next = m.tick + 16 + Math.floor(random() * 40);
   }
   if (!s.left.length && !foes) {
     const waves = STAGES[s.n].waves, w = waves[s.wave];

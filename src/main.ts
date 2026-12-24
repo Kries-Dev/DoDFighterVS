@@ -33,6 +33,7 @@ import { Input } from './view/input';
 import { Sound } from './view/audio';
 import { Street, type Place } from './view/street';
 import { Fort } from './view/fort';
+import { ARENAS, Scene } from './view/scenes';
 import { Hud } from './hud';
 import { Room } from './net/room';
 import { Menu, drill, pads } from './menu';
@@ -54,7 +55,7 @@ function resize() { composer.setPixelRatio(quality); renderer.setPixelRatio(qual
 addEventListener('resize', resize);
 
 const TITLE = 'music/sfa_max.mp3', BOSS = 'music/boss_appears.mp3';
-const sound = new Sound(TITLE), street = new Street(), hud = new Hud(); let fort: Fort | null = null, place: Place = street; street.onThunder = () => { if (playing) sound.thunder(); };
+const sound = new Sound(TITLE), street = new Street(), hud = new Hud(); let other: { id: string; place: Fort | Scene } | null = null, arena = 'street', place: Place = street; street.onThunder = () => { if (playing) sound.thunder(); };
 let fx: Effects; const art: Record<string, Atlas> = {};
 let room: Room | null = null, waitSince = 0;
 const inRoom = () => !!room?.game;
@@ -68,15 +69,15 @@ const sizes = new Map<Atlas, number>();
 /** How large the drawings need to be on this screen: 7.4 pixels a unit is the original. */
 const sharp = (crowd: number) => Math.min(1, Math.max(0.3, (Math.min(innerWidth, innerHeight, 1600) * quality * 1.25) / 290 / 7.4) * (crowd > 2 ? 0.72 : 1));
 const drop = (a: Atlas) => { for (const t of a.tex) t.dispose(); sizes.delete(a); };
-async function gather(chars: string[], stage: boolean) {
+async function gather(chars: string[], where: string) {
   const crowd = new Set(chars).size, ids = [...new Set(chars.flatMap(c => [c, ...Object.keys(CHARACTERS).filter(o => CHARACTERS[o].form === c)]))], size = sharp(crowd), pages = new Set(ids.map(c => PACK[c].fx).filter(q => q) as string[]);
   const old = (a?: Atlas) => !a || sizes.get(a)! < size * 0.9 || (crowd > 2 && sizes.get(a)! > size * 1.1);
   for (const c in art) if (!ids.includes(c) || old(art[c])) { drop(art[c]); delete art[c]; }
   for (const p in fx.art) if (!pages.has(p) || old(fx.art[p])) { drop(fx.art[p]); delete fx.art[p]; }
-  const todo = ids.filter(c => !art[c]), more = [...pages].filter(p => !fx.art[p]); const dig = stage && !fort; if (!todo.length && !more.length && !dig) return;
-  const load = $('#load'); load.hidden = false; loading.done = 0; loading.total = (dig ? 6 : 0) + more.length + todo.reduce((n, c) => n + PACK[c].data.pages, 0); loading.onStep();
+  const todo = ids.filter(c => !art[c]), more = [...pages].filter(p => !fx.art[p]); const dig = where !== 'street' && other?.id !== where; if (!todo.length && !more.length && !dig) return;
+  const load = $('#load'); load.hidden = false; loading.done = 0; loading.total = (dig ? (where === 'fort' ? 6 : Scene.pictures(where)) : 0) + more.length + todo.reduce((n, c) => n + PACK[c].data.pages, 0); loading.onStep();
   const get = async (file: string, d: Pack, ppu: number) => { const a = await atlas(d, d.pages > 1 || ppu !== 1 ? Array.from({ length: d.pages }, (_, i) => `art/${file}${i}.webp`) : [`art/${file}.webp`], ppu, size); sizes.set(a, size); for (const t of a.tex) renderer.initTexture(t); return a; };
-  if (dig) { const f = new Fort(); await f.load(sharp(1) > 0.6 ? 1 : 0.5); scene.add(f.group); fort = f; }
+  if (dig) { if (place === other?.place) place = street; other?.place.dispose(); other = null; const f = where === 'fort' ? new Fort() : new Scene(where); await f.load(sharp(1) > 0.6 ? 1 : 0.5); scene.add(f.group); other = { id: where, place: f }; }
   for (const p of more) fx.art[p] = await get(p, FX[p], 1);
   for (const c of todo) art[c] = await get(PACK[c].file, PACK[c].data, PACK[c].data.ppu!);
   load.hidden = true;
@@ -86,24 +87,24 @@ const pair = location.hash === '#test' ? ['darthnox', 'kries'] : [...HEROES].sor
 let demo: Entry[] = [{ char: pair[0], team: 0, cpu: true }, { char: pair[1], team: 1, cpu: true }];
 let lineup = demo, busy = false;
 
-async function start(entries: Entry[] | null, train = false, net: Room | null = null, stage = false) {
+async function start(entries: Entry[] | null, train = false, net: Room | null = null, stage = -1, where = arena) {
   while (busy && net) await new Promise(r => setTimeout(r, 50));
-  if (busy) return; busy = true; if (net?.game) stage = !!net.game.match.stage;
+  if (busy) return; busy = true; if (net?.game) { stage = net.game.match.stage?.n ?? -1; where = net.place; } arena = ARENAS.includes(where) ? where : 'street'; where = STAGES[stage]?.id ?? (entries ? arena : 'street');
   // behind the menu the last two keep fighting, so nothing needs loading there
   if (entries) demo = [{ ...entries[0], cpu: true }, { char: HEROES.find(c => c !== entries[0].char)!, ...entries.find(e => e.team === 1), team: 1, cpu: true }];
   const next = entries ?? demo; for (const v of views) v.dispose(); views = []; fx.reset();
-  try { await gather([...next.map(e => e.char), ...(stage ? STAGES[0].waves.flatMap(w => [...w.one, ...w.each]) : [])], stage); } catch (e) { $('#load').innerHTML = '<div class="logo"></div><p>The drawings could not be loaded. Check the connection and reload.</p>'; throw e; }
+  try { await gather([...next.map(e => e.char), ...(STAGES[stage]?.waves.flatMap(w => [...w.one, ...w.each]) ?? [])], where); } catch (e) { $('#load').innerHTML = '<div class="logo"></div><p>The drawings could not be loaded. Check the connection and reload.</p>'; throw e; }
   busy = false; playing = !!entries; lineup = next; paused = false; endShown = false;
   input.clear();
-  match = (stage ? createStage : createMatch)(lineup, (Math.random() * 4294967295) >>> 0);
+  { const seed = (Math.random() * 4294967295) >>> 0; match = STAGES[stage] ? createStage(lineup, seed, stage) : createMatch(lineup, seed); }
   if (net?.game) match = net.game.match;
   if (train) practice(match, drill.does, drill.energy);
-  place = stage && fort ? fort : street; street.group.visible = place === street; if (fort) fort.group.visible = place === fort; fx.wet = place.wet === 1; sound.setTrack(playing ? place.music : TITLE); if (playing && stage) void fetch(BOSS).catch(() => {}); // at hand when he walks in
+  place = other?.id === where ? other.place : street; street.group.visible = place === street; if (other) other.place.group.visible = place === other.place; fx.wet = place.wet === 1; sound.setTrack(playing ? place.music : TITLE); if (playing && stage >= 0) void fetch(BOSS).catch(() => {}); // at hand when he walks in
  
   boss = 0;
   views = []; sync();
   slots = net ? [net.myFighter] : match.fighters.filter(f => !f.cpu).map(f => f.id);
-  accumulator = 0; combos.clear(); buildHud(); if (stage) { cam.x = 0; }
+  accumulator = 0; combos.clear(); buildHud(); if (stage >= 0) { cam.x = 0; }
   $('#hud').hidden = $('#pause').hidden = !playing; $('#touch').hidden = !(playing && coarse); $('#big').className = '';
   if (playing) { menus.hide(); if (!net) opening(train); (document.activeElement as HTMLElement)?.blur(); } else if (room) menus.online(); else menus.show(false);
 }
@@ -140,9 +141,9 @@ const input = new Input(e => {
   if ((e.code === 'Enter' || e.code === 'Space') && playing && match.winner !== -1 && match.tick > match.overAt + 60) again();
 });
 /** Once more with the same fighters; online only the host decides. */
-function again() { if (inRoom()) { if (room!.host && !menus.open) room!.begin(); } else if (!room) start(lineup, false, null, !!match.stage); }
+function again() { if (inRoom()) { if (room!.host && !menus.open) { if (match.stage && match.winner === 0 && match.stage.n < STAGES.length - 1) room!.setStage(match.stage.n + 1); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n >= 0 && match.winner === 0 ? Math.min(n + 1, STAGES.length - 1) : n); } }
 input.active = () => playing && !menus.open;
-const menus = new Menu(input, { fight: (e, train, stage) => { sound.unlock(); start(e, train, null, stage); }, resume,
+const menus = new Menu(input, { fight: (e, train, stage, where) => { sound.unlock(); start(e, train, null, stage, where); }, resume,
   practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => { if (!room) start(null); else if (room.host) room.stop(); else leaveRoom(); }, sound, pads: () => {},
   online: { get room() { return room; }, host: async (n, c) => { sound.unlock(); const r = newRoom(); await r.open(n, c); room = r; }, join: async (code, n, c) => { sound.unlock(); const r = newRoom(); await r.join(code, n, c); room = r; if (r.playing) return; }, begin: () => room?.begin(), leave: () => leaveRoom() } });
 function newRoom(): Room {
@@ -235,8 +236,8 @@ function advance(real: number, render = true) {
   place.update(aim(real), time, dt, match); drawHud(dt);
   if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) {
     endShown = true;
-    const next = room && !room.host ? 'The host starts another round' : coarse ? 'Tap to go again' : 'Enter to go again, Esc for the menu';
-    if (playing) say(match.stage ? (match.winner === 0 ? 'Stage clear' : 'You died') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
+    const on = match.stage && match.winner === 0 && match.stage.n < STAGES.length - 1 ? 'for the next stage' : 'to go again', next = room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
+    if (playing) say(match.stage ? (match.winner === 0 ? (match.stage.n === STAGES.length - 1 ? 'The fortress is yours' : 'Stage clear') : 'You died') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
   }
   if (!playing && match.winner !== -1 && match.tick > match.overAt + 120) restartDemo();
   if (render) composer.render(dt);
