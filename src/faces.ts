@@ -6,6 +6,7 @@ import j4jc3 from './assets/ui/j4jc3.webp?inline';
 import godschalk from './assets/ui/godschalk.webp?inline';
 import sjo from './assets/ui/sjo.webp?inline';
 import jeth from './assets/ui/jeth.webp?inline';
+import briefkees from './assets/ui/briefkees.webp?inline';
 import cragg from './assets/ui/cragg.webp?inline';
 import craggex from './assets/ui/craggex.webp?inline';
 import evsfan from './assets/ui/evsfan.webp?inline';
@@ -16,4 +17,4 @@ import benniwr from './assets/ui/benniwr.webp?inline';
 import eisomarto from './assets/ui/eisomarto.webp?inline';
 import ironhide from './assets/ui/ironhide.webp?inline';
 /** Portraits, for the menu and the life bars. */
-export const FACES: Record<string, string> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };
+export const FACES: Record<string, string> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };

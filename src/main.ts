@@ -13,6 +13,8 @@ import j4jc3Data from './assets/hd/j4jc3.json';
 import godschalkData from './assets/hd/godschalk.json';
 import sjoData from './assets/hd/sjo.json';
 import jethData from './assets/hd/jeth.json';
+import briefkeesData from './assets/hd/briefkees.json';
+import vfxData from './assets/hd/vfx.json';
 import craggData from './assets/hd/cragg.json';
 import craggexData from './assets/hd/craggex.json';
 import evsfanData from './assets/hd/evsfan.json';
@@ -68,8 +70,8 @@ let match: Match, views: FighterView[] = [], playing = false, paused = false, sl
 
 // The drawings of a fighter are heavy, so only those in the ring stay in memory.
 interface Pack { ppu?: number; pages: number; h: number[]; clips: unknown }
-const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, sjo: { file: 'sjo', data: sjoData }, jeth: { file: 'jeth', data: jethData, fx: 'jfx' }, cragg: { file: 'cragg', data: craggData, fx: 'cfx' }, craggex: { file: 'craggex', data: craggexData, fx: 'cfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData }, urrbot: { file: 'urrbot', data: urrbotData, fx: 'bfx' }, dss: { file: 'dss', data: dssData, fx: 'bfx' }, benniwr: { file: 'benniwr', data: benniwrData, fx: 'bfx' }, eisomarto: { file: 'eisomarto', data: eisomartoData, fx: 'bfx' } };
-const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData, jfx: jfxData, cfx: cfxData, bfx: bfxData };
+const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, sjo: { file: 'sjo', data: sjoData }, jeth: { file: 'jeth', data: jethData, fx: 'jfx' }, briefkees: { file: 'briefkees', data: briefkeesData, fx: 'vfx' }, cragg: { file: 'cragg', data: craggData, fx: 'cfx' }, craggex: { file: 'craggex', data: craggexData, fx: 'cfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData }, urrbot: { file: 'urrbot', data: urrbotData, fx: 'bfx' }, dss: { file: 'dss', data: dssData, fx: 'bfx' }, benniwr: { file: 'benniwr', data: benniwrData, fx: 'bfx' }, eisomarto: { file: 'eisomarto', data: eisomartoData, fx: 'bfx' } };
+const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData, jfx: jfxData, cfx: cfxData, vfx: vfxData, bfx: bfxData };
 const sizes = new Map<Atlas, number>();
 /** How large the drawings need to be on this screen: 7.4 pixels a unit is the original. */
 const sharp = (crowd: number) => Math.min(1, Math.max(0.3, (Math.min(innerWidth, innerHeight, 1600) * quality * 1.25) / 290 / 7.4) * (crowd > 6 ? 0.6 : crowd > 2 ? 0.72 : 1));
@@ -147,7 +149,7 @@ const input = new Input(e => {
 });
 /** Once more with the same fighters; online only the host decides. */
 const goesOn = () => !!match.stage && match.winner === 0 && match.stage.n < STAGES.length - 1; // stage 1 is one road: 1-1 leads to 1-2 by itself
-function again() { if (inRoom()) { if (room!.host && !menus.open) { if (match.stage && match.winner === 0) room!.setStage((match.stage.n + 1) % STAGES.length); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n >= 0 && match.winner === 0 ? (n + 1) % STAGES.length : n); } }
+function again() { if (inRoom()) { if (room!.host && !menus.open) { if (match.stage) room!.setStage(match.winner === 0 ? (match.stage.n + 1) % STAGES.length : 0); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n < 0 ? n : match.winner === 0 ? (n + 1) % STAGES.length : 0); } }
 input.active = () => playing && !menus.open;
 const menus = new Menu(input, { fight: (e, train, stage, where) => { sound.unlock(); start(e, train, null, stage, where); }, resume,
   practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => { if (!room) start(null); else if (room.host) room.stop(); else leaveRoom(); }, sound, pads: () => {},
@@ -206,6 +208,7 @@ function tick(): boolean {
       place.excite(e.kind === 'hit' ? 0.4 : 1); if (match.fighters[i].team && !match.fighters[i].summon) hud.blow(match, e.who, time); const n = (combos.get(e.who) ?? 0) + (e.kind === 'wall' ? 0 : 1); combos.set(e.who, n);
       const side = 1 - match.fighters[i].team; if (playing && (n > 1 || e.kind === 'wall')) { comboText[side] = (n > 1 ? `<b>${n}</b><span>hits</span>` : '') + (e.kind === 'wall' ? ' <u>Wall bounce!</u>' : ''); comboUntil[side] = time + 1.3; }
     }
+    if (e.kind === 'ko' && match.stage && playing && i >= 0 && match.fighters[i].team === 0 && !match.fighters[i].summon && match.fighters.some(f => f.team === 0 && f.hp > 0 && !f.summon)) { const n = STAGES[match.stage.n + 1], me = slots.length === 1 && slots[0] === e.who; note(`${me ? 'You are' : CHARACTERS[match.fighters[i].char].name + ' is'} down${n ? `, back in ${n.name}` : ''}`); }
     if (e.kind === 'ko') { slow = room || (match.stage && match.winner === -1) ? 0 : 0.9; place.excite(1.6); }
     if (playing) sound.play(e, match.fighters[i], (e.x - cam.x) / 400);
   }
@@ -245,8 +248,8 @@ function advance(real: number, render = true) {
   place.update(aim(real), time, dt, match); drawHud(dt);
   if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) {
     endShown = true;
-    const on = !match.stage ? 'to go again' : match.winner === 0 ? 'to start over' : 'to try again', next = goesOn() ? `Next: ${STAGES[match.stage!.n + 1].name} ${STAGES[match.stage!.n + 1].title}` : room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
-    if (playing) say(match.stage ? (match.winner === 0 ? (match.stage.n === STAGES.length - 1 ? 'The fortress is yours' : `${STAGES[match.stage.n].name} clear`) : 'You died') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
+    const on = !match.stage ? 'to go again' : match.winner === 0 ? 'to start over' : 'to start again at 1-1', next = goesOn() ? `Next: ${STAGES[match.stage!.n + 1].name} ${STAGES[match.stage!.n + 1].title}` : room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
+    if (playing) say(match.stage ? (match.winner === 0 ? (match.stage.n === STAGES.length - 1 ? 'The fortress is yours' : `${STAGES[match.stage.n].name} clear`) : 'Game over') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
   }
   if (!playing && match.winner !== -1 && match.tick > match.overAt + 120) restartDemo();
   if (playing && !paused && goesOn() && match.tick > match.overAt + 130) again();

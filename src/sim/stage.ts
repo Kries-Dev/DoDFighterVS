@@ -43,7 +43,7 @@ export const STAGES: { id: string; name: string; title: string; width: number; t
   { id: 'barr', name: '1-4', title: 'Barracks', width: 2400, tough: 1.17, waves: usual(B, 1) },
   { id: 'hall', name: '1-5', title: 'Throne Hall', width: 2400, tough: 1.25, waves: [
     { gate: 960, one: mix(5), each: [F, H], food: ['orange'] },
-    { gate: 960, one: [E, F, H], each: [F, H], food: ['meat', 'orange'], share: 0.42 }, // he comes early, and comes back at the end
+    { gate: 960, one: [E, F, H], each: [F, H], food: ['meat', 'orange'], share: 0.35 }, // he comes early, and comes back at the end
     { gate: 1680, one: mix(5, H), each: [F, H], food: ['meat'] },
     { gate: 1680, one: mix(6), each: [H, F], food: ['meat', 'orange'] },
     { gate: 2400, one: [I, U, F, D, B, H, E], each: [F, H], share: 0.3 },
@@ -96,7 +96,6 @@ export function stageStep(m: Match, spawn: (char: string, x: number, z: number, 
     if (s.wave === waves.length - 1) { m.winner = 0; m.overAt = m.tick; s.go = false; return; }
     up.forEach((f, i) => (w.food ?? []).forEach((kind, k) => s.food.push({ id: m.nextId++, kind, x: Math.min(s.gate - 70 - k * 46, f.x + 70 + i * 30 + k * 46), z: 40 + ((i * 47 + k * 60) % 110), t: 0 })));
     s.wave++; line(m, s);
-    // fallen friends get up again for the next wave
-    for (const f of all) if (f.hp <= 0 && f.state === 'dead') { f.hp = f.redHp = Math.round(CHARACTERS[f.char].hp * 0.4); f.state = 'getup'; f.t = 0; f.invuln = 60; f.x = Math.max(60, lead - 60); tell('heal', f.x, f.z, f.id); }
+    // who has fallen stays down until the next part of the stage
   }
 }

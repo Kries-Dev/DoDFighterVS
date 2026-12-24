@@ -1,10 +1,16 @@
-import { Btn, Fighter, GameEvent, Match, Pillar, Practice, Shot } from './types';
+import { Btn, Fighter, GameEvent, Match, Money, Pillar, Practice, Shot } from './types';
 import { CHARACTERS, Hit, Move, SHOTS, ShotSpec } from './moves';
 import { think } from './ai';
 import { enterStage, stageStep, wallAt } from './stage';
 
 const GRAVITY = 1.7;
-const body = (f: Fighter): [number, number, number, number] => [-17, 17, 0, CHARACTERS[f.char].tall ?? 78];
+const body = (f: Fighter): [number, number, number, number] => { const k = sizeOf(f); return [-17 * k, 17 * k, 0, (CHARACTERS[f.char].tall ?? 78) * k]; };
+/** What money does to BriefKees: 1% larger and faster and 1.5% harder blows with every bundle. */
+export const sizeOf = (f: Fighter) => 1 + f.cash * 0.01;
+const might = (f: Fighter) => 1 + f.cash * 0.015;
+const MONEY = { life: 270, lasts: 270, runsOut: 9, most: 40 };
+/** The bandits and hunters of stage mode are on their feet again sooner, and can be hit sooner. */
+const plain = (f: Fighter) => !!CHARACTERS[f.char].grunt && !CHARACTERS[f.char].boss;
 const LYING_TICKS = 24;
 const EDGE = 42;
 const WALL = { speed: 6, ticks: 9, dmg: 15, max: 2, vx: 5.5, vy: 9 };
@@ -21,7 +27,7 @@ export interface Entry { char: string; team: number; cpu: boolean }
 
 export function createMatch(entries: Entry[], seed: number): Match {
   const m: Match = { tick: 0, rng: (seed >>> 0) || 1, nextId: 1, width: 1600, depth: 190,
-    fighters: [], shots: [], pillars: [], winner: -1, overAt: 0, events: [] };
+    fighters: [], shots: [], pillars: [], money: [], winner: -1, overAt: 0, events: [] };
   const counts: Record<number, number> = {};
   for (const e of entries) {
     const n = counts[e.team] = (counts[e.team] ?? 0) + 1;
@@ -36,7 +42,7 @@ function fighter(m: Match, e: Entry, x: number, z: number, face: 1 | -1): Fighte
   const c = CHARACTERS[e.char];
   return { id: m.nextId++, char: e.char, team: e.team, cpu: e.cpu, x, y: 0, z, vx: 0, vy: 0, vz: 0, face, state: 'idle', t: 0, move: '', hits: {},
     hp: c.hp, redHp: c.hp, mp: 200, guard: 0, stagger: 0, wall: 0, juggle: 0, invuln: 0, freeze: 0, buttons: 0, taps: [], buffer: 0, jumpBuf: 0, defBuf: 0, want: '', wantUntil: 0, landed: false,
-    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
+    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
 }
 
 /** Stage mode: all players on one side against the waves of stage n. */
@@ -49,12 +55,12 @@ export function practice(m: Match, does: Practice['does'], energy: boolean) {
 }
 /** Puts both back in the middle of the street. */
 export function toMiddle(m: Match) {
-  m.shots = []; m.pillars = []; m.fighters = m.fighters.filter(f => !f.summon);
+  m.shots = []; m.pillars = []; m.money = []; m.fighters = m.fighters.filter(f => !f.summon);
   for (const f of m.fighters) {
     f.char = CHARACTERS[f.char].form ?? f.char; f.shield = 0;
     enter(f, 'idle'); const side = f.team === 0 ? -1 : 1;
     f.x = m.width / 2 + side * 36; f.z = m.depth / 2; f.y = f.vx = f.vy = f.vz = 0; f.face = side === -1 ? 1 : -1;
-    f.hold = f.stagger = f.juggle = f.wall = f.freeze = f.invuln = f.slow = f.guard = 0; f.shadow = null;
+    f.hold = f.stagger = f.juggle = f.wall = f.freeze = f.invuln = f.slow = f.guard = f.cash = 0; f.shadow = null;
   }
 }
 const CALM: Fighter['state'][] = ['idle', 'walk', 'run', 'skid'];
@@ -126,6 +132,8 @@ export function step(m: Match, inputs: Record<number, number>): void {
   for (const f of m.fighters) attack(m, f);
   for (const s of m.shots) shotHits(m, s);
   clash(m);
+  for (const s of m.shots) if (s.dead && s.kind === 'case') spill(m, s.x, 40, s.z, SHOTS.case.cash!, s.owner);
+  cash(m);
   m.shots = m.shots.filter(s => !s.dead);
   separate(m);
   for (const f of m.fighters) if (f.summon && (--f.summon === 0 || f.hp <= 0 || m.winner !== -1)) { f.summon = -1; emit(m, 'swap', f, 0, 40); }
@@ -136,6 +144,23 @@ export function step(m: Match, inputs: Record<number, number>): void {
     const alive = [...new Set(m.fighters.filter(f => f.hp > 0 && !f.summon).map(f => f.team))];
     if (alive.length <= 1) { m.winner = alive.length ? alive[0] : -2; m.overAt = m.tick; }
   }
+}
+
+/** Money falls out of the briefcase, or out of somebody's pockets. */
+function spill(m: Match, x: number, y: number, z: number, n: number, who: number) {
+  for (let i = 0; i < n; i++) m.money.push({ id: m.nextId++, x: clamp(x, EDGE, m.width - EDGE), y: Math.max(y, 1), z, vx: (random(m) - 0.5) * 9, vy: 5 + random(m) * 4, vz: (random(m) - 0.5) * 4, t: 0 });
+  if (m.money.length > MONEY.most) m.money.splice(0, m.money.length - MONEY.most);
+  m.events.push({ kind: 'spill', x, y, z, face: 1, power: 1, who });
+}
+function cash(m: Match) {
+  if (!m.money.length) return;
+  const took = (b: Money) => {
+    b.t++; if (b.y > 0) { b.y += b.vy; b.vy -= 0.9; b.x = clamp(b.x + b.vx, EDGE, (m.stage?.gate ?? m.width) - EDGE); b.z = clamp(b.z + b.vz, 4, m.depth - 4); if (b.y <= 0) b.y = 0; }
+    if (b.t < 10 || b.y > 30) return b.t >= MONEY.life;
+    const f = m.fighters.find(o => CHARACTERS[o.char].cash && !o.summon && o.hp > 0 && o.y < 24 && !REELING.includes(o.state) && o.state !== 'getup' && Math.abs(o.x - b.x) < 30 && Math.abs(o.z - b.z) < 17); if (!f) return b.t >= MONEY.life;
+    f.cash = Math.min(CHARACTERS[f.char].cash!, f.cash + 1); f.cashT = MONEY.lasts; emit(m, 'cash', f, 0, 50); return true;
+  };
+  m.money = m.money.filter(b => !took(b));
 }
 
 /** Shots in flight: arcs, steering, and the ones that stay with their owner. */
@@ -196,15 +221,15 @@ function grips(m: Match) {
       if (gap <= 47) { f.hold = 0; enter(o, 'dizzy'); o.iced = 0; enter(f, 'idle'); }
     }
     if (v.carry === 'lift') { const k = clamp(f.t / 13, 0, 1); o.x = clamp(f.x + f.face * (34 - 26 * k), EDGE, wallAt(m, f, EDGE)); o.z = Math.max(0, f.z - 1); o.y = 4 + 78 * k * k; o.face = f.face === 1 ? -1 : 1; }
-    if (v.carry === 'mount') {
-      o.x = clamp(f.x + f.face * 34, EDGE, wallAt(m, f, EDGE)); o.z = Math.max(0, f.z - 1); o.y = 0; o.face = f.face === 1 ? -1 : 1;
+    if (v.carry === 'mount' || v.carry === 'pin') {
+      o.x = clamp(f.x + f.face * (v.carry === 'pin' ? 46 * sizeOf(f) : 34), EDGE, wallAt(m, f, EDGE)); o.z = Math.max(0, f.z - 1); o.y = 0; o.face = f.face === 1 ? -1 : 1;
       if (v.pounds?.at.includes(f.t) && !f.hits[-f.t]) {
         f.hits[-f.t] = 1;
-        const dmg = Math.round(v.pounds.dmg * CHARACTERS[o.char].armor); o.hp = Math.max(1, o.hp - dmg); o.redHp = Math.max(o.hp, o.redHp - Math.round(dmg / 3)); score(m, o, dmg, 1); f.freeze = 3;
+        const dmg = Math.round(v.pounds.dmg * might(f) * CHARACTERS[o.char].armor); o.hp = Math.max(1, o.hp - dmg); o.redHp = Math.max(o.hp, o.redHp - Math.round(dmg / 3)); score(m, o, dmg, 1); f.freeze = 3;
         m.events.push({ kind: 'hit', x: o.x, y: 16, z: o.z, face: f.face, power: dmg / 20, who: o.id, with: `${f.char}:${f.move}` });
       }
     }
-    if (v.release && f.t >= v.release.at) { if (v.carry !== 'swing') o.juggle += 2; letGo(m, f, o, v.release.dmg, v.release.vx, v.release.vy); }
+    if (v.release && f.t >= v.release.at) { if (v.carry !== 'swing') o.juggle += 2; if (v.cash) spill(m, o.x, 24, o.z, v.cash, f.id); letGo(m, f, o, Math.round(v.release.dmg * might(f)), v.release.vx, v.release.vy); }
   }
   for (const o of m.fighters) if (o.state === 'held' && !m.fighters.some(f => f.hold === o.id)) { enter(o, 'fall'); o.vy = 3; o.y = Math.max(o.y, 0.1); }
 }
@@ -273,6 +298,7 @@ function control(m: Match, f: Fighter, held: number) {
   f.t++;
   if (f.invuln > 0) f.invuln--;
   if (f.slow > 0) f.slow--;
+  if (f.cash && --f.cashT <= 0) { f.cash--; f.cashT = MONEY.runsOut; }
   if (f.shield > 0 && (--f.shield === 0 || f.hp <= 0)) { f.shield = 0; emit(m, 'crumble', f, 34, 40, 0.4); }
   if (c.magazine && f.ammo < c.magazine) {
     if (!CALM.includes(f.state)) f.reload = 0;
@@ -294,7 +320,7 @@ function control(m: Match, f: Fighter, held: number) {
     case 'idle': case 'walk': return neutral(m, f, held, special, pressed);
     case 'run': {
       if (startSpecial(m, f, special)) return;
-      f.vx = f.face * c.run * (f.slow > 0 ? 0.45 : 1); f.vz = dz * c.runZ;
+      f.vx = f.face * c.run * sizeOf(f) * (f.slow > 0 ? 0.45 : 1); f.vz = dz * c.runZ;
       if (f.t % 7 === 0) emit(m, 'step', f, -6, 0);
       if (f.jumpBuf >= m.tick) { f.jumpBuf = 0; f.vy = c.dashV; f.vx = f.face * c.dashVx; f.vz = dz * c.jumpVz; f.y = 0.1; enter(f, 'dash'); emit(m, 'jump', f, 0, 0); return; }
       if (f.buffer >= m.tick) { startMove(m, f, 'runSlash'); return; }
@@ -349,11 +375,11 @@ function control(m: Match, f: Fighter, held: number) {
     case 'lie':
       f.wall = f.juggle = f.shot = 0;
       f.vx *= 0.7; f.vz = 0;
-      if (f.t >= LYING_TICKS) { if (f.hp <= 0) enter(f, 'dead'); else { enter(f, 'getup'); f.invuln = 32; f.stagger = 0; } }
+      if (f.t >= (plain(f) ? 15 : LYING_TICKS)) { if (f.hp <= 0) enter(f, 'dead'); else { enter(f, 'getup'); f.invuln = plain(f) ? 13 : 32; f.stagger = 0; } }
       return;
     case 'getup':
       f.vx = f.vz = 0;
-      f.picked = 0; if (f.t >= 18) enter(f, 'idle');
+      f.picked = 0; if (f.t >= (plain(f) ? 13 : 18)) enter(f, 'idle');
       return;
     case 'dead': f.vx = f.vz = 0; return;
     case 'move': return runMove(m, f, held, special, pressed);
@@ -370,7 +396,7 @@ function neutral(m: Match, f: Fighter, held: number, special: string, pressed: n
   if (f.buffer >= m.tick) { if (dx) f.face = dx as 1 | -1; startAttack(m, f); return; }
   if (f.defBuf >= m.tick || held & Btn.defend) { f.defBuf = 0; enter(f, 'defend'); f.vx = f.vz = 0; return; }
   if (dx && doubleTap(m, f, dx > 0 ? Btn.right : Btn.left, pressed)) { f.face = dx as 1 | -1; enter(f, 'run'); return; }
-  const pace = f.slow > 0 ? 0.45 : 1; f.vx = dx * c.walk * pace; f.vz = dz * c.walkZ * pace;
+  const pace = (f.slow > 0 ? 0.45 : 1) * sizeOf(f); f.vx = dx * c.walk * pace; f.vz = dz * c.walkZ * pace;
   if (dx) f.face = dx as 1 | -1;
   const want = dx || dz ? 'walk' : 'idle';
   if (f.state !== want) enter(f, want);
@@ -427,7 +453,7 @@ function startMove(m: Match, f: Fighter, name: string) {
   if (!CHARACTERS[f.char].moves[name].air) { f.vx *= 0.3; f.vz = 0; }
 }
 
-const FIRED: Record<string, GameEvent['kind']> = { iceball: 'frost', icicle: 'frost', bigicicle: 'frost', fireball: 'fire', violet: 'fire', ray: 'beam', slug: 'gun', knife: 'throw', burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', carrot: 'throw', bigcarrot: 'throw', quake: 'slam', tremor: 'slam', crater: 'slam', spike: 'dig', boulder: 'throw', arrow: 'throw', edge: 'tear', roar: 'slam', skull: 'fire', angel: 'heal' };
+const FIRED: Record<string, GameEvent['kind']> = { case: 'throw', crash: 'slam', iceball: 'frost', icicle: 'frost', bigicicle: 'frost', fireball: 'fire', violet: 'fire', ray: 'beam', slug: 'gun', knife: 'throw', burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', carrot: 'throw', bigcarrot: 'throw', quake: 'slam', tremor: 'slam', crater: 'slam', spike: 'dig', boulder: 'throw', arrow: 'throw', edge: 'tear', roar: 'slam', skull: 'fire', angel: 'heal' };
 const leaveShadow = (f: Fighter) => { f.shadow = { x: f.x, z: f.z, face: f.face, t: 0 }; };
 
 function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; face: 1 | -1 }, y: number, power = 1) {
@@ -444,16 +470,16 @@ function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; f
   if (kind !== 'guard') x = clamp(x, 0, m.width);
   const face: 1 | -1 = s.back ? (from.face === 1 ? -1 : 1) : from.face;
   if (s.back) x = from.x + face * s.x;
-  m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * k.vx, vy: k.vy ?? 0, vz: s.vz ?? 0, off: s.x, by: f.move, face, t: 0, hits: {}, power, dead: false, done: false });
+  m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * k.vx, vy: k.vy ?? 0, vz: s.vz ?? 0, off: s.x, by: f.move, face, t: 0, hits: {}, power: power * might(f), dead: false, done: false });
   const noise = FIRED[kind.replace(/\d$/, '')];
-  if (noise) m.events.push({ kind: noise, x: k.follow ? f.x + f.face * 40 : x, y: 40, z, face, power: kind === 'burst3' ? 3 : kind === 'burst2' ? 2 : kind === 'quake' ? 0.5 : kind === 'tremor' ? 0.7 : 1, who: f.id });
+  if (noise) m.events.push({ kind: noise, x: k.follow ? f.x + f.face * 40 : x, y: 40, z, face, power: kind === 'burst3' ? 3 : kind === 'burst2' ? 2 : kind === 'quake' ? 0.5 : kind === 'tremor' ? 0.7 : kind === 'crash1' ? 0.7 : kind === 'crash3' ? 2 : 1, who: f.id });
 }
 
 function runMove(m: Match, f: Fighter, held: number, special: string, pressed: number) {
   const v = moveOf(f)!;
   if (v.charge && f.t === v.charge.at + 1 && held & (v.charge.jump ? Btn.jump : f.move === 'surge' ? Btn.attack | Btn.jump : Btn.attack) && f.charge < 60) { f.charge++; f.t--; f.vx = f.vz = 0; return; }
   if (v.swing?.includes(f.t)) emit(m, 'swing', f, 30, 44, !v.next || f.move === 'cyclone' ? 2 : 1);
-  for (const [at, kind] of v.sounds ?? []) if (f.t === at) emit(m, kind, f, 10, 44);
+  for (const [at, kind] of v.sounds ?? []) if (f.t === at) emit(m, kind, f, kind === 'slam' ? 46 : 10, 44, kind === 'slam' ? 0.9 : 1);
   if (v.leaves === f.t) leaveShadow(f);
   if (v.raises?.at === f.t) raise(m, f, v.raises.x);
   if (v.shields?.at === f.t) { f.shield = v.shields.ticks; f.shieldLeft = v.shields.shots; emit(m, 'rise', f, 34, 0, 0.6); }
@@ -487,6 +513,8 @@ function runMove(m: Match, f: Fighter, held: number, special: string, pressed: n
   if (v.invuln && f.t >= v.invuln[0] && f.t <= v.invuln[1]) f.invuln = Math.max(f.invuln, 1);
   if (f.y <= 0 && !v.air) { f.vx *= 0.75; f.vz = 0; }
   if (v.steer) { f.vx = ((held & Btn.right ? 1 : 0) - (held & Btn.left ? 1 : 0)) * v.steer; f.vz = ((held & Btn.down ? 1 : 0) - (held & Btn.up ? 1 : 0)) * v.steer * 0.6; }
+  if (v.lane) f.vz = ((held & Btn.down ? 1 : 0) - (held & Btn.up ? 1 : 0)) * v.lane;
+  if (v.cashout?.at === f.t) { const full = CHARACTERS[f.char].hp, hp = v.cashout.base + v.cashout.each * f.cash; f.redHp = Math.min(full, f.redHp + hp); f.hp = Math.min(full, f.hp + hp); f.cash = 0; emit(m, 'heal', f, 0, 50); }
   for (const d of v.drive ?? []) if (f.t >= d.from && f.t <= d.to) f.vx = f.face * d.vx;
   // blows up close stop in front of somebody instead of walking through him
   if (f.y <= 0 && f.move !== 'runSlash' && (PLAIN.includes(f.move) || (CHARACTERS[f.char].boss && f.move !== 'charge' && f.move !== 'palm'))) for (const o of m.fighters) {
@@ -587,7 +615,8 @@ function attack(m: Match, f: Fighter) {
     s.dead = true; m.events.push({ kind: 'break', x: s.x, y: s.y + 45, z: s.z, face: f.face, power: 2, who: f.id });
   }
   for (let i = 0; i < v.hits.length; i++) {
-    const boost = v.charge?.boost, full = !!boost && f.charge >= v.charge!.levels[1], h = boost ? { ...v.hits[i], dmg: Math.round(v.hits[i].dmg * (1 + boost * Math.min(1, f.charge / v.charge!.levels[1]))), unblockable: full } : v.hits[i];
+    const boost = v.charge?.boost, full = !!boost && f.charge >= v.charge!.levels[1], h = boost ? { ...v.hits[i], dmg: Math.round(v.hits[i].dmg * (1 + boost * Math.min(1, f.charge / v.charge!.levels[1]))), unblockable: full } : { ...v.hits[i] };
+    if (f.cash) { const k = sizeOf(f); h.dmg = Math.round(h.dmg * might(f)); h.box = h.box.map(n => n * k) as Hit['box']; }
     if (f.t < h.from || f.t > h.to) continue;
     for (const s of m.shots) if (s.team !== f.team && !s.dead && SWAT.includes(s.kind) && Math.abs(s.z - f.z) <= (h.z ?? 16) + 4 && overlap(f.x, f.y, f.face, h.box, s.x, s.y, [-12, 12, SHOTS[s.kind].box[2], SHOTS[s.kind].box[3]])) {
       s.dead = true; if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + 5); m.events.push({ kind: 'break', x: s.x, y: s.y + 45, z: s.z, face: f.face, power: 1, who: f.id });
@@ -595,12 +624,12 @@ function attack(m: Match, f: Fighter) {
     for (const o of m.fighters) {
       if (o.team === f.team || !canBeHit(o)) continue;
       if (o.id === f.hold) continue;
-      const key = o.id * 8 + i;
+      const key = o.id * 8 + (v.lane ? 0 : i); // a charge hits everybody once
       if ((f.hits[key] ?? -1) > f.t) continue;
       if (Math.abs(o.z - f.z) > (h.z ?? 16) || !overlap(f.x, f.y, f.face, h.box, o.x, o.y, body(o))) continue;
       f.hits[key] = h.every ? f.t + h.every : 9999;
-      const hp = o.hp; strike(m, o, f.x, h.box[0] < -40 ? (o.x >= f.x ? 1 : -1) : f.face, h, f);
-      if (o.hp < hp) { if (o.state !== 'defend') { f.landed = true; if (h.float) { f.vy = h.float; f.vx = f.face * 3; } if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + GAIN); } o.mp = Math.min(CHARACTERS[o.char].mp, o.mp + 3); }
+      const hp = o.hp; strike(m, o, f.x, h.behind ? -f.face : h.box[0] < -40 ? (o.x >= f.x ? 1 : -1) : f.face, h, f);
+      if (o.hp < hp) { if (o.state !== 'defend') { if (v.cash && !f.landed) spill(m, o.x, 50, o.z, v.cash, f.id); f.landed = true; if (h.float) { f.vy = h.float; f.vx = f.face * 3; } if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + GAIN); } o.mp = Math.min(CHARACTERS[o.char].mp, o.mp + 3); }
       f.freeze = h.stop ?? 3;
     }
     // stone breaks under any blow; his own side only smashes it when nobody else was hit
@@ -638,6 +667,7 @@ function shotHits(m: Match, s: Shot) {
     const drops = bullet && s.by === 'shoot' && !flying && o.shot >= BULLETS - 1; // the second one in a row knocks down
     const dir = !k.vx && !k.follow && k.push > 5 ? (o.x === s.x ? s.face : o.x > s.x ? 1 : -1) : s.face, c = closing ? k.last! : k;
     strike(m, o, k.vx ? s.x - s.face * 30 : s.x, closing ? s.face : dir, { from: 0, to: 0, box: k.box, dmg: Math.round(c.dmg * crowd), stagger: closing || drops ? 90 : k.stagger, push: lifts ? 2.5 : drops ? 9 : c.push, lift: lifts ? k.lifts : drops ? 6 : c.lift || undefined, stop: closing ? 9 : k.every < 9 ? 2 : 5 }, null, s.kind);
+    if (k.cash && !k.vx && Object.keys(s.hits).length === 1) spill(m, o.x, 40, o.z, k.cash, s.owner);
     if (bullet && (o.state === 'hurt' || o.state === 'fall')) { o.shot++; o.shotUntil = m.tick + 45; }
     if (k.ice && o.state === 'hurt' && o.y <= 0) { enter(o, 'dizzy'); o.iced = k.ice; o.vx = 0; emit(m, 'frozen', o, 0, 40); }
     if (k.hook && o.state !== 'defend' && o.hp > 0) {
@@ -697,7 +727,7 @@ function strike(m: Match, o: Fighter, fromX: number, dir: number, h: Hit, by: Fi
     enter(o, 'fall');
     o.vy = ((h.lift ?? 0) > 0 ? h.lift! : 7) * Math.max(0.55, 1 - o.juggle * 0.05);
     if (h.spike) o.vy = -h.spike;
-    if (o.juggle >= JUGGLE_MAX) o.invuln = 60;
+    if (o.juggle >= JUGGLE_MAX) o.invuln = plain(o) ? 20 : 60;
     o.y = Math.max(o.y, 0.1);
   } else enter(o, 'hurt');
   m.events.push({ kind: down ? 'knock' : 'hit', x: o.x - dir * 8, y: o.y + 46, z: o.z, face: dir, power: dmg / 30, who: o.id, with: how });

@@ -21,13 +21,14 @@ const HABITS: Record<string, Habit[]> = {
   jeth: [['DUA', 0, 86, 18, 80, 0.2, up(20)], ['DUA', 0, 78, 16, 160, 0.015, low], ['DVA', 0, 84, 24, 90, 0.03], ['DFA', 110, 330, 14, 60, 0.045], ['DFJ', 90, 250, 14, 120, 0.045, low], ['DVJ', 80, 420, 150, 220, 0.018, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind === 'bug')]],
   cragg: [['DJA', 0, 420, 190, 0, 0.1, f => f.hp <= CHARACTERS.cragg.hp / 2], ['DUA', 0, 82, 18, 80, 0.14, up(20)], ['DUA', 0, 76, 16, 160, 0.012, low], ['DVA', 0, 84, 30, 80, 0.02, low], ['DUJ', 0, 66, 15, 120, 0.035, low], ['DFA', 60, 150, 16, 100, 0.03], ['DVJ', 64, 112, 18, 150, 0.02, (f, _, m) => !m.pillars.some(p => p.owner === f.id)]],
   craggex: [['DUA', 0, 76, 18, 90, 0.12, up(20)], ['DUA', 0, 70, 16, 180, 0.012, low], ['DUJ', 0, 78, 15, 150, 0.025, low], ['DFA', 90, 230, 16, 90, 0.03], ['DVA', 60, 210, 16, 90, 0.025, low], ['DFJ', 110, 240, 18, 100, 0.02], ['DVJ', 180, 420, 16, 100, 0.025]],
+  briefkees: [['DUA', 0, 80, 18, 80, 0.12, up(20)], ['DUA', 0, 74, 16, 130, 0.018, low], ['DVA', 0, 62, 15, 100, 0.035, low], ['DFA', 80, 170, 15, 70, 0.028], ['DFJ', 110, 280, 16, 130, 0.02, low], ['DUJ', 20, 95, 20, 170, 0.01, low], ['DJA', 0, 100, 24, 100, 0.012], ['DVJ', 130, 900, 190, 60, 0.05, f => f.cash > 5 && f.hp < 380]],
   godschalk: [['DFA', 110, 290, 13, 190, 0.06], ['DUA', 200, 600, 120, 220, 0.035], ['DUJ', 150, 900, 190, 260, 0.05, hurt], ['DVA', 220, 900, 190, 160, 0.02, f => f.hp < 330], ['DVJ', 90, 230, 24, 80, 0.04], ['DJA', 0, 110, 40, 170, 0.045]],
 };
 
 /** How good he is. Everybody sees a blow only after `react` ticks, like a person, and presses the same buttons as a player;
  *  a better one reads more of them, uses every opening and carries on only when he hits. */
 const keys = (input: string, toward: number) => { const k = { D: Btn.defend, F: toward, U: Btn.up, V: Btn.down, A: Btn.attack, J: Btn.jump } as Record<string, number>; return [...input].map(c => k[c]); };
-const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ' }; // a guard does not help against these
+const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', briefkees: 'DVA' }; // a guard does not help against these
 interface Head { react: number; guard: number; wary: number; punish: number; string: number; special: number }
 const GRUNT: Head = { react: 8, guard: 0.45, wary: 0.05, punish: 0.1, string: 0.5, special: 0 }, HERO: Head = { react: 5, guard: 0.75, wary: 0.2, punish: 0.3, string: 0.85, special: 0.3 }, CHIEF: Head = { react: 5, guard: 0.8, wary: 0.22, punish: 0.36, string: 0.9, special: 0.45 };
 const headOf = (f: Fighter) => { const c = CHARACTERS[f.char]; return c.boss ? CHIEF : c.grunt || f.summon ? GRUNT : HERO; };
@@ -120,6 +121,8 @@ function decide(m: Match, f: Fighter): number {
   if (ready && open && !waiting && f.invuln <= 0 && az < 15 && ax < 82 && f.state !== 'run') { if (f.face * dx < 0) return toward; if (ax > 58) { if (chance(head.punish)) return Btn.attack; return toward; } if (chance(head.punish)) return Btn.attack; }
   else if (ready && open && !waiting && head !== GRUNT && az < 30 && ax > 95 && ax < 230 && f.state !== 'run' && chance(head.punish * 0.4)) return seq(toward, toward);
   if (f.state === 'move' && f.move === 'surge') return f.charge < 40 && ax > 40 && chance(0.93) ? Btn.attack : 0;
+  if (f.state === 'move' && f.move === 'deadline') return f.charge < 40 && (ax > 110 || foe.state === 'lie' || foe.state === 'getup' || foe.state === 'dizzy') && chance(0.95) ? Btn.jump : 0;
+  if (f.state === 'move' && f.move === 'takeover') return az > 8 ? (dz > 0 ? Btn.down : Btn.up) : 0;
   if (f.state === 'move' && f.move === 'lariat') return ax > 40 ? toward | (az > 8 ? (dz > 0 ? Btn.down : Btn.up) : 0) : 0;
   if (f.state === 'move' && f.move === 'turn') return f.t < 14 && f.charge < 45 && ax > 70 && chance(0.9) ? Btn.jump : 0;
   if (f.state === 'move' && f.move === 'flip') return f.landed && ax < 100 && m.tick % 3 === 0 && chance(0.35) ? Btn.attack : 0;
@@ -140,6 +143,11 @@ function decide(m: Match, f: Fighter): number {
   if (f.state === 'move') return /^slash[1-4]$/.test(f.move) && !!CHARACTERS[f.char].moves[f.move].next && ax < 90 && az < 18 && m.tick % 4 === 0 && chance(f.landed && foe.state !== 'defend' ? head.string : f.t < 5 ? 0.3 : 0.12) ? Btn.attack : 0;
   if (f.state === 'air' || f.state === 'dash') return ax < 85 && az < 18 && chance(0.4) ? Btn.attack : 0;
 
+  // money on the floor: worth a few steps when nobody is close enough to punish it
+  if (CHARACTERS[f.char].cash && !f.summon && ready && !peril && m.money.length && (ax > 190 || foe.state === 'lie' || foe.state === 'fall')) {
+    let near = 190, go = null as { x: number; z: number } | null; for (const b of m.money) { const d = Math.abs(b.x - f.x) + Math.abs(b.z - f.z) * 1.6; if (b.t > 8 && d < near) { near = d; go = b; } }
+    if (go) { const gx = go.x - f.x, gz = go.z - f.z; return (Math.abs(gx) > 12 ? (gx > 0 ? Btn.right : Btn.left) : 0) | (Math.abs(gz) > 8 ? (gz > 0 ? Btn.down : Btn.up) : 0); }
+  }
   // a new intention now and then, and every so often a breather
   if (m.tick >= f.ai.until) { f.ai.calm = !f.ai.calm && random(m) < 0.4; f.ai.until = m.tick + (f.ai.calm ? 14 : 24) + Math.floor(random(m) * 26); }
   const down = foe.state === 'lie' || foe.state === 'getup' || foe.invuln > 0, rest = (f.ai.calm || waiting) && !f.summon;

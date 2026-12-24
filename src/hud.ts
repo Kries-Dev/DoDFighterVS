@@ -15,7 +15,7 @@ export class Hud {
 
   private make(f: Fighter, small: boolean, full = CHARACTERS[f.char].hp): Bar {
     const c = CHARACTERS[f.char], el = document.createElement('div'); el.className = 'bar' + (small ? ' small' : '');
-    el.innerHTML = `<div class="face"><i style="background-image:url(${FACES[f.char]})"></i></div><div class="body"><p class="n"><strong>${c.name}</strong><em>${esc(this.who(f))}</em></p><div class="hp"><div><i class="g"></i><i class="r"></i><i class="h"></i><u></u></div></div><div class="mp">${'<s><i></i></s>'.repeat(CELLS)}${c.magazine ? '<span class="ammo"></span>' : ''}</div></div>`;
+    el.innerHTML = `<div class="face"><i style="background-image:url(${FACES[f.char]})"></i></div><div class="body"><p class="n"><strong>${c.name}</strong><em>${esc(this.who(f))}</em>${c.cash ? '<span class="cash" hidden></span>' : ''}</p><div class="hp"><div><i class="g"></i><i class="r"></i><i class="h"></i><u></u></div></div><div class="mp">${'<s><i></i></s>'.repeat(CELLS)}${c.magazine ? '<span class="ammo"></span>' : ''}</div></div>`;
     const q = (s: string) => el.querySelector<HTMLElement>(s)!;
     return { id: f.id, el, hp: q('.h'), red: q('.r'), ghost: q('.g'), cells: [...el.querySelectorAll<HTMLElement>('.mp s')], ammo: el.querySelector('.ammo'), trail: f.hp / full, wait: 0, last: f.hp, full };
   }
@@ -49,6 +49,7 @@ export class Hud {
       b.hp.style.transform = `scaleX(${k})`; b.red.style.transform = `scaleX(${Math.max(0, f.redHp / b.full)})`; b.ghost.style.transform = `scaleX(${b.trail})`;
       const e = (f.mp / Math.max(1, c.mp)) * CELLS; b.cells.forEach((s, i) => { const v = Math.max(0, Math.min(1, e - i)); (s.firstChild as HTMLElement).style.transform = `scaleX(${v})`; s.classList.toggle('full', v >= 1); });
       b.el.classList.toggle('low', k > 0 && k < 0.3); b.el.classList.toggle('gone', f.hp <= 0); b.el.classList.toggle('charged', e >= CELLS - 0.01);
+      if (c.cash) { const q = b.el.querySelector<HTMLElement>('.cash')!, n = String(f.cash); if (q.dataset.n !== n) { q.dataset.n = n; q.hidden = !f.cash; q.textContent = `+${n}%`; q.classList.remove('up'); void q.offsetWidth; q.classList.add('up'); } }
       if (b.ammo && b.ammo.dataset.n !== String(f.ammo)) { b.ammo.dataset.n = String(f.ammo); b.ammo.innerHTML = '<b></b>'.repeat(f.ammo) + '<s></s>'.repeat(c.magazine! - f.ammo); }
     }
     const s = m.stage; if (!s) return; $('#go').hidden = !s.go || m.winner !== -1;

@@ -25,7 +25,7 @@ const BURST = [0, 0, 1, 2, 3, 3, 9, 10, 11]; // the frames with the big black mi
 const HERO: Record<string, [page: string, clip: string, light: [number, number, number] | null]> = {
   pole: ['mfx', 'staff', null], staff: ['mfx', 'staff', null], tornado: ['mfx', 'tornado', [1, 0.25, 0.4]], bolt: ['mfx', 'bolt', [0.75, 0.45, 1]], flame: ['mfx', 'fire', [1, 0.5, 0.15]], guard: ['mfx', 'guard', null], quake: ['mfx', '', null],
   carrot: ['jfx', 'carrot', null], bigcarrot: ['jfx', 'carrot', null], soil: ['jfx', '', null], vine: ['jfx', 'vine', null], bug: ['jfx', 'bug', null], boom: ['jfx', '', [1, 0.6, 0.2]],
-  tremor: ['cfx', '', null], spire: ['cfx', '', null], rubble: ['cfx', '', null], crater: ['cfx', '', null], plates: ['cfx', '', [1, 0.6, 0.2]], spike: ['cfx', 'spikes', [1, 0.55, 0.15]], boulder: ['cfx', 'boulder', null],
+  tremor: ['cfx', '', null], case: ['vfx', 'case', null], crash1: ['vfx', '', null], crash2: ['vfx', '', null], crash3: ['vfx', '', null], spire: ['cfx', '', null], rubble: ['cfx', '', null], crater: ['cfx', '', null], plates: ['cfx', '', [1, 0.6, 0.2]], spike: ['cfx', 'spikes', [1, 0.55, 0.15]], boulder: ['cfx', 'boulder', null],
   iceball: ['bfx', 'iceball', [0.35, 0.8, 1]], icicle: ['bfx', 'icicle', [0.35, 0.8, 1]], bigicicle: ['bfx', 'icicle', [0.35, 0.8, 1]], fireball: ['bfx', 'fire', [1, 0.5, 0.15]], violet: ['bfx', 'ki', [0.65, 0.3, 1]], ray: ['bfx', '', [0.65, 0.3, 1]], slug: ['bfx', '', null], knife: ['bfx', 'knife', null],
   star: ['gfx', 'star', null], kunai: ['gfx', 'kunai', null], smoke: ['gfx', 'smoke', null], rope: ['gfx', 'kunai', null], bullet: ['gfx', '', null], beam: ['gfx', '', [1, 0.75, 0.25]], skull: ['gfx', 'skull', [0.45, 0.95, 0.25]], angel: ['gfx', 'angel', [1, 0.85, 0.4]], coin: ['gfx', 'coin', null], safe: ['gfx', 'safe', null],
 };
@@ -93,12 +93,12 @@ export class Effects {
   event(e: GameEvent, team: number) {
     const s = depthScale(e.z), y = ground(e.z) + e.y * s, f = ground(e.z), foe = TEAM[1 - team] ?? TEAM[0], gold: [number, number, number] = [1, 0.62, 0.12], water: [number, number, number] = this.wet ? [0.55, 0.78, 1] : [0.86, 0.72, 0.52];
     switch (e.kind) {
-      case 'hit': this.pop(e.x, y, 0.2 + e.power * 0.06, 0.16); this.spray(6, e.x, y, f, e.face, 240, gold); this.shake = Math.max(this.shake, 0.9); break;
-      case 'knock': this.pop(e.x, y, 0.34 + e.power * 0.07, 0.22); this.put(2, e.x, y, 96, 96, 0.26, new THREE.Vector3(1, 0.8, 0.4)); this.spray(13, e.x, y, f, e.face, 400, gold, 13); this.shake = Math.max(this.shake, 3); this.zoom = 1; break;
-      case 'wall': { const edge = e.x - e.face * 16; this.put(3, edge, y + 6, 250, 250, 0.9, new THREE.Vector3(0.85, 0.92, 1)); this.pop(edge, y + 6, 0.8, 0.26); this.put(2, edge, y + 6, 230, 230, 0.4, new THREE.Vector3(0.8, 0.9, 1)); this.spray(34, edge, y, f, e.face, 460, [0.75, 0.78, 0.9], 12, 0.7); this.shake = 9; this.zoom = 1; break; }
-      case 'block': this.pop(e.x, y, 0.22, 0.14, true); this.spray(6, e.x, y, f, -e.face, 240, [0.5, 0.75, 1], 7); break;
-      case 'break': this.pop(e.x, y, 0.5, 0.24, true); this.put(2, e.x, y, 110, 110, 0.3, foe); this.spray(26, e.x, y, f, e.face, 380, [0.6, 0.8, 1], 12); this.shake = Math.max(this.shake, 4); break;
-      case 'parry': this.put(2, e.x, y, 130, 130, 0.35, new THREE.Vector3(1, 0.85, 0.4)); this.pop(e.x, y, 0.34, 0.18); this.spray(22, e.x, y, f, 1, 360, [1, 0.9, 0.5], 12); this.zoom = 1; break;
+      case 'hit': this.pop(e.x, y, 0.13 + e.power * 0.04, 0.15); this.spray(5, e.x, y, f, e.face, 200, gold, 7); this.shake = Math.max(this.shake, 0.9); break;
+      case 'knock': this.pop(e.x, y, 0.22 + e.power * 0.045, 0.2); this.put(2, e.x, y, 64, 64, 0.24, new THREE.Vector3(1, 0.8, 0.4)); this.spray(10, e.x, y, f, e.face, 330, gold, 10); this.shake = Math.max(this.shake, 3); this.zoom = 1; break;
+      case 'wall': { const edge = e.x - e.face * 16; this.put(3, edge, y + 6, 250, 250, 0.9, new THREE.Vector3(0.85, 0.92, 1)); this.pop(edge, y + 6, 0.52, 0.24); this.put(2, edge, y + 6, 165, 165, 0.4, new THREE.Vector3(0.8, 0.9, 1)); this.spray(34, edge, y, f, e.face, 460, [0.75, 0.78, 0.9], 12, 0.7); this.shake = 9; this.zoom = 1; break; }
+      case 'block': this.pop(e.x, y, 0.15, 0.13, true); this.spray(5, e.x, y, f, -e.face, 200, [0.5, 0.75, 1], 7); break;
+      case 'break': this.pop(e.x, y, 0.34, 0.22, true); this.put(2, e.x, y, 78, 78, 0.3, foe); this.spray(26, e.x, y, f, e.face, 380, [0.6, 0.8, 1], 12); this.shake = Math.max(this.shake, 4); break;
+      case 'parry': this.put(2, e.x, y, 92, 92, 0.35, new THREE.Vector3(1, 0.85, 0.4)); this.pop(e.x, y, 0.24, 0.17); this.spray(16, e.x, y, f, 1, 360, [1, 0.9, 0.5], 12); this.zoom = 1; break;
       case 'cast': this.put(2, e.x, y, 64, 64, 0.25, TEAM[team] ?? TEAM[0]); break;
       case 'frozen': case 'thaw': case 'frost': { const ice: [number, number, number] = [0.55, 0.9, 1]; this.splash(e.x, f, e.kind === 'frost' ? 5 : 16, 230, ice); this.spray(e.kind === 'frost' ? 3 : 12, e.x, y, f, e.face, 210, ice, 8, 0.6); if (e.kind !== 'frost') this.put(2, e.x, y, 100, 100, 0.25, new THREE.Vector3(...ice)); break; }
       case 'thud': this.put(2, e.x, f, 110 * e.power, 32 * e.power, 0.35, this.wet ? new THREE.Vector3(0.45, 0.65, 0.9) : new THREE.Vector3(0.7, 0.55, 0.38)); this.splash(e.x, f, 12 * e.power, 190, water); this.shake = Math.max(this.shake, 1.6 * e.power); break;
@@ -126,9 +126,11 @@ export class Effects {
       case 'absorb': this.put(2, e.x, y, 84, 100, 0.25, new THREE.Vector3(1, 0.68, 0.2)); this.spray(8, e.x, y, f, e.face, 190, [1, 0.6, 0.15], 7); this.spray(5, e.x, y, f, e.face, 160, [0.3, 0.3, 0.35], 6); this.absorbed.set(e.who, this.now); break;
       case 'roar': this.put(2, e.x + e.face * 8, ground(e.z) + 78 * s, 170, 170, 0.45, new THREE.Vector3(1, 0.6, 0.2)); this.shake = Math.max(this.shake, 4); break;
       case 'shed': this.shake = 10; this.zoom = 1.3; this.pop(e.x, y, 0.95, 0.3); this.put(2, e.x, y, 320, 320, 0.45, new THREE.Vector3(1, 0.65, 0.2)); this.put(3, e.x, f, 280, 84, 0.9, new THREE.Vector3(1, 0.65, 0.25)); this.spray(26, e.x, y, f, 1, 480, [1, 0.6, 0.15], 14, 0.7); this.spray(26, e.x, y, f, -1, 480, [1, 0.6, 0.15], 14, 0.7); break;
-      case 'grab': this.pop(e.x, y, 0.26, 0.14, true); break;
+      case 'spill': this.spray(9, e.x, y, f, 1, 190, [0.45, 0.8, 0.4], 7, 1); this.spray(9, e.x, y, f, -1, 190, [0.45, 0.8, 0.4], 7, 1); break;
+      case 'cash': this.put(2, e.x, y, 58, 74, 0.22, new THREE.Vector3(0.5, 1, 0.45)); this.spray(7, e.x, y, f, 1, 110, [0.55, 1, 0.45], 6, 1.4); break;
+      case 'grab': this.pop(e.x, y, 0.18, 0.14, true); break;
       case 'whistle': this.put(2, e.x + e.face * 14, ground(e.z) + 50 * s, 60, 60, 0.25, new THREE.Vector3(1, 1, 1)); break;
-      case 'ko': this.pop(e.x, y, 1.15, 0.5); this.put(2, e.x, y, 330, 330, 0.6, new THREE.Vector3(1, 0.7, 0.35)); this.spray(40, e.x, y, f, e.face, 520, gold, 18); this.shake = 9; this.zoom = 1.6; break;
+      case 'ko': this.pop(e.x, y, 0.62, 0.4); this.put(2, e.x, y, 150, 150, 0.6, new THREE.Vector3(1, 0.7, 0.35)); this.spray(40, e.x, y, f, e.face, 520, gold, 18); this.shake = 9; this.zoom = 1.6; break;
     }
   }
   private flash: { x: number; until: number; c: THREE.Vector3 } | null = null; private now = 0;
@@ -154,6 +156,13 @@ export class Effects {
     this.glow = null; this.emit += dt; this.stone(m, part, time, at);
     const food = m.stage?.food ?? []; while (this.bottles.length < food.length) { const s = new Sprite(this.drawn, 90); this.group.add(s.mesh); this.bottles.push({ s, g: this.shape(0, 46) }); }
     this.bottles.forEach((o, i) => { const b = food[i]; o.s.mesh.visible = o.g.visible = !!b; if (!b) return; const f = ground(b.z), fall = Math.max(0, 1 - (b.t + part) / 14), y = f + 260 * fall * fall + (fall ? 0 : 2 + 2 * Math.sin(time * 4 + i)); o.s.set(b.kind, 0, b.x, y, 1, 30 / 2048); o.s.mesh.renderOrder = 100 + b.z; const u = (o.g.material as THREE.ShaderMaterial).uniforms; u.uC.value.set(1, 0.95, 0.8); u.uK.value = 0.5 + 0.2 * Math.sin(time * 5); o.g.position.set(b.x, f + 14, 0); o.g.scale.set(90, 80, 1); });
+    // money: a loose note while it flies, a bundle on the floor
+    const v = this.art.vfx; if (v) for (const b of m.money) {
+      let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(v, 300); this.group.add(q.mesh); this.tiles.push(q); } const d = depthScale(b.z), f = ground(b.z), t = b.t + part, air = b.y > 0, left = 270 - t;
+      q.a = v; q.mesh.visible = left > 70 || Math.floor(time * 12) % 3 > 0; q.u.uSwap.value = 0; q.u.uTail.value = 0; q.u.uAlpha.value = 1; q.u.uFlash.value = air ? 0 : 0.1 + 0.1 * Math.sin(time * 6 + b.id);
+      if (air) { q.set('note', 0, b.x + b.vx * part, f + (b.y + 8) * d, 1, (24 / 300) * d, 0.35 + 0.65 * Math.abs(Math.cos(t * 0.42 + b.id))); q.mesh.rotation.z = Math.sin(t * 0.33 + b.id * 2.1) * 0.8; } else { q.set('bundle', 0, b.x, f - 3, b.id % 2 ? 1 : -1, (25 / 340) * d * Math.min(1.15, 0.8 + t * 0.02)); q.mesh.rotation.z = 0; }
+      q.mesh.renderOrder = 99 + b.z;
+    }
     // sparks gather at the muzzle before the beam and the skulls, so the other side sees them coming
     for (const f of m.fighters) if (f.state === 'move' && (f.move === 'laser' || f.move === 'chasers') && f.t < 24 && this.emit > 0.018) {
       const p = at(f.id), d = depthScale(p.z), x = p.x + f.face * 44, y = ground(p.z) + 69 * d, k = f.t / 24, green = f.move === 'chasers';
@@ -191,6 +200,7 @@ export class Effects {
       case 'pole': { const from = 30, to = K.box[0] + (K.box[1] - K.box[0]) * reach * (end < 1 ? 0.4 + 0.6 * end : 1), cx = x + s.face * (from + to) / 2; p.set('staff', 0, cx, y + 64 * d, s.face, 0.135 * d); p.mesh.scale.x = to - from; p.mesh.position.x = cx; break; }
       case 'staff': p.set('staff', 0, x, y + 44 * d, s.face, 0.13 * d); p.mesh.rotation.z = -s.face * t * 0.75; break;
       case 'tornado': p.set('tornado', (t * 0.55) % 7, x, y - 5, s.face, (150 / 735) * d * Math.min(1, 0.4 + t * 0.12)); p.u.uSwap.value = s.team ? 5 : 0; p.u.uAlpha.value = end; wide = 280; high = 200; if (s.team) this.tint(g, 0.3, 0.5, 1); break;
+      case 'case': p.set('case', 0, x, y + 54 * d, s.face, (46 / 300) * d); p.mesh.rotation.z = -s.face * t * 0.62; if (this.emit > 0.018) this.spray(1, x - s.face * 14, y + 54 * d, f, -s.face, 70, [0.45, 0.8, 0.4], 6, 0.4, 120); break;
       case 'star': p.set('star', 0, x, y + 53 * d, s.face, 0.135 * d); p.mesh.rotation.z = -s.face * t * 1.3; break;
       case 'kunai': p.set('kunai', 0, x, y + 12 * d, s.face, 0.125 * d); p.mesh.rotation.z = s.face * Math.atan2(s.vy, Math.abs(s.vx)) + s.vz * -0.04; break;
       case 'carrot': case 'bigcarrot': { const big = s.kind === 'bigcarrot'; p.set('carrot', 0, x, y + 54 * d, s.face, (big ? 0.215 : 0.115) * d); p.mesh.rotation.z = Math.sin(t * 0.9) * 0.07; if (big && this.emit > 0.018) this.spray(1, x - s.face * 40, y + (40 + Math.random() * 28) * d, f, -s.face, 90, [1, 0.6, 0.2], 6, 0.3, 60); break; }

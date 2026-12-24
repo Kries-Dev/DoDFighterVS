@@ -12,6 +12,7 @@ export interface Hit {
   stop?: number;                         // hit-stop ticks
   unblockable?: boolean;
   float?: number;                        // landing it in the air holds the attacker up
+  behind?: boolean;                      // sends him flying over the attacker's head to the other side
   spike?: number;                        // drives the victim down instead of away
 }
 
@@ -26,10 +27,10 @@ export interface Move {
   shatters?: [number, number];            // breaks everything that flies at him
   leaves?: number;                        // tick at which a shadow stays behind
   swap?: number;                          // tick at which fighter and shadow trade places
-  sounds?: [number, 'mach' | 'dig' | 'pull' | 'draw' | 'click' | 'whistle' | 'fire' | 'throw' | 'roar'][];
+  sounds?: [number, 'mach' | 'dig' | 'pull' | 'draw' | 'click' | 'whistle' | 'fire' | 'throw' | 'roar' | 'slam'][];
   jump?: { move: string; from: number };  // pressing jump goes on into this
   grab?: { from: number; to: number; box: [number, number, number, number]; z?: number; then: string }; // catches through a block
-  carry?: 'swing' | 'drop' | 'lift' | 'mount' | 'hug';               // what happens to the one in his grip
+  carry?: 'swing' | 'drop' | 'lift' | 'mount' | 'hug' | 'pin';               // what happens to the one in his grip
   release?: { at: number; dmg: number; vx: number; vy: number };
   pounds?: { at: number[]; dmg: number };  // blows on the one he sits on
   slam?: { dmg: number; vy: number };     // landing drives the one in his grip into the ground
@@ -45,6 +46,9 @@ export interface Move {
   lands?: ShotSpec;                       // comes out where he lands
   invuln?: [number, number];
   slips?: [number, number];               // everything that is shot or thrown passes through him
+  lane?: number;                          // can be steered up and down while it lasts
+  cash?: number;                          // bundles of money that fall when it hits
+  cashout?: { at: number; base: number; each: number }; // turns the money he carries into health
   steer?: number;                         // can be moved while it lasts
   parry?: [number, number];
   next?: { move: string; from: number; pays?: boolean };  // pressing attack chains into this
@@ -82,6 +86,7 @@ export interface ShotKind {
   drops?: string;                         // on a hit this falls on the victim
   ends?: string;                          // harms nobody; at the end of its life, or under the first enemy it reaches, this appears
   creeps?: boolean;                       // walks after the nearest foe, and only its time ends it
+  cash?: number;                          // bundles of money that fall out of it
   clash?: boolean;                        // two of these break each other
 }
 
@@ -98,6 +103,7 @@ export interface Character {
   range?: [number, number];               // the distance the computer likes to keep
   tall?: number;                          // height of the body that can be hit, default 78
   step?: number;                          // speed of the roll; his roll is a flicker that leaves a shadow
+  cash?: number;                          // picks up money, at most this much: each piece makes him 1% larger and faster and his blows 1.5% harder
   armor: number;                          // damage taken multiplier
   moves: Record<string, Move>;
   specials: Record<string, string>;       // input -> move
@@ -158,6 +164,11 @@ export const SHOTS: Record<string, ShotKind> = {
   spike: { vx: 0, life: 20, dmg: 24, stagger: 90, push: 3, lift: 10, box: [-28, 28, 0, 74], z: 20, pierce: true, every: 99 },
   crater: { vx: 0, life: 12, dmg: 34, stagger: 90, push: 12, lift: 10, box: [-88, 88, 0, 30], z: 36, pierce: true, every: 99 },
   boulder: { vx: 14, vy: 4.5, g: 0.75, life: 60, dmg: 52, stagger: 90, push: 16, lift: 8, box: [-30, 30, -6, 44], z: 22, pierce: true, every: 99 },
+  // BriefKees
+  case: { vx: 14, life: 12, dmg: 38, stagger: 90, push: 10, lift: 8, box: [-24, 24, 26, 78], z: 17, pierce: false, every: 99, cash: 3 },
+  crash1: { vx: 0, life: 10, dmg: 38, stagger: 90, push: 8, lift: 10, box: [-46, 48, 0, 60], z: 22, pierce: true, every: 99, cash: 2 },
+  crash2: { vx: 0, life: 11, dmg: 56, stagger: 90, push: 9, lift: 12, box: [-58, 62, 0, 74], z: 27, pierce: true, every: 99, cash: 3 },
+  crash3: { vx: 0, life: 12, dmg: 80, stagger: 90, push: 11, lift: 15, box: [-70, 78, 0, 90], z: 32, pierce: true, every: 99, cash: 4 },
   // Godschalk
   bullet: { vx: 42, life: 7, dmg: 13, stagger: 10, push: 2, lift: 0, box: [-24, 24, 46, 68], z: 13, pierce: false, every: 99 },
   beam: { vx: 0, life: 27, follow: true, grow: 3, dmg: 9, stagger: 9, push: 4, lift: 0, box: [44, 250, 40, 74], z: 17, pierce: true, every: 4, last: { at: 23, dmg: 26, push: 17, lift: 8 } },
@@ -688,5 +699,48 @@ const eisomarto: Character = {
   specials: { DFA: 'bullets', DUJ: 'storm', DDA: 'blade', DFJ: 'toss', DUA: 'rise' },
 };
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };
+// A businessman far too big for his legs. The briefcase does the talking, and the money that falls out of it makes him grow.
+const briefkees: Character = {
+  name: 'BriefKees',
+  hp: 640, mp: 500, cash: 20,
+  walk: 5.5, walkZ: 2.7, run: 9.4, runZ: 1.6, tall: 92,
+  jumpV: 15.4, jumpVx: 8, jumpVz: 3, dashV: 10.5, dashVx: 16,
+  armor: 0.9,
+  moves: {
+    slash1: { ticks: 14, swing: [2], next: { move: 'slash2', from: 6 }, drive: [{ from: 1, to: 4, vx: 4 }],
+      hits: [{ from: 3, to: 6, box: [0, 86, 30, 84], dmg: 31, stagger: 21, push: 4, stop: 4 }] },
+    slash2: { ticks: 17, swing: [3], next: { move: 'slash3', from: 8 }, drive: [{ from: 2, to: 5, vx: 5 }],
+      hits: [{ from: 4, to: 7, box: [0, 90, 22, 84], z: 18, dmg: 37, stagger: 16, push: 2, stop: 5 }] },
+    slash3: { ticks: 30, swing: [6], cash: 1, drive: [{ from: 4, to: 9, vx: 5 }],
+      hits: [{ from: 8, to: 12, box: [0, 88, 0, 122], z: 18, dmg: 60, stagger: 90, push: 11, lift: 11, stop: 11 }] },
+    runSlash: { ticks: 28, swing: [3], cash: 1, drive: [{ from: 0, to: 10, vx: 11 }],
+      hits: [{ from: 4, to: 11, box: [0, 92, 16, 84], dmg: 52, stagger: 90, push: 17, lift: 8, stop: 10 }] },
+    airSlash: { ticks: 26, air: true, swing: [3],
+      hits: [{ from: 5, to: 13, box: [-6, 82, -16, 86], z: 18, dmg: 42, stagger: 60, push: 7, stop: 6 }] },
+    dashSlash: { ticks: 28, air: true, swing: [3], cash: 1,
+      hits: [{ from: 5, to: 15, box: [-6, 86, -16, 86], z: 18, dmg: 58, stagger: 90, push: 15, lift: 8, stop: 10 }] },
+    // D > A
+    throwcase: { ticks: 30, mp: 60, swing: [9], shots: [{ at: 11, kind: 'case', x: 44, y: 0 }], hits: [] },
+    // D ^ A: over his head and away behind him
+    overhead: { ticks: 36, mp: 70, swing: [8], cash: 2, invuln: [4, 9], drive: [{ from: 4, to: 8, vx: 4 }],
+      hits: [{ from: 9, to: 14, box: [-6, 84, 0, 130], z: 20, dmg: 58, stagger: 90, push: 13, lift: 13, behind: true, stop: 11 }] },
+    // D v A
+    sign: { ticks: 28, mp: 90, swing: [4], drive: [{ from: 3, to: 9, vx: 6 }], grab: { from: 5, to: 11, box: [0, 60, 0, 95], z: 17, then: 'stamp' }, hits: [] },
+    stamp: { ticks: 40, carry: 'pin', cash: 3, invuln: [0, 16], swing: [11], sounds: [[15, 'slam']], pounds: { at: [15], dmg: 56 }, release: { at: 17, dmg: 14, vx: 3, vy: 11 },
+      cancel: ['DFA', 'DUA', 'DFJ', 'DJA'].map(input => ({ input, from: 24, to: 40 })), hits: [] },
+    // D > J: nose first, and harder the longer he runs
+    takeover: { ticks: 46, mp: 110, sounds: [[3, 'roar']], lane: 2.6, drive: [{ from: 8, to: 30, vx: 12.5 }],
+      hits: [{ from: 9, to: 15, box: [0, 78, 12, 88], z: 20, dmg: 34, stagger: 90, push: 15, lift: 8, stop: 8 }, { from: 16, to: 23, box: [0, 78, 12, 88], z: 20, dmg: 48, stagger: 90, push: 19, lift: 8, stop: 10 }, { from: 24, to: 31, box: [0, 78, 12, 88], z: 20, dmg: 64, stagger: 90, push: 24, lift: 9, stop: 13 }] },
+    // D ^ J: hold jump
+    deadline: { ticks: 38, mp: 100, charge: { at: 10, levels: [16, 38], jump: true }, swing: [13], shots: [{ at: 17, kind: 'crash', x: 50, y: 0, levels: true }], hits: [] },
+    // D v J
+    bonus: { ticks: 40, mp: 60, cashout: { at: 16, base: 20, each: 9 }, hits: [] },
+    // D J A
+    fired: { ticks: 38, mp: 80, cash: 2, sounds: [[11, 'roar']], shatters: [11, 18],
+      hits: [{ from: 12, to: 17, box: [0, 112, 6, 104], z: 28, dmg: 24, stagger: 90, push: 21, lift: 7, stop: 8 }] },
+  },
+  specials: { DFA: 'throwcase', DUA: 'overhead', DDA: 'sign', DFJ: 'takeover', DUJ: 'deadline', DDJ: 'bonus', DJA: 'fired' },
+};
+
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };
 export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt && !CHARACTERS[c].form);

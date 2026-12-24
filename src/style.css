@@ -101,7 +101,7 @@ nav button:hover,nav button:focus-visible{outline:none;padding-left:20px}nav but
 #menu button{touch-action:manipulation}
 .back{background:none;border:0;padding:8px 16px 8px 0;align-self:flex-start;cursor:pointer;color:var(--dim);font-weight:700}.back::before{content:"\2190\00a0"}
 .back:hover,.back:focus-visible{color:var(--hot);outline:none}
-.cards{display:grid;gap:clamp(6px,.8vw,12px);grid-template-columns:repeat(10,minmax(0,1fr));width:100%;max-width:1400px}
+.cards{display:grid;gap:clamp(6px,.8vw,12px);grid-template-columns:repeat(11,minmax(0,1fr));width:100%;max-width:1400px}
 .cards button{position:relative;width:100%;aspect-ratio:5/7;border:0;padding:0;background:linear-gradient(160deg,#d8cab1,#7a6c5b 60%,#c9bba2);cursor:pointer;clip-path:polygon(12% 0,100% 0,100% 88%,88% 100%,0 100%,0 9%);transition:transform .13s}
 .cards button::before{content:"";position:absolute;inset:2px;clip-path:inherit;background:radial-gradient(circle at 50% 34%,#7c0d15,#2b0508 72%);transition:background .13s}
 .cards img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover;object-position:50% 0;clip-path:polygon(12% 0,100% 0,100% 88%,88% 100%,0 100%,0 9%)}
@@ -159,7 +159,7 @@ input{font-size:22px;font-weight:700;background:rgba(0,0,0,.45);border:2px solid
 .fill p{align-self:center;min-width:96px}
 
 @media(pointer:coarse){.keys,.nokeys{display:none!important}.touchonly{display:block}#go{top:33%}}
-@media(max-width:700px){.cards{grid-template-columns:repeat(5,minmax(0,1fr))}.teams{gap:10px}.teams>i{font-size:26px}.teams img{width:40px}}
+@media(max-width:700px){.cards{grid-template-columns:repeat(6,minmax(0,1fr))}.teams{gap:10px}.teams>i{font-size:26px}.teams img{width:40px}}
 @media(max-height:480px){
 body{font-size:16px}#sheet{display:none}#drill{gap:16px;font-size:13px}#drill b{font-size:20px}.drill .row button{min-width:0;padding:5px 12px;min-height:34px}
 .side{gap:4px}.bar{--f:52px;--h:16px}.small{--f:26px;--h:8px}.small .n{font-size:11px}
@@ -169,5 +169,7 @@ body{font-size:16px}#sheet{display:none}#drill{gap:16px;font-size:13px}#drill b{
 .join{grid-template-columns:1fr 1fr;max-width:640px;gap:8px 20px;align-items:end}.join .row{margin:0}input{padding:5px 12px;font-size:18px}#code{font-size:20px}.teams li:not(.t){min-height:46px}.teams img{width:40px;height:46px}}
 @media(max-aspect-ratio:1/1){#menu .reaper{opacity:.4}.moon{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#big.show{animation-duration:.01s;opacity:1}#menu .reaper,.embers i,.hp u,#go i{animation:none}#go i{opacity:1}}
-@media(max-width:900px){.cards span{padding-left:6px;padding-right:2px;font-size:12px;letter-spacing:0}}
+@media(max-width:1100px){.cards span{padding-left:6px;padding-right:2px;font-size:12px;letter-spacing:0}}
 .fill button{min-width:0;padding-left:15px;padding-right:15px}
+
+.bar .cash{color:#8fe07a;font:400 1.02em/1 Poster,Impact,sans-serif;letter-spacing:.02em;margin-left:.45em;text-shadow:0 1px 3px #000}.bar .cash.up{animation:cashup .25s}@keyframes cashup{from{transform:scale(1.5)}}@media(prefers-reduced-motion:reduce){.bar .cash.up{animation:none}}

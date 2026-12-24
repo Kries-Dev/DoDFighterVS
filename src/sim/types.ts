@@ -47,6 +47,7 @@ export interface Fighter {
   ammo: number; reload: number; // reload: ticks without doing anything
   shot: number; shotUntil: number; // bullets taken in this exchange, and the tick when that is forgotten
   summon: number;         // 0 = a real fighter, else ticks this helper still stays
+  cash: number; cashT: number;            // money he has picked up, and ticks until it starts to run out
   picked: number;                         // already lifted off the floor since he last stood
   ai: { until: number; buttons: number; calm: boolean; seen: number; seenT: number; at: number; plan: number; cover: boolean }; // calm: the computer is catching its breath
 }
@@ -70,7 +71,7 @@ export interface Shot {
 
 // Things that happened this tick, for the view and the sound. Never read by the simulation.
 export interface GameEvent {
-  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar';
+  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar' | 'cash' | 'spill';
   x: number; y: number; z: number;
   face: number; power: number; who: number;
   with?: string; // what did it: 'kries:slash3' for a blow, 'skull' for a shot
@@ -85,6 +86,9 @@ export interface Practice {
   last: number; total: number; hits: number; best: number; over: boolean;     // damage done to the dummy; over: it has recovered, the next hit starts a new count
 }
 
+/** A bundle of money on the floor; only fighters with pockets for it can pick it up. */
+export interface Money { id: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number }
+
 export interface Match {
   practice?: Practice;
   stage?: import('./stage').Stage;
@@ -96,6 +100,7 @@ export interface Match {
   fighters: Fighter[];
   shots: Shot[];
   pillars: Pillar[];
+  money: Money[];
   winner: number;         // team, -1 while fighting, -2 draw
   overAt: number;
   events: GameEvent[];

@@ -247,6 +247,36 @@ JETH={
  'lariat':('lariat',[10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50],'cell','ground'),
  'plop':('release',[8,10,11,12,14,20,24,28,46,48],'cell','ground'),
 }
+BRIEFKEES={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',range(0,28,2),'cell','ground'),
+ 'run':('run2',range(0,14),'clip','ground'),
+ 'roll':('roll',[18,20,22,24,28,30,34,38,44,46,48,50],'cell','ground'),
+ 'squat':('jump',[24,28],'cell','ground'),
+ 'rise':('jump',[30,32],'mid','body'),
+ 'apex':('jump',[34,38,44],'mid','body'),
+ 'down':('jump',[46],'mid','body'),
+ 'land':('jump',[48,52],'mid','ground'),
+ 'block':('block',[22,24,28],'cell','ground'),
+ 'hurt':('hurt',[26,28,30,32,34],'cell','ground'),
+ 'fly':('knock',[10,12,16,20],'mid','body'),
+ 'drop':('knock',[22,23,24],'mid','body'),
+ 'thud':('knock',[26,28,34,36],'mid','ground'),
+ 'lie':('knock',[50],'mid','ground'),
+ 'wall':('wall',[30,32,34,36,38,40,42],'mid','body'),
+ 'getup':('getup',[2,8,10,12,14,16,18,20,22,24,28],'blend','ground'),
+ 'jab':('jab',[12,14,16,40,42,44],'cell','ground'),
+ 'swing':('swing2',[18,20,22,24,30,42,44,48],'cell','ground'),
+ 'upcase':('upcase',[16,20,22,24,26,28,40,42,44,46],'cell','ground'),
+ 'air':('airs',[6,10,12,14,16,18,20],'mid','body'),
+ 'throw':('throw',[26,30,32,34,36,38,40,50],'cell','ground'),
+ 'smash':('smash',[16,18,20,22,24,26,28,30,32,34,36,38,46,48],'cell','ground'),
+ 'reach':('slam',[8,10,12,14],'cell','ground'),
+ 'raise':('deadline',[8,10,12,14,16,18,24,30,38,40,42,44,46,50],'cell','ground'),
+ 'charge':('charge',[16,18,20,22,24,26,28,30,32,34,36,38],'cell','ground'),
+ 'fired':('fired',[18,20,22,24,26,32,38,44,50],'cell','ground'),
+ 'bonus':('bonus',[12,14,16,18,20,24,28,32,50,52],'cell','ground'),
+}
 CRAGG={
  'idle':('guardk',range(4,50,4),'cell','ground'),
  'walk':('walk',range(8,50,3),'cell','ground'),
@@ -478,11 +508,11 @@ EISOMARTO={
  'spin':('rise', [26, 27, 28, 29, 30, 32, 34, 36, 38, 39, 41, 43, 45], 'mid', 'body'),
 }
 BOSSES={'urrbot':(URRBOT,'raw/u',14,1.05),'dss':(DSS,'raw/d',12,1.05),'benniwr':(BENNIWR,'raw/w',12,1.05),'eisomarto':(EISOMARTO,'raw/o',12,1.07)}
-CFG={**BOSSES,'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
+CFG={**BOSSES,'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'briefkees':(BRIEFKEES,'raw/bk',9,1.27),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
 BOSS=WHO in BOSSES
 if BOSS: PPU=6.0                                                                         # the last stage shows them all at once
-if WHO.startswith('cragg'): PPU=6.3                                                      # two sets of drawings for one fighter: a little less sharp, a lot less memory
+if WHO.startswith('cragg') or WHO=='briefkees': PPU=6.3                                                      # two sets of drawings for one fighter: a little less sharp, a lot less memory
 EVS=WHO.startswith('evs') or WHO=='ironhide'                                          # drawn larger: 9.07 px a unit, feet where the clip says
 if EVS: NAT={768:5.9 if WHO=='ironhide' else 9.07}
 sheets={}
@@ -493,7 +523,7 @@ def body(f):
     m=(f[...,3]>170).astype('uint8') if WHO=='sjo' or BOSS else ((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
     n,l,s,_=cv2.connectedComponentsWithStats(m); return l==1+np.argmax(s[1:,4])
 items=[]; meta={}; same={}
-BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {}      # sheets in another scale: px a unit, feet where the clip says
+BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {'swing2':5.28*.74} if WHO=='briefkees' else {}      # sheets in another scale: px a unit, feet where the clip says
 N0,F0=dict(NAT),dict(FOOT)
 for clip,(sh,fr,ax,ay) in C.items():
     if not os.path.exists(f'{DIR}/{sh}.png'): print('MISSING',sh); continue
@@ -502,7 +532,7 @@ for clip,(sh,fr,ax,ay) in C.items():
     if sh in BIG: NAT={768:BIG[sh]}; FOOT={768:round(json.load(open(f'{DIR}/{sh}.json'))['meta']['pivot']['y']*768)}
     if EVS: FOOT={768:round(json.load(open(f'{DIR}/{sh}.json'))['meta']['pivot']['y']*768)}
     for k in fr:
-        r=at[str(k)]; f=im[r['y']:r['y']+r['h'],r['x']:r['x']+r['w']].copy(); N=r['w']; b=body(f); ys,xs=np.where(b)
+        r=at[str(k)]; f=im[r['y']:r['y']+r['h'],r['x']:r['x']+r['w']].copy(); f=f[:,::-1].copy() if WHO=='briefkees' and sh=='block' else f; N=r['w']; b=body(f); ys,xs=np.where(b)
         if EVS:                                                                                    # white left between bow and string, flashes in front of a fist
             n,l,s,_=cv2.connectedComponentsWithStats(((f[...,:3].min(2)>238)&(f[...,3]>20)).astype('uint8'))
             for q in range(1,n):
@@ -523,7 +553,7 @@ for clip,(sh,fr,ax,ay) in C.items():
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8'))
             for q in range(1,n):
                 if s[q,4]<2500: f[l==q]=0
-        if WHO=='cod1eh' and sh in('run','roll','flip','izuna','jump') or WHO=='jeth' and sh in('roll','airs','scoop','run','run','roll','flip','izuna','jump') or WHO=='cragg' and sh!='strain' or WHO=='craggex':                           # white holes left by the background removal
+        if WHO=='cod1eh' and sh in('run','roll','flip','izuna','jump') or WHO=='jeth' and sh in('roll','airs','scoop','run','run','roll','flip','izuna','jump') or WHO=='cragg' and sh!='strain' or WHO in('craggex','briefkees'):                           # white holes left by the background removal
             n,l,s,_=cv2.connectedComponentsWithStats(((f[...,:3].min(2)>225)&(f[...,3]>150)).astype('uint8'))
             for q in range(1,n):
                 if s[q,4]>45: f[cv2.dilate((l==q).astype('uint8'),np.ones((5,5),'uint8'))>0,3]=0
@@ -535,11 +565,11 @@ for clip,(sh,fr,ax,ay) in C.items():
                 if s[q,4]>30 and cn[q][1]<ys.min()+N*.16: f[cv2.dilate((l==q).astype('uint8'),np.ones((5,5),'uint8'))>0,3]=0
         if WHO in('sjo','jeth') or BOSS and sh!='blade':                                                                             # specks left of flashes that were drawn in
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
-        if WHO=='craggex' and (sh!='rip' or k>51) or WHO=='cragg' and sh!='strain':
+        if WHO=='craggex' and (sh!='rip' or k>51) or WHO=='cragg' and sh!='strain' or WHO=='briefkees':
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
-        if clip=='air' and not BOSS and WHO not in('sjo','jeth','craggex'):                                             # landing dust doesn't belong in the air
+        if clip=='air' and not BOSS and WHO not in('sjo','jeth','craggex','briefkees'):                                             # landing dust doesn't belong in the air
             low=(f[...,:3].min(2)>120)&(np.arange(N)[:,None]>bot-N*.09); f[low]=0
-        e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/(8 if WHO.startswith('cragg') else 40),0,1)
+        e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/(8 if WHO.startswith('cragg') or WHO=='briefkees' else 40),0,1)
         if (not EVS or WHO=='ironhide') and sh not in BIG: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
         bot=np.percentile(ys,99.8); foot=xs[ys>bot-N*.05]; L.append([f,N,xs.mean(),(foot.min()+foot.max())/2,bot])
     for i,(f,N,mid,feet,bot) in enumerate(L):
