@@ -83,7 +83,7 @@ D>A case (short range, knocks down), D^A overhead smash (`behind`), DvA grab and
 ## Combos (2026-12-25)
 
 Kries likes long combos, but they must be hard to do and need walls. `wear()` in `sim.ts`: the first 120 damage of a combo count in full (`Character.combo`: Kries 150, SJO 90, Cod1eh 65), then every blow does less, down to a quarter; a wall bounce gives 45 back. `tools/combos.test.ts` searches the best combos the rules allow (copy it to `test/` to run it).
-After his playtest: SJO's takedown (D>J) ends on the floor and nothing follows. Cod1eh: kunai twice the damage and they knock down (60 energy), stars cost 12 energy, only make him flinch, the third knocks down and nobody who falls is hit by one; the rope stuns only as the first hit; the izuna drop no longer bounces him up.
+After his playtest: SJO's takedown (D>J) ends on the floor and nothing follows. Cod1eh: kunai twice the damage and they knock down (60 energy), stars cost 12 energy, only make him flinch, the third knocks down and nobody who falls is hit by one; the rope stuns only as the first hit; the izuna drop bounces him up again, so a combo can go on (his wish, after a try without). SJO does 10% more damage since then, everywhere.
 
 ## Stage mode
 
