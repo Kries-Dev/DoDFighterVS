@@ -20,16 +20,18 @@ export interface Move {
   mp?: number;
   hits: Hit[];
   drive?: { from: number; to: number; vx: number }[];
-  leap?: { at: number; vy: number; vx: number };
+  leap?: { at: number; vy: number; vx: number; on?: boolean }; // on: from where he is, also in mid-air
   shots?: ShotSpec[];
-  charge?: { at: number; levels: [number, number] }; // holding attack stops the move here; ticks for level 2 and 3
+  charge?: { at: number; levels: [number, number]; jump?: boolean; boost?: number }; // holding attack stops the move here; ticks for level 2 and 3; jump: held with jump instead; boost: how much harder the blow gets
+  shatters?: [number, number];            // breaks everything that flies at him
   leaves?: number;                        // tick at which a shadow stays behind
   swap?: number;                          // tick at which fighter and shadow trade places
-  sounds?: [number, 'draw' | 'click' | 'whistle' | 'fire' | 'throw'][];
+  sounds?: [number, 'mach' | 'draw' | 'click' | 'whistle' | 'fire' | 'throw'][];
   jump?: { move: string; from: number };  // pressing jump goes on into this
   grab?: { from: number; to: number; box: [number, number, number, number]; z?: number; then: string }; // catches through a block
-  carry?: 'swing' | 'drop';               // what happens to the one in his grip
+  carry?: 'swing' | 'drop' | 'lift' | 'mount';               // what happens to the one in his grip
   release?: { at: number; dmg: number; vx: number; vy: number };
+  pounds?: { at: number[]; dmg: number };  // blows on the one he sits on
   slam?: { dmg: number; vy: number };     // landing drives the one in his grip into the ground
   reel?: number;                          // pulls the one on the rope in, units a tick
   plunge?: { at: number; vy: number; vx: number };
@@ -364,6 +366,54 @@ const godschalk: Character = {
   specials: { DFA: 'laser', DUA: 'chasers', DDA: 'milk', DUJ: 'angels', DDJ: 'coin', DJA: 'spin' },
 };
 
+// Gentleman boxer who also wrestles: no shots at all, but he breaks other people's and his grabs keep a combo going.
+const sjo: Character = {
+  name: 'SJO',
+  hp: 500, mp: 500,
+  walk: 6.2, walkZ: 3.1, run: 11.4, runZ: 1.9, step: 12,
+  jumpV: 16.3, jumpVx: 9, jumpVz: 3.4, dashV: 11, dashVx: 18,
+  armor: 0.98,
+  moves: {
+    // jab, cross, body hook, uppercut
+    slash1: { ticks: 10, swing: [2], next: { move: 'slash2', from: 5 }, drive: [{ from: 1, to: 3, vx: 4 }],
+      hits: [{ from: 3, to: 5, box: [0, 72, 40, 78], dmg: 17, stagger: 12, push: 3, stop: 3 }] },
+    slash2: { ticks: 13, swing: [2], next: { move: 'slash3', from: 6 }, drive: [{ from: 1, to: 4, vx: 5 }],
+      hits: [{ from: 3, to: 6, box: [0, 78, 40, 78], dmg: 21, stagger: 12, push: 2, stop: 4 }] },
+    slash3: { ticks: 15, swing: [3], next: { move: 'slash4', from: 7 }, drive: [{ from: 2, to: 4, vx: 5 }],
+      hits: [{ from: 4, to: 7, box: [0, 66, 16, 64], dmg: 23, stagger: 14, push: 2, stop: 5 }] },
+    slash4: { ticks: 26, swing: [4], drive: [{ from: 2, to: 6, vx: 5 }],
+      hits: [{ from: 5, to: 9, box: [0, 66, 10, 118], dmg: 35, stagger: 90, push: 4, lift: 14, stop: 9 }] },
+    runSlash: { ticks: 24, swing: [2], drive: [{ from: 0, to: 10, vx: 13 }],
+      hits: [{ from: 3, to: 11, box: [0, 62, 8, 76], dmg: 52, stagger: 90, push: 17, lift: 7, stop: 10 }] },
+    airSlash: { ticks: 20, air: true, swing: [3],
+      hits: [{ from: 4, to: 10, box: [0, 74, -10, 84], dmg: 40, stagger: 60, push: 9, lift: 6, stop: 5 }] },
+    dashSlash: { ticks: 22, air: true, swing: [3],
+      hits: [{ from: 4, to: 12, box: [0, 76, -10, 84], dmg: 56, stagger: 90, push: 17, lift: 8, stop: 10 }] },
+    // D > A: Mach Punch
+    mach: { ticks: 36, mp: 100, sounds: [[6, 'mach']], drive: [{ from: 6, to: 14, vx: 23 }, { from: 15, to: 18, vx: 5 }], shatters: [4, 18],
+      hits: [{ from: 6, to: 16, box: [0, 88, 24, 84], z: 18, dmg: 56, stagger: 90, push: 18, lift: 7, stop: 11 }] },
+    // D v A: Tiger Knee, attack again for another one
+    tiger: { ticks: 60, mp: 80, air: true, swing: [3], invuln: [1, 5], leap: { at: 3, vy: 12.5, vx: 5, on: true }, next: { move: 'tiger', from: 11 },
+      hits: [{ from: 3, to: 15, box: [-14, 62, -6, 122], z: 18, dmg: 34, stagger: 90, push: 4.5, lift: 13.5, stop: 6 }] },
+    // D ^ A: straight up with him, and then whatever you like
+    heave: { ticks: 26, mp: 70, swing: [3], drive: [{ from: 2, to: 8, vx: 6 }], grab: { from: 4, to: 9, box: [0, 58, 0, 100], z: 18, then: 'heaveup' }, hits: [] },
+    heaveup: { ticks: 30, carry: 'lift', invuln: [0, 14], swing: [11], release: { at: 14, dmg: 34, vx: 1.5, vy: 16 },
+      cancel: ['DDA', 'DFA', 'DDJ', 'DJA'].map(input => ({ input, from: 15, to: 30 })), hits: [] },
+    // D > J: takedown, then fists
+    takedown: { ticks: 30, mp: 90, swing: [3], drive: [{ from: 3, to: 13, vx: 13 }], grab: { from: 4, to: 14, box: [0, 52, 0, 70], z: 16, then: 'pound' }, hits: [] },
+    pound: { ticks: 45, carry: 'mount', invuln: [0, 8], swing: [8, 14, 20, 26, 34], pounds: { at: [9, 15, 21, 27], dmg: 11 }, release: { at: 35, dmg: 24, vx: 2.5, vy: 14 },
+      cancel: ['DDA', 'DFA', 'DUA'].map(input => ({ input, from: 36, to: 45 })), hits: [] },
+    // D v J: Turn Punch, hold jump to wind up
+    turn: { ticks: 42, mp: 90, swing: [16], charge: { at: 11, levels: [18, 40], jump: true, boost: 0.75 }, drive: [{ from: 13, to: 19, vx: 11 }],
+      hits: [{ from: 17, to: 22, box: [0, 88, 20, 92], z: 20, dmg: 50, stagger: 90, push: 20, lift: 8, stop: 13 }] },
+    // D J A: slips every blow, then answers
+    sway: { ticks: 48, mp: 80, invuln: [1, 17], swing: [15, 19, 23, 27, 32], drive: [{ from: 1, to: 6, vx: -4 }, { from: 13, to: 32, vx: 5 }],
+      hits: [...[16, 20, 24, 28].map(from => ({ from, to: from + 2, box: [0, 78, 34, 80] as [number, number, number, number], z: 20, dmg: 11, stagger: 11, push: 3, stop: 2 })),
+        { from: 33, to: 36, box: [0, 84, 24, 84], z: 20, dmg: 30, stagger: 90, push: 16, lift: 8, stop: 9 }] },
+  },
+  specials: { DFA: 'mach', DDA: 'tiger', DUA: 'heave', DFJ: 'takedown', DDJ: 'turn', DJA: 'sway' },
+};
+
 // The enemies of stage 1. Purple bandana, black EVS shirt, white trousers: Bandit and Hunter of the mod.
 const thug = { jumpV: 16, jumpVx: 7, jumpVz: 3, dashV: 10, dashVx: 14, armor: 1, specials: {}, mp: 100, grunt: true };
 const evsfan: Character = {
@@ -405,5 +455,5 @@ const ironhide: Character = {
   specials: { DFA: 'waves', DUA: 'rise', DFJ: 'charge', DDA: 'roar' },
 };
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, evsfan, evshunt, ironhide };
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, evsfan, evshunt, ironhide };
 export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt);

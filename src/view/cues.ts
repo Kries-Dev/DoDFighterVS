@@ -6,7 +6,7 @@ export type Cue = [name: string, vol?: number, rate?: number, delay?: number];
 const WOMEN = ['mathilde'];
 const voice = (f: Fighter | undefined, what: 'effort' | 'hurt'): string => !f ? `${what}_m` : WOMEN.includes(f.char) ? `${what}_f` : `${what}_m`;
 /** J4Jc3 is a deep little barrel; everybody has his own height of voice. */
-const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72 };
+const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72 };
 const FISTS = ['slash1', 'slash2', 'slash3', 'launch', 'air1', 'air2', 'air3', 'runSlash', 'airSlash', 'dashSlash'].map(m => `kries:${m}`);
 const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'dagger', 'edge'];
 const TICKING = ['flame', 'beam', 'sphere', 'cut'];
@@ -17,7 +17,7 @@ export function material(how: string): 'blade' | 'wood' | 'heavy' | 'fist' {
   if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' ? 'fist' : 'heavy';
   if (char === 'darthnox' || char === 'ironhide' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind') return 'blade';
   if (char === 'mathilde') return 'wood';
-  return char === 'j4jc3' ? 'heavy' : 'fist';
+  return char === 'j4jc3' || how === 'sjo:mach' || how === 'sjo:turn' || how === 'sjo:runSlash' ? 'heavy' : 'fist';
 }
 const swish = (f?: Fighter): Cue => {
   const m = material(`${f?.char}:${f?.move}`);
@@ -30,7 +30,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
   const pitch = f ? PITCH[f.char] ?? 1 : 1, how = e.with ?? '', m = material(how);
   const big = Math.min(1.25, 0.8 + e.power * 0.12);
   switch (e.kind) {
-    case 'swing': { if (f?.move === 'crescent') return [['wave', 0.9]]; const third = f?.move === 'slash3' || f?.move === 'slash5' || f?.move === 'launch' || f?.move === 'air3' || f?.move === 'runSlash' || f?.move === 'dashSlash'; return third ? [swish(f), [voice(f, 'effort'), 0.4, pitch]] : [swish(f)]; }
+    case 'swing': { if (f?.move === 'crescent') return [['wave', 0.9]]; const third = (f?.move === 'slash3' && f.char !== 'sjo') || f?.move === 'slash4' && f.char === 'sjo' || f?.move === 'slash5' || f?.move === 'launch' || f?.move === 'air3' || f?.move === 'runSlash' || f?.move === 'dashSlash'; return third ? [swish(f), [voice(f, 'effort'), 0.4, pitch]] : [swish(f)]; }
     case 'hit': return TICKING.includes(how) ? [[BLOW[m], 0.35, 1.2]] : [[BLOW[m], 0.8]];
     case 'knock': return [[BLOW[m], big], ['hit_heavy', 0.7, 0.9], [voice(f, 'hurt'), 0.5, pitch, 0.05]];
     case 'block': return m === 'blade' ? [['guard_blade', 0.55]] : [['guard', 0.6]];
@@ -57,6 +57,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'smoke': return [['smoke', 0.8]];
     case 'coin': return [['coin', 0.7]];
     case 'whistle': return [['whistle', 0.7]];
+    case 'mach': return [['wind', 0.7, 1.35], ['throw', 0.8, 0.8]];
     case 'grab': return [['grab', 0.8]];
     case 'ko': return [[f && WOMEN.includes(f.char) ? 'ko_f' : 'ko', 0.9, pitch], ['hit_heavy', 1.1, 0.75]];
     case 'jump': return [['swish_fist', 0.2, 1.2]];

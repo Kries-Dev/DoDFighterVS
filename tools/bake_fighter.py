@@ -187,6 +187,37 @@ GODSCHALK={
  'coin':('coin',[6,10,14,16,18,20,24,28,32,38],'cell','ground'),
  'arms':('arms',[2,5,7,8,9,10,12,16,24,34,44,49,51,53],'cell','ground'),
 }
+SJO={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',[26,28,30,32,34,36,38,40,42,44,46,48,50,52],'cell','ground'),
+ 'run':('run',range(10,22),'clip','ground'),
+ 'roll':('roll',[11,12,13,14,17,20,22,25,31,34,37,40],'cell','ground'),
+ 'squat':('jump',[14,18],'cell','ground'),
+ 'rise':('jump',[22,24],'mid','body'),
+ 'apex':('jump',[26,30,34],'mid','body'),
+ 'down':('jump',[38],'mid','body'),
+ 'land':('jump',[42,45],'mid','ground'),
+ 'block':('block',[8,10,26],'cell','ground'),
+ 'hurt':('hurt',[18,20,24,30,40],'cell','ground'),
+ 'fly':('knock',[15,17,20,23],'mid','body'),
+ 'drop':('knock',[25,27,29],'mid','body'),
+ 'thud':('knock',[31,33,37,40],'mid','ground'),
+ 'lie':('knock',[50],'mid','ground'),
+ 'wall':('wall',[29,30,31,32,33,36,42],'mid','body'),
+ 'getup':('getup',[8,10,12,14,17,20,24,28,31,34,38],'blend','ground'),
+ 'jab':('combo',[12,13,14,15,20,26,28],'cell','ground'),
+ 'cross':('combo',[44,46,47,48,50,54],'cell','ground'),
+ 'hook':('hook',[22,24,25,26,30,34,39],'cell','ground'),
+ 'upper':('hook',[40,41,44,46,50],'cell','ground'),
+ 'ram':('tackle',[10,12,14,16,20,30,42,44,46,50],'cell','ground'),
+ 'air':('airs',[14,15,16,17,18,20,26,34],'mid','body'),
+ 'mach':('mach',[13,16,20,22,23,24,26,32,40,46,48,50,52],'cell','ground'),
+ 'knee':('fknee',[8,10,11,12,16,30,42,46],'mid','body'),
+ 'heave':('heave',[13,18,23,26,28,31,34,38,42,50],'cell','ground'),
+ 'pound':('mount',[9,10,11,12,13,15,17,19,21,22,25,28,30,32,34,36],'cell','ground'),
+ 'turn':('turn',[16,18,20,26,34,36,37,38,40,46,54],'cell','ground'),
+ 'sway':('sway',[10,13,18,24,26,28,30,32,33,34,38,39,41,44,46,48,52,54],'cell','ground'),
+}
 EVSFAN={
  'idle':('guardk',[4,8,12,16,19,22,25,30,35,40,44,48],'cell','ground'),
  'walk':('walk',[17,19,21,22,24,26,28,30,31,33,35,37,38,40],'cell','ground'),
@@ -252,7 +283,7 @@ IRON={
  'slam':('s5',[4,7,10,14,20,26,28,30,38,40,43,47,52,55],'cell','ground'),
  'roar':('s7',[4,8,11,14,18,24,32,40,48,55],'cell','ground'),
 }
-CFG={'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1)}
+CFG={'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
 EVS=WHO.startswith('evs') or WHO=='ironhide'                                          # drawn larger: 9.07 px a unit, feet where the clip says
 if EVS: NAT={768:5.9 if WHO=='ironhide' else 9.07}
@@ -261,7 +292,7 @@ def sheet(n):
     if n not in sheets: sheets[n]=(cv2.imread(f'{DIR}/{n}.png',cv2.IMREAD_UNCHANGED),json.load(open(f'{DIR}/{n}.json'))['frames'])
     return sheets[n]
 def body(f):
-    m=((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
+    m=(f[...,3]>170).astype('uint8') if WHO=='sjo' else ((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
     n,l,s,_=cv2.connectedComponentsWithStats(m); return l==1+np.argmax(s[1:,4])
 items=[]; meta={}; same={}
 BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {}      # sheets in another scale: px a unit, feet where the clip says
@@ -300,7 +331,9 @@ for clip,(sh,fr,ax,ay) in C.items():
                 if s[q,4]>45: f[cv2.dilate((l==q).astype('uint8'),np.ones((5,5),'uint8'))>0,3]=0
         if OLD and ((sh=='knock' and k>KNOCK) or sh in('punch','wall')):                                    # loose white dust blobs
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=l[ys[len(ys)//2],xs[len(xs)//2]]]=0
-        if clip=='air':                                             # landing dust doesn't belong in the air
+        if WHO=='sjo':                                                                             # specks left of flashes that were drawn in
+            n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
+        if clip=='air' and WHO!='sjo':                                             # landing dust doesn't belong in the air
             low=(f[...,:3].min(2)>120)&(np.arange(N)[:,None]>bot-N*.09); f[low]=0
         e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/40,0,1)
         if (not EVS or WHO=='ironhide') and sh not in BIG: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
@@ -322,6 +355,7 @@ for clip,(sh,fr,ax,ay) in C.items():
         yy,xx=np.where(solid>0); lut=np.zeros(lab.max()+1,int); lut[lab[yy,xx]]=np.arange(len(yy)); src=lut[lab]; rgb=c[...,:3].copy(); lo=al<=120; rgb[lo]=c[...,:3][yy[src],xx[src]][lo]
         w,h=round((x1-x0)*s),round((y1-y0)*s); big=cv2.resize(up(rgb[...,::-1]) if N<1536 and s>.9 and (not EVS or WHO=='ironhide') else rgb[...,::-1],(w,h),interpolation=cv2.INTER_AREA)[...,::-1]
         A=cv2.resize(cv2.GaussianBlur(al,(3,3),.7).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)/255; A=np.clip((A-.5)*1.5+.46,0,1)
+        if WHO=='sjo': k=np.clip((big.min(2,keepdims=True)/255.-.5)/.4,0,1); big=(big*(1-.27*k)).astype('uint8')   # cream trousers would burn out in the street light
         out=np.dstack([big,(A*255).astype('uint8')]); cv2.imwrite(key+'.png',out); items.append((out,(sh,fr[i])))
     meta[clip]=[None]*len(L); print(clip,len(L),flush=True)
 # shelves, tallest first

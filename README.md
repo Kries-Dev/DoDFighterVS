@@ -59,6 +59,11 @@ J4Jc3 is about 71% of a normal height on purpose (Kries asked for it): `SIZE` in
 - `main.ts` `gather()` loads only the fighters of the match, at the size the screen needs, and frees the rest.
 - Balance, 40 computer fights per pair: all between 44% and 57%; median fight 51 s. Pictures: `node tools/play.mjs OUT 1280x720 hero:NAME | pair:NAME | all`.
 
+## SJO (2026-12-24)
+
+Boxer and wrestler after Kries's brief (Steve Fox's build, Dudley's dress, Balrog's and Craig Marduk's moves). AutoSprite "SJO Street" `cmy1b22wy00g65ncbvvgr9z05`, poses "Guard HD" `cmy1b2bo3002q748npssn4d2b`, "Lying low" `cmy1b47w3004x748no0xmh50q`; originals in `art/source/s`, baker reads `raw/s`. He wears white, so his guard drawing stands on grey, the baker darkens the cream, and his card comes from `make_portrait_white.py`.
+D>A Mach Punch (100 MP, `shatters` breaks everything that flies), DvA Tiger Knee (80 each, attack repeats it), D^A throw into the air, D>J takedown with `pounds`, DvJ Turn Punch (hold jump), DJA slip and flurry. The first three and DJA are his brief; costs of the others, D>J and DvJ are ours.
+
 ## Stage mode
 
 Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 units. Rules in `src/sim/stage.ts`, picture in `src/view/fort.ts` (baked by `tools/bake_fort.py`). Alone, two on one keyboard, or in an online room (the host picks Fight or Stage 1-1). More players bring more enemies; fallen friends get up at the next wave. `tools/evs_text.py` turns the letters EVS round for enemies who face left. The last wave brings the boss Ironhide (`tools/bake_fighter.py ironhide`, AutoSprite `cmy14y8gw00gawcrejdqmqyr2`): light blows hurt but never stop him in a swing, and his health grows with the number of players. Drumsticks give health, oranges energy, for heroes only.
@@ -73,6 +78,8 @@ Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 uni
 ## Look
 
 Black, bone and blood. Menu in `src/menu.ts`, life bars in `src/hud.ts`, all styling in `src/style.css`. Fonts (OFL): UnifrakturCook, Anton, Barlow Condensed.
+
+The fight against Ironhide keeps the stage's own track, as in the mod. `music/boss.mp3` is "Boss 1", for the end of stage 1-5; nothing plays it yet.
 
 ## Practice
 Menu > Practice. `practice(m, does, energy)` in `sim.ts` marks a match: no one drops below 1 health and everybody refills on recovery; the dummy stands, blocks, jumps or fights. `Match.practice` also counts last hit, combo and best combo. On screen: move list left, damage right; settings in the pause menu.

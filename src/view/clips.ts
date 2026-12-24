@@ -111,6 +111,23 @@ const GODSCHALK: Moves = {
   coin: seq('coin', [0, 0], [1, 2], [2, 4], [3, 6], [4, 7], [5, 9], [6, 12], [7, 16], [8, 20], [9, 23]),
   spin: seq('spin', [0, 0], [1, 2], [2, 4], [3, 5], [4, 7], [5, 9], [6, 11], [7, 13], [8, 16], [9, 20], [10, 23], [11, 24], [12, 26], [13, 28], [14, 29], [15, 30], [16, 32], [17, 34], [18, 35]),
 };
+const SJO: Moves = {
+  slash1: seq('jab', [0, 0], [1, 1], [2, 2], [3, 3], [4, 5], [5, 7], [6, 8]),
+  slash2: seq('cross', [0, 0], [1, 1], [2, 2], [3, 3], [4, 5], [5, 8]),
+  slash3: seq('hook', [0, 0], [1, 1], [2, 2], [3, 4], [4, 6], [5, 9], [6, 12]),
+  slash4: seq('upper', [0, 0], [1, 3], [2, 5], [3, 9], [4, 14], [1, 21], [0, 23]),
+  runSlash: seq('ram', [1, 0], [2, 1], [3, 2], [4, 4], [5, 8], [6, 13], [7, 16], [8, 19], [9, 21]),
+  airSlash: [...seq('air', [2, 0], [3, 3], [4, 4], [5, 6], [6, 9], [7, 13]), ['down', 0, 17]],
+  dashSlash: [...seq('air', [2, 0], [3, 3], [4, 4], [5, 6], [6, 10], [7, 15]), ['down', 0, 19]],
+  mach: seq('mach', [0, 0], [1, 1], [2, 2], [3, 4], [4, 5], [5, 6], [6, 7], [7, 10], [8, 17], [9, 24], [10, 28], [11, 31], [12, 33]),
+  tiger: [...seq('knee', [0, 0], [1, 2], [2, 3], [3, 4], [4, 6], [5, 10], [6, 14], [7, 19]), ['down', 0, 23]],
+  heave: seq('heave', [0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [2, 12], [1, 17], [0, 21]),
+  heaveup: seq('heave', [4, 0], [2, 1], [3, 5], [4, 7], [5, 8], [6, 9], [7, 11], [8, 13], [9, 17]),
+  takedown: [...seq('ram', [0, 0], [1, 1], [2, 2], [3, 3], [4, 5], [5, 9], [6, 16], [7, 20], [8, 24], [9, 27])],
+  pound: seq('pound', [1, 0], [2, 2], [3, 5], [4, 8], [5, 10], [7, 11], [8, 13], [9, 15], [10, 17], [11, 18], [12, 20], [13, 21], [14, 23], [15, 24], [8, 25], [9, 27], [10, 29], [11, 30], [2, 31], [3, 33], [4, 35], [5, 39], [6, 44]),
+  turn: seq('turn', [0, 0], [1, 2], [2, 4], [3, 7], [4, 11], [5, 13], [6, 15], [7, 16], [8, 18], [9, 23], [10, 30], [0, 39]),
+  sway: seq('sway', [0, 0], [1, 1], [2, 3], [3, 6], [4, 9], [5, 11], [6, 12], [7, 13], [8, 14], [9, 15], [10, 18], [12, 19], [13, 22], [15, 23], [16, 26], [12, 27], [13, 30], [14, 31], [15, 32], [15, 38], [16, 43]),
+};
 // every jump attack of theirs is the same swing or kick
 const EVSFAN: Moves = {
   slash1: seq('jab', [0, 0], [1, 3], [2, 5], [3, 8], [4, 10], [5, 13]),
@@ -135,7 +152,7 @@ const IRONHIDE: Moves = {
   charge: seq('thrust', [0, 0], [1, 4], [2, 8], [3, 11], [4, 13], [5, 15], [6, 16], [7, 17], [8, 20], [9, 28], [10, 36], [11, 42]),
   roar: seq('roar', [0, 0], [1, 5], [2, 9], [3, 13], [4, 17], [5, 21], [6, 26], [7, 32], [8, 37], [9, 41]),
 };
-const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 }, ironhide: { moves: IRONHIDE, run: 12 } };
+const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, sjo: { moves: SJO, run: 12 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 }, ironhide: { moves: IRONHIDE, run: 12 } };
 const pick = (keys: Key[], t: number): [string, number] => { let k = keys[0]; for (const q of keys) if (q[2] <= t) k = q; return [k[0], k[1]]; };
 
 /** t is the tick in the state including the part of the running tick. */

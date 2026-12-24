@@ -95,6 +95,7 @@ export class Effects {
       case 'heal': for (let i = 0; i < 22; i++) this.spray(1, e.x + (Math.random() - 0.5) * 50, f + Math.random() * 60, -999, 1, 26, i % 3 ? [0.35, 1, 0.5] : [1, 0.9, 0.4], 7, 6, -90); this.put(2, e.x, y, 110, 110, 0.45, new THREE.Vector3(0.45, 1, 0.55)); break;
       case 'smoke': for (let i = 0; i < 16; i++) this.spray(1, e.x + (Math.random() - 0.5) * 60, y, f, i % 2 ? 1 : -1, 150, [0.24, 0.22, 0.32], 12, 0.7, 40); break;
       case 'coin': this.pop(e.x, ground(e.z) + 60 * s, 0.1, 0.16); this.spray(6, e.x, ground(e.z) + 58 * s, f, e.face, 140, gold, 5); break;
+      case 'mach': this.shake = Math.max(this.shake, 3); this.zoom = Math.max(this.zoom, 0.6); this.put(2, e.x, y, 150, 150, 0.3, new THREE.Vector3(0.75, 0.92, 1)); this.put(2, e.x + e.face * 60, y, 70, 120, 0.34, new THREE.Vector3(1, 1, 1)); this.spray(18, e.x, y, f, -e.face, 380, [0.75, 0.9, 1], 16, 0.2, 60); this.splash(e.x, f, 14, 240, water); break;
       case 'grab': this.pop(e.x, y, 0.26, 0.14, true); break;
       case 'whistle': this.put(2, e.x + e.face * 14, ground(e.z) + 50 * s, 60, 60, 0.25, new THREE.Vector3(1, 1, 1)); break;
       case 'ko': this.pop(e.x, y, 1.15, 0.5); this.put(2, e.x, y, 330, 330, 0.6, new THREE.Vector3(1, 0.7, 0.35)); this.spray(40, e.x, y, f, e.face, 520, gold, 18); this.shake = 9; this.zoom = 1.6; break;

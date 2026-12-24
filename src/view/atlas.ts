@@ -39,7 +39,8 @@ void main(){
   vec4 c = at(p); if (uFlip * uQ.z > 0.) { vec2 q = (vec2(p.x, 1. - p.y) - uQ.xy) / uQ.zw; if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 t = texture2D(map, vec2(uP.x + q.x * uP.z, uP.y - q.y * uP.w)); c.rgb = c.rgb * (1. - t.a) + t.rgb * c.a; } }
   if (c.a < .004) discard; vec3 col = c.rgb / c.a;
   bool dark = uSwap > 2.5 && uSwap < 4.5; float hi = max(col.r, max(col.g, col.b)), lo2 = min(col.r, min(col.g, col.b));
-  if (uSwap > 7.5) { float d = smoothstep(.015, .07, col.b - col.r) * step(col.r, .62); col = mix(col, col * vec3(.52, .66, .98), d); }                                                             // deeper navy
+  if (uSwap > 8.5) { float d = smoothstep(.02, .08, col.b - col.r) * step(col.r, .5); col = mix(col, vec3(col.b * 1.25, col.g * .3, col.r * .9 + col.g * .16), d); float w = smoothstep(.34, .5, min(col.r, col.b)) * (1. - smoothstep(.13, .2, col.r - col.b)); col = mix(col, col * vec3(.36, .33, .36), w); }                             // teal -> burgundy, cream -> charcoal
+  else if (uSwap > 7.5) { float d = smoothstep(.015, .07, col.b - col.r) * step(col.r, .62); col = mix(col, col * vec3(.52, .66, .98), d); }                                                             // deeper navy
   else if (uSwap > 6.5) { float d = smoothstep(.04, .16, min(col.r, col.b) - col.g); col = mix(col, vec3(col.g * .8, (col.r + col.b) * .46, col.g * 1.5 + .04), d); }                       // purple -> green
   else if (uSwap > 5.5) { float d = smoothstep(.015, .07, col.b - col.r) * step(col.r, .62), q = smoothstep(.22, .4, col.r - max(col.g, col.b)); vec3 o = col; col = mix(col, vec3(o.b * 1.02, o.g * .36, o.r * .56), d); col = mix(col, vec3(o.r * .95, o.r * .72, o.g * .9), q); } // navy -> wine, red -> gold
   else if (uSwap > 4.5) { float d = smoothstep(.12, .3, col.r - max(col.g, col.b) * 1.35); col = mix(col, vec3(col.g * .9, col.r * .42 + col.g * .3, col.r * 1.12), d); }                // red -> blue

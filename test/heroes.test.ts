@@ -95,3 +95,33 @@ it('all six, computer against computer: always finishes, never drifts, copies st
     expect(m.winner).not.toBe(-1);
   }
 }, 60000);
+
+describe('SJO', () => {
+  it('attack four times lands four blows and ends with him in the air', () => { const m = duel('sjo', 40); const s: string[] = []; for (let i = 0; i < 70; i++) { step(m, { 1: i % 5 === 0 ? Btn.attack : 0 }); for (const e of m.events) s.push(e.kind + ':' + e.who); } expect(s.filter(e => e === 'hit:2').length).toBe(3); expect(s).toContain('knock:2'); });
+  it('Mach Punch breaks whatever flies at him, and lands', () => {
+    for (const kind of ['crescent', 'bullet', 'cut', 'skull', 'arrow', 'tornado']) {
+      const m = duel('sjo', 600); play(m, 'DFA', 3); const f = m.fighters[0], hp = f.hp;
+      m.shots.push({ id: 999, kind, owner: 2, team: 1, x: f.x + 160, y: 0, z: f.z, vx: -12, vy: 0, vz: 0, off: 0, by: '', face: -1, t: 5, hits: {}, power: 1, dead: false, done: false });
+      play(m, '', 25); expect(f.hp, kind).toBe(hp); expect(m.shots.some(s => s.id === 999), kind).toBe(false);
+    }
+    const m = duel('sjo', 170); play(m, 'DFA', 30); expect(lost(m)).toBeGreaterThan(40); expect(m.fighters[0].mp).toBeLessThan(430);
+  });
+  it('Tiger Knee can be repeated while the energy lasts', () => {
+    const m = duel('sjo', 40); let mp = 500, knees = 0; const seen: string[] = []; m.fighters[1].hp = 500;
+    for (const k of 'D.V.A.') { step(m, { 1: K[k] }); }
+    mp = m.fighters[0].mp; knees = 1; let top = 0;
+    for (let i = 0; i < 90; i++) { step(m, { 1: i % 4 === 0 ? Btn.attack : 0 }); if (m.fighters[0].mp < mp - 40) knees++; mp = m.fighters[0].mp; top = Math.max(top, m.fighters[0].y); for (const e of m.events) if (e.who === 2) seen.push(e.kind); }
+    expect(knees).toBeGreaterThanOrEqual(3); expect(knees).toBeLessThanOrEqual(6); expect(seen.filter(k => k === 'knock').length).toBeGreaterThanOrEqual(3); expect(top).toBeLessThan(260);
+  });
+  it('the throw goes through a block, sends him high and can be followed up', () => {
+    const m = duel('sjo', 45); m.fighters[1].state = 'defend'; let top = 0; for (const k of 'D.U.A.') step(m, { 1: K[k], 2: Btn.defend });
+    for (let i = 0; i < 24; i++) { step(m, { 2: Btn.defend }); top = Math.max(top, m.fighters[1].y); } expect(top).toBeGreaterThan(90); const before = lost(m);
+    play(m, 'DVA', 40); expect(lost(m)).toBeGreaterThan(before);
+  });
+  it('takedown: four fists on the ground, then up', () => { const m = duel('sjo', 110); const s = play(m, 'DFJ', 70); expect(s).toContain('grab:2'); expect(s.filter(e => e === 'hit:2').length).toBe(4); expect(s).toContain('knock:2'); expect(lost(m)).toBeGreaterThan(55); });
+  it('Turn Punch gets stronger while jump is held, and then goes through a block', () => {
+    const hurt = (hold: number, block = false) => { const m = duel('sjo', 80); for (const k of 'D.V.') step(m, { 1: K[k] }); for (let i = 0; i < 95; i++) step(m, { 1: i <= hold ? Btn.jump : 0, 2: block ? Btn.defend : 0 }); return lost(m); };
+    expect(hurt(70)).toBeGreaterThan(hurt(1) + 20); expect(hurt(1, true)).toBeLessThan(10); expect(hurt(70, true)).toBeGreaterThan(50);
+  });
+  it('slips a blow and answers', () => { const m = duel('sjo', 60); play(m, 'DJA', 1); step(m, { 2: Btn.attack }); play(m, '', 45); expect(m.fighters[0].hp).toBe(500); expect(lost(m)).toBeGreaterThan(40); });
+});
