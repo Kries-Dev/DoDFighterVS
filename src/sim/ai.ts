@@ -27,6 +27,7 @@ export function think(m: Match, f: Fighter): number {
     f.ai.buttons = Math.floor(queue / 128);
     return queue % 128;
   }
+  if (m.stage && f.team === 1 && f.x > m.stage.gate - 70 && (f.state === 'idle' || f.state === 'walk' || f.state === 'run')) return Btn.left; // still outside: come in
   let foe: Fighter | null = null, best = 1e9;
   for (const o of m.fighters) {
     if (o.team === f.team || o.hp <= 0) continue;
@@ -35,9 +36,9 @@ export function think(m: Match, f: Fighter): number {
     if (d < best) { best = d; foe = o; }
   }
   if (!foe) return 0;
-  const goal = foe;
+  const goal = foe, grunt = !!CHARACTERS[f.char].grunt;
   // one at a time: whoever is closest fights, the others wait their turn a few steps away
-  const waiting = !f.summon && m.fighters.some(a => a !== f && a.team === f.team && a.hp > 0 && !a.summon && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 120 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x));
+  const waiting = !f.summon && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && !a.summon && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 120 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length > (grunt ? 1 : 0);
   const dx = foe.x - f.x, dz = foe.z - f.z;
   const ax = Math.abs(dx), az = Math.abs(dz);
   const toward = dx > 0 ? Btn.right : Btn.left, away = dx > 0 ? Btn.left : Btn.right;
@@ -50,7 +51,7 @@ export function think(m: Match, f: Fighter): number {
   if (f.state === 'defend') return threat || incoming || f.t < 10 ? Btn.defend : 0;
   if (ready && (threat || incoming)) {
     if (f.mp >= 100 && (f.char === 'darthnox' || f.shadow) && chance(0.05)) return seq(Btn.defend, Btn.jump, Btn.attack);
-    if (chance(0.16)) return Btn.defend | (f.face * dx < 0 ? toward : 0);
+    if (chance(grunt ? 0.03 : 0.16)) return Btn.defend | (f.face * dx < 0 ? toward : 0);
   }
   if (f.state === 'move' && f.move === 'surge') return f.charge < 40 && ax > 40 && chance(0.93) ? Btn.attack : 0;
   if (f.state === 'move' && f.char === 'mathilde' && f.t > 9 && foe.y > 0 && ax < 170) {
@@ -59,13 +60,13 @@ export function think(m: Match, f: Fighter): number {
   }
   if (f.state === 'move' && f.move.startsWith('hammer')) return f.t > 18 && ax < 120 && az < 22 && foe.state !== 'lie' && foe.state !== 'getup' && m.tick % 3 === 0 && chance(0.5) ? Btn.attack : 0;
   if (f.state === 'move' && (f.move === 'shoot' || f.move.startsWith('throw'))) return ax < 300 && az < 14 && m.tick % 4 === 0 && chance(f.ammo > 0 || f.char === 'cod1eh' ? 0.35 : 0.08) ? Btn.attack : 0;
-  if (f.state === 'move') return (f.move === 'slash1' || f.move === 'slash2') && ax < 90 && az < 18 && m.tick % 4 === 0 && chance(0.7) ? Btn.attack : 0;
+  if (f.state === 'move') return (f.move === 'slash1' || f.move === 'slash2') && ax < 90 && az < 18 && m.tick % 4 === 0 && chance(grunt ? 0.45 : 0.7) ? Btn.attack : 0;
   if (f.state === 'air' || f.state === 'dash') return ax < 85 && az < 18 && chance(0.4) ? Btn.attack : 0;
 
   // a new intention now and then, and every so often a breather
   if (m.tick >= f.ai.until) { f.ai.calm = !f.ai.calm && random(m) < 0.4; f.ai.until = m.tick + (f.ai.calm ? 14 : 24) + Math.floor(random(m) * 26); }
   const down = foe.state === 'lie' || foe.state === 'getup' || foe.invuln > 0, rest = (f.ai.calm || waiting) && !f.summon;
-  if (ready && !down && !f.summon && (!rest || foe.y > 20)) for (const [input, lo, hi, reach, mp, p, when] of HABITS[f.char]) {
+  if (ready && !down && !f.summon && (!rest || foe.y > 20)) for (const [input, lo, hi, reach, mp, p, when] of HABITS[f.char] ?? []) {
     if (ax < lo || ax > hi || az > reach || f.mp < mp || (when && !when(f, foe, m)) || !chance(p)) continue;
     const k = { D: Btn.defend, F: toward, U: Btn.up, V: Btn.down, A: Btn.attack, J: Btn.jump } as Record<string, number>;
     return seq(...[...input].map(c => k[c]));
@@ -76,13 +77,13 @@ export function think(m: Match, f: Fighter): number {
   else if (rest && f.state !== 'run') { const stay = waiting ? 170 : 95; if (ax < stay - 15) b |= away; else if (ax > stay + 40) b |= toward; else if (f.face * dx < 0) b |= toward; if (waiting) return b; }
   else if (f.state === 'run') { if (ax < 95 && az < 18 && chance(0.4)) b |= Btn.attack; else if (ax < 60) b |= away; }
   else if (keep && ax < keep[0] && foe.state !== 'dizzy' && foe.state !== 'wall' && f.x > 90 && f.x < m.width - 90 && ax > 40) b |= away;
-  else if (keep && ax < keep[1] + 60 && ax > keep[0]) { if (f.face * dx < 0) b |= toward; else if (az < 12 && chance(f.ammo > 0 || f.char === 'cod1eh' ? 0.1 : 0.02)) b |= Btn.attack; if (ax > keep[1]) b |= toward; }
+  else if (keep && ax < keep[1] + 60 && ax > keep[0]) { if (f.face * dx < 0) b |= toward; else if (az < 12 && chance(grunt ? 0.05 : f.ammo > 0 || f.char === 'cod1eh' ? 0.1 : 0.02)) b |= Btn.attack; if (ax > keep[1]) b |= toward; }
   else if (ax > 260 && az < 60 && chance(0.05)) return seq(toward, toward);
   else if (ax > 52) b |= toward;
   if (az > 7 && f.state !== 'run') b |= dz > 0 ? Btn.down : Btn.up;
   if (ready && !down && !rest && ax < 78 && az < 15 && f.state !== 'run') {
     if (f.face * dx < 0) b |= toward;
-    else if (chance(0.22)) b |= Btn.attack;
+    else if (chance(grunt ? 0.07 : 0.22)) b |= Btn.attack;
   }
   return b;
 }

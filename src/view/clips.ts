@@ -105,7 +105,21 @@ const GODSCHALK: Moves = {
   coin: seq('coin', [0, 0], [1, 2], [2, 4], [3, 6], [4, 7], [5, 9], [6, 12], [7, 16], [8, 20], [9, 23]),
   spin: seq('spin', [0, 0], [1, 2], [2, 4], [3, 5], [4, 7], [5, 9], [6, 11], [7, 13], [8, 16], [9, 20], [10, 23], [11, 24], [12, 26], [13, 28], [14, 29], [15, 30], [16, 32], [17, 34], [18, 35]),
 };
-const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 } };
+// every jump attack of theirs is the same swing or kick
+const EVSFAN: Moves = {
+  slash1: seq('jab', [0, 0], [1, 3], [2, 5], [3, 8], [4, 10], [5, 13]),
+  slash2: seq('cross', [0, 0], [1, 1], [2, 3], [3, 5], [4, 8], [5, 11], [6, 13], [7, 16]),
+  slash3: seq('hay', [0, 0], [1, 2], [2, 5], [3, 9], [4, 12], [5, 13], [6, 15], [7, 19], [8, 24], [9, 27], [10, 30], [11, 33]),
+  runSlash: seq('hay', [2, 0], [3, 3], [4, 6], [5, 8], [6, 10], [7, 14], [8, 20], [9, 24], [10, 27], [11, 30]),
+  airSlash: seq('hay', [3, 0], [4, 4], [5, 5], [6, 7], [8, 14]), dashSlash: seq('hay', [3, 0], [4, 4], [5, 5], [6, 7], [8, 16]),
+};
+const EVSHUNT: Moves = {
+  shoot: seq('shoot', [0, 0], [1, 4], [2, 8], [3, 12], [4, 15], [5, 19], [7, 28], [8, 32], [9, 36], [10, 40], [11, 43]),
+  slash1: seq('kick', [0, 0], [1, 3], [2, 5], [3, 7], [4, 8], [5, 10], [6, 13], [7, 16], [8, 18], [9, 21], [10, 24]),
+  runSlash: seq('kick', [1, 0], [2, 3], [3, 5], [4, 7], [5, 9], [6, 13], [7, 16], [8, 18], [9, 21], [10, 24]),
+  airSlash: seq('kick', [2, 0], [3, 2], [4, 4], [5, 7], [6, 12], [7, 15]), dashSlash: seq('kick', [2, 0], [3, 2], [4, 4], [5, 7], [6, 13], [7, 17]),
+};
+const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 } };
 const pick = (keys: Key[], t: number): [string, number] => { let k = keys[0]; for (const q of keys) if (q[2] <= t) k = q; return [k[0], k[1]]; };
 
 /** t is the tick in the state including the part of the running tick. */

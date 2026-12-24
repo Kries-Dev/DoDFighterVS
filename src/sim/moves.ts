@@ -71,6 +71,7 @@ export interface Character {
   hp: number; mp: number;
   walk: number; walkZ: number; run: number; runZ: number;
   jumpV: number; jumpVx: number; jumpVz: number; dashV: number; dashVx: number;
+  grunt?: boolean;                        // an enemy of stage mode, not a hero
   far?: { move: string; gap: number };    // attack with nobody closer than this
   magazine?: number;                      // free shots before each one costs MP
   range?: [number, number];               // the distance the computer likes to keep
@@ -105,6 +106,8 @@ export const SHOTS: Record<string, ShotKind> = {
   flame: { vx: 0, life: 27, follow: true, grow: 5, dmg: 10, stagger: 12, push: 4, lift: 0, box: [20, 190, 4, 84], z: 24, pierce: true, every: 5, last: { at: 23, dmg: 20, push: 14, lift: 8 } },
   quake: { vx: 0, life: 12, dmg: 22, stagger: 90, push: 8, lift: 9, box: [-55, 55, 0, 14], z: 25, pierce: true, every: 99 },
   guard: { vx: 15, life: 70, dmg: 60, stagger: 90, push: 17, lift: 8, box: [-30, 40, 0, 90], z: 24, pierce: true, every: 99 },
+  // EVS Hunter
+  arrow: { vx: 17, life: 34, dmg: 19, stagger: 26, push: 5, lift: 0, box: [-24, 24, 48, 66], z: 12, pierce: false, every: 99, clash: true },
   // Godschalk
   bullet: { vx: 42, life: 8, dmg: 14, stagger: 10, push: 2, lift: 0, box: [-24, 24, 46, 68], z: 13, pierce: false, every: 99 },
   beam: { vx: 0, life: 27, follow: true, grow: 3, dmg: 9, stagger: 9, push: 4, lift: 0, box: [44, 300, 40, 74], z: 17, pierce: true, every: 4, last: { at: 23, dmg: 26, push: 17, lift: 8 } },
@@ -340,4 +343,29 @@ const godschalk: Character = {
   specials: { DFA: 'laser', DUA: 'chasers', DDA: 'milk', DUJ: 'angels', DDJ: 'coin', DJA: 'spin' },
 };
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk };
+// The enemies of stage 1. Purple bandana, black EVS shirt, white trousers: Bandit and Hunter of the mod.
+const thug = { jumpV: 16, jumpVx: 7, jumpVz: 3, dashV: 10, dashVx: 14, armor: 1, specials: {}, mp: 100, grunt: true };
+const evsfan: Character = {
+  ...thug, name: 'EVS Fanboy', hp: 130, walk: 3.6, walkZ: 2, run: 8.4, runZ: 1.4,
+  moves: {
+    slash1: { ticks: 18, swing: [4], next: { move: 'slash2', from: 9 }, drive: [{ from: 3, to: 5, vx: 3 }], hits: [{ from: 5, to: 7, box: [0, 62, 40, 78], dmg: 13, stagger: 16, push: 3, stop: 3 }] },
+    slash2: { ticks: 20, swing: [5], next: { move: 'slash3', from: 11 }, drive: [{ from: 3, to: 6, vx: 4 }], hits: [{ from: 6, to: 8, box: [0, 66, 40, 78], dmg: 16, stagger: 18, push: 4, stop: 4 }] },
+    slash3: { ticks: 36, swing: [13], drive: [{ from: 10, to: 16, vx: 7 }], hits: [{ from: 14, to: 18, box: [0, 74, 34, 82], dmg: 30, stagger: 90, push: 14, lift: 7, stop: 8 }] },
+    runSlash: { ticks: 32, swing: [7], drive: [{ from: 0, to: 11, vx: 9 }], hits: [{ from: 8, to: 12, box: [0, 74, 34, 82], dmg: 27, stagger: 90, push: 14, lift: 7, stop: 8 }] },
+    airSlash: { ticks: 22, air: true, swing: [5], hits: [{ from: 6, to: 13, box: [0, 70, 0, 70], dmg: 26, stagger: 50, push: 9, lift: 6, stop: 5 }] },
+    dashSlash: { ticks: 24, air: true, swing: [5], hits: [{ from: 6, to: 14, box: [0, 72, 0, 70], dmg: 32, stagger: 90, push: 13, lift: 7, stop: 7 }] },
+  },
+};
+const evshunt: Character = {
+  ...thug, name: 'EVS Hunter', hp: 105, walk: 3.8, walkZ: 2.2, run: 9, runZ: 1.4, far: { move: 'shoot', gap: 70 }, range: [170, 330],
+  moves: {
+    shoot: { ticks: 46, shots: [{ at: 28, kind: 'arrow', x: 46, y: 0 }], hits: [] },
+    slash1: { ticks: 26, swing: [6], drive: [{ from: 5, to: 8, vx: 3 }], hits: [{ from: 8, to: 12, box: [0, 74, 36, 80], dmg: 19, stagger: 40, push: 9, stop: 4 }] },
+    runSlash: { ticks: 26, swing: [5], drive: [{ from: 0, to: 8, vx: 9 }], hits: [{ from: 7, to: 12, box: [0, 76, 30, 80], dmg: 28, stagger: 90, push: 12, lift: 7, stop: 7 }] },
+    airSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 4, to: 12, box: [0, 74, 0, 70], dmg: 24, stagger: 50, push: 9, lift: 6, stop: 5 }] },
+    dashSlash: { ticks: 22, air: true, swing: [3], hits: [{ from: 4, to: 13, box: [0, 74, 0, 70], dmg: 28, stagger: 90, push: 12, lift: 7, stop: 7 }] },
+  },
+};
+
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, evsfan, evshunt };
+export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt);

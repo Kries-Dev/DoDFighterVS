@@ -1,6 +1,7 @@
 import { Btn, Fighter, GameEvent, Match, Practice, Shot } from './types';
 import { CHARACTERS, Hit, Move, SHOTS, ShotSpec } from './moves';
 import { think } from './ai';
+import { enterStage, stageStep, wallAt } from './stage';
 
 const GRAVITY = 1.7;
 const body = (f: Fighter): [number, number, number, number] => [-17, 17, 0, CHARACTERS[f.char].tall ?? 78];
@@ -31,6 +32,9 @@ function fighter(m: Match, e: Entry, x: number, z: number, face: 1 | -1): Fighte
     hp: c.hp, redHp: c.hp, mp: 200, guard: 0, stagger: 0, wall: 0, juggle: 0, invuln: 0, freeze: 0, buttons: 0, taps: [], buffer: 0,
     hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, summon: 0, ai: { until: 0, buttons: 0, calm: false } };
 }
+
+/** Stage mode: all players on one side against the waves of stage n. */
+export function createStage(entries: Entry[], seed: number, n = 0): Match { const m = createMatch(entries.map(e => ({ ...e, team: 0 })), seed); enterStage(m, n); return m; }
 
 /** Turns a fresh match into practice: the first fighter of team 2 becomes the dummy. */
 export function practice(m: Match, does: Practice['does'], energy: boolean) {
@@ -112,7 +116,8 @@ export function step(m: Match, inputs: Record<number, number>): void {
   for (const f of m.fighters) if (f.summon && (--f.summon === 0 || f.hp <= 0 || m.winner !== -1)) { f.summon = -1; emit(m, 'swap', f, 0, 40); }
   if (m.fighters.some(f => f.summon < 0)) m.fighters = m.fighters.filter(f => f.summon >= 0);
   if (m.practice) drill(m, m.practice);
-  if (m.winner === -1) {
+  if (m.stage) stageStep(m, (char, x, z, face) => { const f = fighter(m, { char, team: 1, cpu: true }, x, z, face); m.fighters.push(f); return f; }, () => random(m), (kind, x, z, who) => m.events.push({ kind, x, y: 50, z, face: 1, power: 1, who }));
+  else if (m.winner === -1) {
     const alive = [...new Set(m.fighters.filter(f => f.hp > 0 && !f.summon).map(f => f.team))];
     if (alive.length <= 1) { m.winner = alive.length ? alive[0] : -2; m.overAt = m.tick; }
   }
@@ -155,7 +160,7 @@ function grips(m: Match) {
     if (!f.hold) continue;
     const o = m.fighters.find(p => p.id === f.hold), v = moveOf(f);
     if (!o || o.state !== 'held' || !v || (!v.carry && !v.reel)) { f.hold = 0; continue; }
-    if (v.carry === 'swing') { const a = f.t * 0.62; o.x = clamp(f.x + f.face * Math.cos(a) * 66, EDGE, m.width - EDGE); o.z = clamp(f.z + Math.sin(a) * 15, 0, m.depth); o.y = 16; o.face = Math.cos(a) * f.face > 0 ? -1 : 1; }
+    if (v.carry === 'swing') { const a = f.t * 0.62; o.x = clamp(f.x + f.face * Math.cos(a) * 66, EDGE, wallAt(m, f, EDGE)); o.z = clamp(f.z + Math.sin(a) * 15, 0, m.depth); o.y = 16; o.face = Math.cos(a) * f.face > 0 ? -1 : 1; }
     if (v.carry === 'drop') { o.x = f.x + f.face * 14; o.z = Math.max(0, f.z - 1); o.y = f.y + 4; o.face = f.face === 1 ? -1 : 1; }
     if (v.reel) {
       const gap = Math.abs(o.x - f.x); o.x += (f.x > o.x ? 1 : -1) * Math.min(v.reel, Math.max(0, gap - 46)); o.y = Math.max(0, o.y - 6); o.z += clamp(f.z - o.z, -2, 2);
@@ -166,7 +171,7 @@ function grips(m: Match) {
   for (const o of m.fighters) if (o.state === 'held' && !m.fighters.some(f => f.hold === o.id)) { enter(o, 'fall'); o.vy = 3; o.y = Math.max(o.y, 0.1); }
 }
 function letGo(m: Match, f: Fighter, o: Fighter, dmg: number, vx: number, vy: number) {
-  f.hold = 0; o.y = Math.max(o.y, 0.1); o.x = clamp(f.x + f.face * 40, EDGE, m.width - EDGE); o.z = clamp(o.z, 0, m.depth);
+  f.hold = 0; o.y = Math.max(o.y, 0.1); o.x = clamp(f.x + f.face * 40, EDGE, wallAt(m, f, EDGE)); o.z = clamp(o.z, 0, m.depth);
   strike(m, o, f.x, f.face, { from: 0, to: 0, box: [0, 0, 0, 0], dmg, stagger: 90, push: vx, lift: vy, stop: 6, unblockable: true }, null, 'throw');
   f.freeze = 6;
 }
@@ -329,7 +334,7 @@ function startMove(m: Match, f: Fighter, name: string) {
   if (!CHARACTERS[f.char].moves[name].air) { f.vx *= 0.3; f.vz = 0; }
 }
 
-const FIRED: Record<string, GameEvent['kind']> = { burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', quake: 'slam', skull: 'fire', angel: 'heal' };
+const FIRED: Record<string, GameEvent['kind']> = { burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', quake: 'slam', arrow: 'throw', skull: 'fire', angel: 'heal' };
 const leaveShadow = (f: Fighter) => { f.shadow = { x: f.x, z: f.z, face: f.face, t: 0 }; };
 
 function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; face: 1 | -1 }, y: number) {
@@ -367,7 +372,7 @@ function runMove(m: Match, f: Fighter, held: number, special: string, pressed: n
     let foe: Fighter | null = null, best = 520;
     for (const o of m.fighters) { const d = Math.abs(o.x - f.x) + Math.abs(o.z - f.z); if (o.team !== f.team && o.hp > 0 && d < best) { best = d; foe = o; } }
     emit(m, 'swap', f, 0, 40);
-    if (foe) { f.x = clamp(foe.x - foe.face * 44, EDGE, m.width - EDGE); f.z = foe.z; f.face = foe.x >= f.x ? 1 : -1; emit(m, 'swap', f, 0, 40); }
+    if (foe) { f.x = clamp(foe.x - foe.face * 44, EDGE, wallAt(m, f, EDGE)); f.z = foe.z; f.face = foe.x >= f.x ? 1 : -1; emit(m, 'swap', f, 0, 40); }
   }
   if (v.grab && !f.hold && f.t >= v.grab.from && f.t <= v.grab.to) for (const o of m.fighters) {
     if (o.team === f.team || !canBeHit(o) || Math.abs(o.z - f.z) > (v.grab.z ?? 16) || !overlap(f.x, f.y, f.face, v.grab.box, o.x, o.y, body(o))) continue;
@@ -406,7 +411,7 @@ function physics(m: Match, f: Fighter) {
   if (f.state === 'held') return;
   if (f.state === 'wall') { f.y = Math.max(0.1, f.y - 1.2); return; }
   const to = f.x + f.vx;
-  f.x = clamp(to, EDGE, m.width - EDGE);
+  f.x = clamp(to, EDGE, wallAt(m, f, EDGE));
   if (f.state === 'fall' && f.y > 0 && to !== f.x && Math.abs(f.vx) >= WALL.speed && f.wall < WALL.max) {
     f.face = f.vx > 0 ? -1 : 1;
     f.wall++;
@@ -560,7 +565,7 @@ function separate(m: Match) {
     const gap = 26 - Math.abs(a.x - b.x);
     if (gap <= 0) continue;
     const s = a.x < b.x || (a.x === b.x && a.id < b.id) ? -1 : 1;
-    a.x = clamp(a.x + s * Math.min(2, gap / 2), EDGE, m.width - EDGE);
-    b.x = clamp(b.x - s * Math.min(2, gap / 2), EDGE, m.width - EDGE);
+    a.x = clamp(a.x + s * Math.min(2, gap / 2), EDGE, wallAt(m, a, EDGE));
+    b.x = clamp(b.x - s * Math.min(2, gap / 2), EDGE, wallAt(m, b, EDGE));
   }
 }

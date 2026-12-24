@@ -77,6 +77,7 @@ export interface Practice {
 
 export interface Match {
   practice?: Practice;
+  stage?: import('./stage').Stage;
   tick: number;
   rng: number;
   nextId: number;

@@ -1,6 +1,7 @@
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
-import { createMatch, type Entry } from '../sim/sim';
-import { CHARACTERS } from '../sim/moves';
+import { createMatch, createStage, type Entry } from '../sim/sim';
+import { STAGES } from '../sim/stage';
+import { HEROES } from '../sim/moves';
 import type { GameEvent, Match } from '../sim/types';
 import { Rollback } from './rollback';
 
@@ -16,7 +17,7 @@ const cleanName = (s: unknown) => String(s ?? '').replace(/[^\p{L}\p{N} ._-]/gu,
 const testServer = (): PeerOptions => { const p = /[?&]peer=(\d+)/.exec(location.search); return p && location.hostname === '127.0.0.1' ? { host: '127.0.0.1', port: +p[1], path: '/' } : {}; };
 
 export class Room {
-  code = ''; seat = 0; players: Guest[] = []; fill: 'even' | 'full' = 'even'; game: Rollback | null = null; playing = false; going = false;
+  code = ''; seat = 0; players: Guest[] = []; fill: 'even' | 'full' = 'even'; stage = -1; game: Rollback | null = null; playing = false; going = false;
   private peer!: Peer; private links = new Map<number, DataConnection>(); private sums = new Map<number, number>(); private order: number[] = [];
   private beat = 0; private heard = new Map<number, number>(); private ahead = 0; private closed = false; private loaded = new Set<number>(); private fixedAt = 0;
   get host() { return this.seat === 0; }
@@ -68,7 +69,7 @@ export class Room {
     });
     c.on('close', () => { if (seat) this.gone(seat); });
   }
-  private known(c: unknown) { return typeof c === 'string' && Object.hasOwn(CHARACTERS, c) ? c : 'darthnox'; }
+  private known(c: unknown) { return typeof c === 'string' && HEROES.includes(c) ? c : 'darthnox'; }
   private gone(seat: number) {
     const p = this.players.find(q => q.seat === seat); if (!p || this.closed) return;
     this.links.get(seat)?.close(); this.links.delete(seat); this.players = this.players.filter(q => q !== p); this.loaded.delete(seat);
@@ -77,7 +78,7 @@ export class Room {
     this.lobby();
   }
   private all(m: Msg, but = -1) { for (const [s, c] of this.links) if (s !== but && c.open) c.send(m); }
-  private lobby() { this.all({ t: 'lobby', players: this.players, fill: this.fill }); this.hooks.changed(); }
+  private lobby() { this.all({ t: 'lobby', players: this.players, fill: this.fill, stage: this.stage }); this.hooks.changed(); }
   private fromGuest(seat: number, m: Msg) {
     const p = this.players.find(q => q.seat === seat); if (!p) return; const i = this.order.indexOf(seat);
     if (m.t === 'me' && !this.playing) { p.char = this.known(m.char); p.team = m.team === 1 ? 1 : 0; this.lobby(); }
@@ -90,19 +91,19 @@ export class Room {
   begin() {
     if (!this.host) return;
     this.players.sort((a, b) => a.team - b.team || a.seat - b.seat); const humans = this.players.map(p => ({ char: p.char, team: p.team, cpu: false }));
-    const n = [0, 1].map(t => humans.filter(h => h.team === t).length), size = this.fill === 'full' ? 3 : Math.max(1, n[0], n[1]), ids = Object.keys(CHARACTERS), free = ids.filter(c => !humans.some(h => h.char === c)).sort(() => Math.random() - 0.5), extra: Entry[] = [];
+    const n = [0, 1].map(t => humans.filter(h => h.team === t).length), size = this.fill === 'full' ? 3 : Math.max(1, n[0], n[1]), ids = HEROES, free = ids.filter(c => !humans.some(h => h.char === c)).sort(() => Math.random() - 0.5), extra: Entry[] = [];
     for (const team of [0, 1]) for (let k = n[team]; k < size; k++) extra.push({ char: free.pop() ?? ids[Math.floor(Math.random() * ids.length)], team, cpu: true });
-    const entries = [...humans, ...extra], order = this.players.map(p => p.seat), seed = Math.floor(Math.random() * 4294967295) + 1;
-    this.all({ t: 'begin', entries, order, seed }); this.prepare(entries, order, seed);
+    const entries = this.stage < 0 ? [...humans, ...extra] : humans.map(h => ({ ...h, team: 0 })), order = this.players.map(p => p.seat), seed = Math.floor(Math.random() * 4294967295) + 1;
+    this.all({ t: 'begin', entries, order, seed, stage: this.stage }); this.prepare(entries, order, seed, this.stage);
   }
   private whenLoaded() { if (this.host && this.playing && !this.going && this.game && [0, ...this.links.keys()].every(s => this.loaded.has(s))) { this.going = true; this.all({ t: 'go' }); this.hooks.go(); } }
   /** Host: back to the lobby together. */
   stop() { if (this.host) { this.all({ t: 'stop' }); this.halt(); } }
 
   // ---------------------------------------------------------------- everybody
-  private prepare(entries: Entry[], order: number[], seed: number) {
+  private prepare(entries: Entry[], order: number[], seed: number, stage: number) {
     this.playing = true; this.going = false; this.loaded.clear(); this.sums.clear(); this.order = order; this.ahead = 0;
-    this.game = new Rollback(createMatch(entries, seed), order.map((_, i) => i + 1), order.indexOf(this.seat));
+    this.game = new Rollback(STAGES[stage] ? createStage(entries, seed, stage) : createMatch(entries, seed), order.map((_, i) => i + 1), order.indexOf(this.seat));
     this.game.onSum = (f, s) => { if (this.host) { this.sums.set(f, s); } else setTimeout(() => this.up({ t: 'sum', f, s }), 400); };
     this.hooks.begin(entries);
   }
@@ -111,6 +112,8 @@ export class Room {
   private halt() { this.playing = this.going = false; this.game = null; this.hooks.end(); this.hooks.changed(); }
   private up(m: Msg) { const c = this.links.get(0); if (c?.open) c.send(m); }
   choose(char: string, team: number) { const p = this.me; if (!p || this.playing) return; p.char = char; p.team = team; if (this.host) this.lobby(); else { this.up({ t: 'me', char, team }); this.hooks.changed(); } }
+  /** What the host wants to play: -1 a fight, otherwise the number of a stage. */
+  setStage(n: number) { this.stage = n; this.lobby(); }
   setFill(f: 'even' | 'full') { this.fill = f; this.lobby(); }
   nameOf(fighter: number) { const seat = this.order[fighter - 1]; return this.players.find(p => p.seat === seat)?.name; }
   get myFighter() { return this.order.indexOf(this.seat) + 1; }
@@ -118,8 +121,8 @@ export class Room {
 
   private fromHost(m: Msg) {
     this.heard.set(0, performance.now());
-    if (m.t === 'lobby') { this.players = (m.players as Guest[]).slice(0, MAX).map(p => ({ ...p, name: cleanName(p.name), char: this.known(p.char), team: p.team === 1 ? 1 : 0, ping: Number(p.ping) || 0 })); this.fill = m.fill === 'full' ? 'full' : 'even'; this.hooks.changed(); }
-    else if (m.t === 'begin') this.prepare((m.entries as Entry[]).slice(0, MAX).map(e => ({ char: this.known(e.char), team: e.team === 1 ? 1 : 0, cpu: !!e.cpu })), (m.order as number[]).map(Number), Number(m.seed));
+    if (m.t === 'lobby') { this.players = (m.players as Guest[]).slice(0, MAX).map(p => ({ ...p, name: cleanName(p.name), char: this.known(p.char), team: p.team === 1 ? 1 : 0, ping: Number(p.ping) || 0 })); this.fill = m.fill === 'full' ? 'full' : 'even'; this.stage = STAGES[Number(m.stage)] ? Number(m.stage) : -1; this.hooks.changed(); }
+    else if (m.t === 'begin') this.prepare((m.entries as Entry[]).slice(0, MAX).map(e => ({ char: this.known(e.char), team: e.team === 1 ? 1 : 0, cpu: !!e.cpu })), (m.order as number[]).map(Number), Number(m.seed), Number(m.stage ?? -1));
     else if (m.t === 'go' && this.game) { this.going = true; this.hooks.go(); }
     else if (m.t === 'b' && this.game) this.take(Number(m.i), m);
     else if (m.t === 'gone' && this.game) { const [f, b] = m.b as [number, number[]]; this.game.receive(Number(m.i), f, b); this.game.leave(Number(m.i), Number(m.f)); const n = this.nameOf(Number(m.i) + 1); if (n) this.hooks.note(`${n} left, the computer plays on`); }

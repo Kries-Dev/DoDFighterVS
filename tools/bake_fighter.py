@@ -183,8 +183,51 @@ GODSCHALK={
  'coin':('coin',[6,10,14,16,18,20,24,28,32,38],'cell','ground'),
  'arms':('arms',[2,5,7,8,9,10,12,16,24,34,44,49,51,53],'cell','ground'),
 }
-CFG={'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1)}
+EVSFAN={
+ 'idle':('guardk',[4,8,12,16,19,22,25,30,33,36,40,44,48],'cell','ground'),
+ 'walk':('walk',[17,19,21,22,24,26,28,30,31,33,35,37,38,40],'cell','ground'),
+ 'run':('run',[19,21,23,25,27,29,32,34,36,38,40,42],'clip','ground'),
+ 'squat':('jump',[5,8],'cell','ground'),
+ 'rise':('jump',[17,18],'mid','body'),
+ 'apex':('jump',[31,32,33],'mid','body'),
+ 'down':('jump',[32],'mid','body'),
+ 'land':('jump',[36,45],'mid','ground'),
+ 'block':('block',[13,16,28],'cell','ground'),
+ 'hurt':('hurt',[9,11,14,18,28],'cell','ground'),
+ 'fly':('knock',[28,31,34,36],'mid','body'),
+ 'drop':('knock',[38,40,41],'mid','body'),
+ 'thud':('knock',[44,46,47,48],'mid','ground'),
+ 'lie':('knock',[53],'mid','ground'),
+ 'wall':('knock',[24,26,28,29,30,31,32],'mid','body'),
+ 'getup':('getup',[6,9,11,13,15,18,22,26,28,31,33,35],'blend','ground'),
+ 'jab':('combo',[9,10,13,14,15,17],'cell','ground'),
+ 'cross':('combo',[33,35,37,38,39,41,44,48],'cell','ground'),
+ 'hay':('hay',[17,19,22,24,26,27,29,33,38,40,42,45],'cell','ground'),
+}
+EVSHUNT={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',[11,13,15,17,18,20,22,24,26,28,30,31,33,35],'cell','ground'),
+ 'run':('run',[13,14,16,18,19,20,22,24,25,26,28,30],'clip','ground'),
+ 'squat':('jump',[5,8],'cell','ground'),
+ 'rise':('jump',[13,14],'mid','body'),
+ 'apex':('jump',[27,28,29],'mid','body'),
+ 'down':('jump',[28],'mid','body'),
+ 'land':('jump',[33,42],'mid','ground'),
+ 'block':('block',[13,16,28],'cell','ground'),
+ 'hurt':('hurt',[12,14,18,24,34],'cell','ground'),
+ 'fly':('knock',[28,31,34,36],'mid','body'),
+ 'drop':('knock',[38,40,41],'mid','body'),
+ 'thud':('knock',[44,46,47,48],'mid','ground'),
+ 'lie':('knock',[53],'mid','ground'),
+ 'wall':('knock',[25,26,27,28,29,30,32],'mid','body'),
+ 'getup':('getup',[12,15,18,21,25,28,31,34,37,40,43,46],'blend','ground'),
+ 'shoot':('shoot',[4,8,11,14,18,24,30,38,42,46,49,53],'cell','ground'),
+ 'kick':('kick',[17,20,22,23,24,26,29,31,33,36,39],'cell','ground'),
+}
+CFG={'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
+EVS=WHO.startswith('evs')                                          # drawn larger: 9.07 px a unit, feet where the clip says
+if EVS: NAT={768:9.07}
 sheets={}
 def sheet(n):
     if n not in sheets: sheets[n]=(cv2.imread(f'{DIR}/{n}.png',cv2.IMREAD_UNCHANGED),json.load(open(f'{DIR}/{n}.json'))['frames'])
@@ -196,9 +239,21 @@ items=[]; meta={}; same={}
 for clip,(sh,fr,ax,ay) in C.items():
     if not os.path.exists(f'{DIR}/{sh}.png'): print('MISSING',sh); continue
     im,at=sheet(sh); L=[]
+    if EVS: FOOT={768:round(json.load(open(f'{DIR}/{sh}.json'))['meta']['pivot']['y']*768)}
     for k in fr:
         r=at[str(k)]; f=im[r['y']:r['y']+r['h'],r['x']:r['x']+r['w']].copy(); N=r['w']; b=body(f); ys,xs=np.where(b)
-        if not OLD and (sh in('wall','jump','roll','getup') or sh=='knock'):                      # bright loose bits: dust and flashes
+        if EVS:                                                                                    # white left between bow and string, flashes in front of a fist
+            n,l,s,_=cv2.connectedComponentsWithStats(((f[...,:3].min(2)>238)&(f[...,3]>20)).astype('uint8'))
+            for q in range(1,n):
+                if s[q,4]>60 and WHO=='evshunt' and (f[...,3][cv2.dilate((l==q).astype('uint8'),np.ones((19,19),'uint8'))>0]<20).mean()>.09 and not (lambda z:((z[:,0].astype(int)-z[:,1]>50)&(z[:,3]>20)).mean()>.04)(f[cv2.dilate((l==q).astype('uint8'),np.ones((19,19),'uint8'))>0]): f[cv2.dilate((l==q).astype('uint8'),np.ones((3,3),'uint8'))>0,3]=0
+            if WHO=='evshunt':                                                                     # and the flat grey it is filled with elsewhere
+                c=f[...,:3].astype(int); n,l,s,_=cv2.connectedComponentsWithStats(((c.max(2)-c.min(2)<14)&(c.min(2)>132)&(c.max(2)<185)&(f[...,3]>20)).astype('uint8'),connectivity=4); bow=(c[...,2]>190)&(c[...,0]<90)&(c[...,1]>110)&(f[...,3]>20)
+                for q in range(1,n):
+                    if s[q,4]>50 and c[l==q].std(0).max()<9:
+                        ring=cv2.dilate((l==q).astype('uint8'),np.ones((15,15),'uint8'))>0
+                        if bow[ring].mean()>.05: f[cv2.dilate((l==q).astype('uint8'),np.ones((3,3),'uint8'))>0,3]=0
+            n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0; b=body(f); ys,xs=np.where(b)
+        if not OLD and not EVS and (sh in('wall','jump','roll','getup') or sh=='knock'):                      # bright loose bits: dust and flashes
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); main=l[ys[len(ys)//2],xs[len(xs)//2]]
             for q in range(1,n):
                 if q!=main and (s[q,4]<60 or f[...,:3][l==q].min(1).mean()>95 or k<=KNOCK and sh=='knock' and s[q,4]<900): f[l==q]=0
@@ -215,7 +270,8 @@ for clip,(sh,fr,ax,ay) in C.items():
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=l[ys[len(ys)//2],xs[len(xs)//2]]]=0
         if clip=='air':                                             # landing dust doesn't belong in the air
             low=(f[...,:3].min(2)>120)&(np.arange(N)[:,None]>bot-N*.09); f[low]=0
-        e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/40,0,1); f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
+        e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/40,0,1)
+        if not EVS: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
         bot=np.percentile(ys,99.8); foot=xs[ys>bot-N*.05]; L.append([f,N,xs.mean(),(foot.min()+foot.max())/2,bot])
     for i,(f,N,mid,feet,bot) in enumerate(L):
         q=N/2; x={'cell':q,'mid':mid,'feet':feet,'clip':np.mean([l[2] for l in L]),'blend':L[0][2]+(q-L[0][2])*min(1,i/6)}[ax]
@@ -232,12 +288,13 @@ for clip,(sh,fr,ax,ay) in C.items():
         # colour bleeds out under the transparent edge, so nothing gets a fringe
         solid=(al>200).astype('uint8'); _,lab=cv2.distanceTransformWithLabels(1-solid,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
         yy,xx=np.where(solid>0); lut=np.zeros(lab.max()+1,int); lut[lab[yy,xx]]=np.arange(len(yy)); src=lut[lab]; rgb=c[...,:3].copy(); lo=al<=120; rgb[lo]=c[...,:3][yy[src],xx[src]][lo]
-        w,h=round((x1-x0)*s),round((y1-y0)*s); big=cv2.resize(up(rgb[...,::-1]) if N<1536 else rgb[...,::-1],(w,h),interpolation=cv2.INTER_AREA)[...,::-1]
+        w,h=round((x1-x0)*s),round((y1-y0)*s); big=cv2.resize(up(rgb[...,::-1]) if N<1536 and not EVS else rgb[...,::-1],(w,h),interpolation=cv2.INTER_AREA)[...,::-1]
         A=cv2.resize(cv2.GaussianBlur(al,(3,3),.7).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)/255; A=np.clip((A-.5)*1.5+.46,0,1)
         out=np.dstack([big,(A*255).astype('uint8')]); cv2.imwrite(key+'.png',out); items.append((out,(sh,fr[i])))
     meta[clip]=[None]*len(L); print(clip,len(L),flush=True)
 # shelves, tallest first
-P=4096; items.sort(key=lambda t:-t[0].shape[0]); pages=[]; X=Y=SH=0; pg=None
+P=4096; items.sort(key=lambda t:-t[0].shape[0]); pages=[]; X=Y=SH=0; pg=None; turns=[]
+if EVS: sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from evs_text import turned
 for f,k in items:
     h,w=f.shape[:2]
     if pg is None or X+w+4>P:
@@ -245,8 +302,19 @@ for f,k in items:
         SH=h
     if pg is None or Y+h>P: pg=np.zeros((P,P,4),'uint8'); pages.append(pg); X=Y=0; SH=h
     pg[Y:Y+h,X:X+w]=f; 
+    t=turned(f) if EVS else None
+    if t: turns.append((len(pages)-1,t,[(c,i) for c,i,_,_ in same[k]]))
+    elif EVS: print('no letters',k)
     for c,i,ax,ay in same[k]: meta[c][i]=[len(pages)-1,X,Y,w,h,round(ax,1),round(ay,1)]
     X+=w+4; used=Y+SH
+for n in range(len(pages)):                                         # turned letters go into the gaps of the same page
+    full=cv2.copyMakeBorder((pages[n][...,3]>0).astype('uint8'),0,0,0,0,0)
+    if n==len(pages)-1: full[(used+3)//4*4:]=1
+    for pn,(t,tx,ty),who in turns:
+        if pn!=n: continue
+        h,w=t.shape[:2]; I=cv2.integral(full); d=I[h+6:,w+6:]-I[:-h-6,w+6:]-I[h+6:,:-w-6]+I[:-h-6,:-w-6]; at=np.argmax((d==0).ravel())
+        yy,xx=divmod(int(at),d.shape[1]); assert d[yy,xx]==0,'no room'; yy+=3; xx+=3; pages[n][yy:yy+h,xx:xx+w]=t; full[yy-2:yy+h+2,xx-2:xx+w+2]=1
+        for c,i in who: meta[c][i]+=[xx,yy,w,h,tx,ty]
 for n,p in enumerate(pages):
     if n==len(pages)-1: p=p[:(used+3)//4*4]
     cv2.imwrite(O+f'{WHO}{n}.webp',p,[cv2.IMWRITE_WEBP_QUALITY,86]); print('page',n,p.shape,os.path.getsize(O+f'{WHO}{n}.webp')//1024,'KB')
@@ -254,7 +322,7 @@ json.dump({'ppu':PPU,'pages':len(pages),'h':[4096]*(len(pages)-1)+[(used+3)//4*4
 
 if len(sys.argv)>2:                                                 # proof sheet: every frame at a common foot line
     S=150; cols=20; L=[(c,i,m) for c,M in meta.items() for i,m in enumerate(M)]; W=np.full((S*((len(L)+cols-1)//cols),S*cols,3),(130,112,104),'uint8')
-    for n,(c,i,(p,X,Y,w,h,ax,ay)) in enumerate(L):
+    for n,(c,i,(p,X,Y,w,h,ax,ay,*_)) in enumerate(L):
         q=.19*(1 if SIZE==1 else 1); f=pages[p][Y:Y+h,X:X+w]; f=cv2.resize(f,(max(1,int(w*q)),max(1,int(h*q))),interpolation=cv2.INTER_AREA); ox=n%cols*S+S//2-int(ax*q); oy=n//cols*S+S-22-int(ay*q)
         for yy in range(f.shape[0]):
             for_x0=max(0,-ox); Yy=oy+yy

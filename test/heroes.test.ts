@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHARACTERS } from '../src/sim/moves';
+import { HEROES, CHARACTERS } from '../src/sim/moves';
 import { cloneMatch, createMatch, step } from '../src/sim/sim';
 import { Btn, Match } from '../src/sim/types';
 
@@ -88,7 +88,7 @@ describe('Godschalk', () => {
   });
 });
 it('all six, computer against computer: always finishes, never drifts, copies stay equal', () => {
-  const ids = Object.keys(CHARACTERS);
+  const ids = HEROES;
   for (let s = 0; s < 6; s++) {
     const m = createMatch(ids.map((char, i) => ({ char, team: (i + s) % 2, cpu: true })), 100 + s); let copy: Match | null = null;
     for (let i = 0; i < 9000 && m.winner === -1; i++) { step(m, {}); if (i === 300) copy = cloneMatch(m); else if (copy && i < 700) step(copy, {}); if (i === 699 && copy) expect(JSON.stringify(copy)).toBe(JSON.stringify(m)); for (const f of m.fighters) if (!Number.isFinite(f.x + f.y + f.z)) throw new Error(f.char + f.move); }

@@ -2,7 +2,7 @@ import type { Fighter, GameEvent } from '../sim/types';
 import { cues } from './cues';
 import LIST from './sfx.json';
 
-// The music is Kries's own track, "Urban Jungle". The effects are mixed from public-domain (CC0) recordings (public/sfx, see tools/mix_sfx.py);
+// The music is Kries's own: "Urban Jungle" in the street, "Fortress Gate" on stage 1-1. The effects are mixed from public-domain (CC0) recordings (public/sfx, see tools/mix_sfx.py);
 // the tones made in code below only fill in while those load.
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -21,13 +21,16 @@ export class Sound {
     document.addEventListener('visibilitychange', () => { if (this.ctx) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()); });
   }
   private mix() { if (this.song && this.ctx) this.song.gain.setTargetAtTime(this.off || !this.tune ? 0 : 0.5 * this.level, this.ctx.currentTime, 0.25); }
+  /** Another place, another song. */
+  setTrack(track: string) { if (track === this.track) return; this.track = track; this.loading = false; const old = this.song, c = this.ctx; this.song = null; if (old && c) { old.gain.setTargetAtTime(0, c.currentTime, 0.3); const s = this.source; setTimeout(() => { s?.stop(); old.disconnect(); }, 1500); } void this.startSong(); }
+  private source: AudioBufferSourceNode | null = null;
   private loading = false;
   /** The song is fetched only when it will be heard; the game goes on without it if that fails. */
   private async startSong() {
     if (this.loading || !this.ctx || !this.tune) return; this.loading = true;
     try {
-      const c = this.ctx, r = await fetch(this.track); if (!r.ok) throw new Error(String(r.status));
-      const s = c.createBufferSource(); s.buffer = await c.decodeAudioData(await r.arrayBuffer()); s.loop = true;
+      const c = this.ctx, track = this.track, r = await fetch(track); if (!r.ok) throw new Error(String(r.status));
+      const s = c.createBufferSource(); s.buffer = await c.decodeAudioData(await r.arrayBuffer()); s.loop = true; if (track !== this.track) return; this.source = s;
       this.song = c.createGain(); this.song.gain.value = 0; s.connect(this.song).connect(c.destination); s.start(); this.mix();
     } catch { this.loading = false; }
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export type Rect = [page: number, x: number, y: number, w: number, h: number, ax: number, ay: number];
+export type Rect = [page: number, x: number, y: number, w: number, h: number, ax: number, ay: number, ...turned: number[]]; // turned: letters that must not be mirrored, x y w h on the page and x y in the frame
 export interface Atlas { ppu: number; clips: Record<string, Rect[]>; tex: THREE.Texture[]; h: number[] }
 
 export const loading = { done: 0, total: 1, onStep: () => {} };
@@ -29,14 +29,15 @@ export const ground = (z: number) => -13 - z * 0.56;
 export const depthScale = (z: number) => 0.94 + (0.12 * z) / 190;
 
 const FRAG = `
-uniform sampler2D map; uniform vec4 uR; uniform vec2 uTexel, uRimDir; uniform float uFlip, uSwap, uFlash, uAlpha, uMirror, uTime, uLit, uArc, uTail; uniform vec3 uRim, uAmb, uFlashColor;
+uniform sampler2D map; uniform vec4 uR, uP, uQ; uniform vec2 uTexel, uRimDir; uniform float uFlip, uSwap, uFlash, uAlpha, uMirror, uTime, uLit, uArc, uTail; uniform vec3 uRim, uAmb, uFlashColor;
 varying vec2 vUv; varying vec2 vW;
 vec4 at(vec2 p){ p = clamp(p, 0., 1.); return texture2D(map, vec2(uR.x + p.x * uR.z, uR.y - (1. - p.y) * uR.w)); }
 void main(){
   vec2 p = vUv; p.x = mix(p.x, 1. - p.x, uFlip); float k = 1.;
   if (uMirror > .5) { p.x += (sin(vW.y * .9 + uTime * 5.) * .010 + sin(vW.y * .37 - uTime * 3.1) * .012) * (.4 + p.y); k = (.62 - p.y * .5) * (.8 + .2 * sin(vW.y * 1.7 + uTime * 4.)); }
   if (uTail > .0) k *= 1. - smoothstep(1. - uTail, 1., p.x + abs(p.y - .5) * .5); // thins out toward its far end
-  vec4 c = at(p); if (c.a < .004) discard; vec3 col = c.rgb / c.a;
+  vec4 c = at(p); if (uFlip * uQ.z > 0.) { vec2 q = (vec2(p.x, 1. - p.y) - uQ.xy) / uQ.zw; if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 t = texture2D(map, vec2(uP.x + q.x * uP.z, uP.y - q.y * uP.w)); c.rgb = c.rgb * (1. - t.a) + t.rgb * c.a; } }
+  if (c.a < .004) discard; vec3 col = c.rgb / c.a;
   bool dark = uSwap > 2.5 && uSwap < 4.5; float hi = max(col.r, max(col.g, col.b)), lo2 = min(col.r, min(col.g, col.b));
   if (uSwap > 7.5) { float d = smoothstep(.015, .07, col.b - col.r) * step(col.r, .62); col = mix(col, col * vec3(.52, .66, .98), d); }                                                             // deeper navy
   else if (uSwap > 6.5) { float d = smoothstep(.04, .16, min(col.r, col.b) - col.g); col = mix(col, vec3(col.g * .8, (col.r + col.b) * .46, col.g * 1.5 + .04), d); }                       // purple -> green
@@ -59,15 +60,16 @@ void main(){
 export class Sprite {
   mat: THREE.ShaderMaterial; mesh: THREE.Mesh;
   constructor(public a: Atlas, order = 0, lit = false) {
-    this.mat = new THREE.ShaderMaterial({ ...BLEND, vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: null }, uR: { value: new THREE.Vector4() }, uTexel: { value: new THREE.Vector2() }, uRimDir: { value: new THREE.Vector2(0.7, 0.7) },
+    this.mat = new THREE.ShaderMaterial({ ...BLEND, vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: null }, uR: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() }, uTexel: { value: new THREE.Vector2() }, uRimDir: { value: new THREE.Vector2(0.7, 0.7) },
       uFlip: { value: 0 }, uSwap: { value: 0 }, uFlash: { value: 0 }, uAlpha: { value: 1 }, uMirror: { value: 0 }, uTime: { value: 0 }, uLit: { value: lit ? 1 : 0 }, uArc: { value: 0 }, uTail: { value: 0 }, uRim: { value: new THREE.Vector3(1, 0.8, 0.5) }, uAmb: { value: new THREE.Vector3(1, 1, 1) }, uFlashColor: { value: new THREE.Vector3(1, 1, 1) } } });
     this.mesh = quad(this.mat, order);
   }
   get u() { return this.mat.uniforms; }
   /** Puts a frame with its anchor at x, y. squash < 0 mirrors it downward, for reflections. */
   set(clip: string, i: number, x: number, y: number, face: number, scale = 1, squash = 1) {
-    const L = this.a.clips[clip], [pg, rx, ry, w, h, ax, ay] = L[Math.max(0, Math.min(L.length - 1, i | 0))], k = scale / this.a.ppu, u = this.u;
-    u.map.value = this.a.tex[pg]; u.uR.value.set(rx / 4096, 1 - ry / this.a.h[pg], w / 4096, h / this.a.h[pg]); u.uTexel.value.set(8 / w, 8 / h); u.uFlip.value = face < 0 ? 1 : 0;
+    const L = this.a.clips[clip], [pg, rx, ry, w, h, ax, ay, tx, ty, tw, th, dx, dy] = L[Math.max(0, Math.min(L.length - 1, i | 0))], k = scale / this.a.ppu, u = this.u;
+    u.map.value = this.a.tex[pg]; u.uR.value.set(rx / 4096, 1 - ry / this.a.h[pg], w / 4096, h / this.a.h[pg]); if (tw) { u.uP.value.set(tx / 4096, 1 - ty / this.a.h[pg], tw / 4096, th / this.a.h[pg]); u.uQ.value.set(dx / w, dy / h, tw / w, th / h); } else u.uQ.value.set(0, 0, 0, 0);
+    u.uTexel.value.set(8 / w, 8 / h); u.uFlip.value = face < 0 ? 1 : 0;
     this.mesh.scale.set(w * k, h * k * squash, 1); this.mesh.position.set(x + face * (w / 2 - ax) * k, y + (ay - h / 2) * k * squash, 0);
   }
 }

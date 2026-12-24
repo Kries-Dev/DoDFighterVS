@@ -86,34 +86,37 @@ void main(){ vec2 p = vUv; float x = (p.x - .5 - .12 * sin(p.y * 3. - uTime * .7
 const RAIN = `uniform float uTime, uAspect, uCam; varying vec2 vUv; varying vec2 vW; float h(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 void main(){ float a = 0.; for (int k = 0; k < 3; k++) { float f = float(k), S = 26. + f * 22.; vec2 p = vec2(vUv.x * uAspect + uCam * (.0022 + .0016 * f) + vUv.y * .13, vUv.y); float c = floor(p.x * S), r = h(c + f * 91.); float sp = 2.6 + r * 1.2 - f * .5, L = .16 - f * .035; float y = fract(p.y + uTime * sp + r * 7.); float on = step(.45, h(c * 3.1 + f + floor(p.y + uTime * sp + r * 7.))); float xx = abs(fract(p.x * S) - .5); a += on * smoothstep(.09 + .02 * f, .02, xx) * smoothstep(0., L * .15, y) * smoothstep(L, L * .4, y) * (.34 - f * .08); } gl_FragColor = vec4(.72, .84, 1., 1.) * a; }`;
 
+/** Where a fight happens. */
+export interface Place { readonly group: THREE.Group; readonly width: number; readonly wet: number; readonly music: string; onThunder: () => void; excite(k: number): void; lightAt(x: number): Light; update(cam: { x: number; y: number; w: number; h: number }, t: number, dt: number, m: Match): void }
 export interface Light { rim: THREE.Vector3; amb: THREE.Vector3; side: number }
 
 /** The living street: painted panels, moving skyline and train, lamps, onlookers, steam, rain. */
-export class Street {
+export class Street implements Place {
+  readonly group = new THREE.Group(); readonly width = 1600; readonly wet = 1; readonly music = 'music/urban_jungle.mp3';
   private level = LIGHTS.map(() => 1); private mats: THREE.ShaderMaterial[] = []; private sky!: THREE.Mesh; private skyMat!: THREE.ShaderMaterial; private rain!: THREE.Mesh; private rainMat!: THREE.ShaderMaterial; private steam: THREE.ShaderMaterial[] = [];
   private cars: Sprite[] = []; private folk: { s: Sprite; m: Sprite | null; clip: string; x: number; y: number; scale: number; fps: number; face: number; turns: boolean }[] = [];
   private flash = 0; private nextFlash = 6; private cheer = 0;
   onThunder = () => {};
 
-  async load(scene: THREE.Scene, fx: Atlas, size: number) {
+  async load(fx: Atlas, size: number) {
     const make = (frag: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ ...BLEND, vertexShader: VERT, fragmentShader: frag, uniforms });
-    this.skyMat = make(SKY, { map: { value: await texture(skyUrl, size) }, uTime: { value: 0 }, uFlash: { value: 0 } }); this.sky = quad(this.skyMat, 0); this.sky.scale.set(500, 250, 1); scene.add(this.sky);
-    for (let i = 0; i < 6; i++) { const c = new Sprite({ ...fx, ppu: 6.15 }, 2); this.cars.push(c); scene.add(c.mesh); }
+    this.skyMat = make(SKY, { map: { value: await texture(skyUrl, size) }, uTime: { value: 0 }, uFlash: { value: 0 } }); this.sky = quad(this.skyMat, 0); this.sky.scale.set(500, 250, 1); this.group.add(this.sky);
+    for (let i = 0; i < 6; i++) { const c = new Sprite({ ...fx, ppu: 6.15 }, 2); this.cars.push(c); this.group.add(c.mesh); }
     const folk = await texture(folkUrl); folk.generateMipmaps = false; folk.minFilter = THREE.LinearFilter;
     const P = LIGHTS.map(l => new THREE.Vector3(l[0], l[1], l[2]));
     for (const [i, u] of [u0, u1, u2, u3].entries()) {
       const m = make(FRAG, { uFolk: { value: folk }, map: { value: await texture(u, size) }, uI: { value: i }, uTime: { value: 0 }, uFlash: { value: 0 }, uTrain: { value: 0 }, uL: { value: this.level }, uP: { value: P } }), q = quad(m, 10);
-      q.scale.set(400, 390, 1); q.position.set(200 + i * 400, 45, 0); this.mats.push(m); scene.add(q);
+      q.scale.set(400, 390, 1); q.position.set(200 + i * 400, 45, 0); this.mats.push(m); this.group.add(q);
     }
     for (const [x, y, w, h, c, order] of [[868, 62, 60, 110, [1, 0.8, 0.6], 12], [372, -58, 70, 120, [0.7, 0.8, 1], 60], [1484, -56, 70, 125, [1, 0.8, 0.65], 60], [1016, 158, 50, 90, [0.7, 0.8, 0.95], 12]] as [number, number, number, number, number[], number][]) {
-      const m = make(STEAM, { uTime: { value: 0 }, uSeed: { value: x * 0.37 }, uC: { value: new THREE.Vector3(...(c as [number, number, number])) } }), q = quad(m, order); q.scale.set(w, h, 1); q.position.set(x, y + h / 2, 0); this.steam.push(m); scene.add(q);
+      const m = make(STEAM, { uTime: { value: 0 }, uSeed: { value: x * 0.37 }, uC: { value: new THREE.Vector3(...(c as [number, number, number])) } }), q = quad(m, order); q.scale.set(w, h, 1); q.position.set(x, y + h / 2, 0); this.steam.push(m); this.group.add(q);
     }
     const add = (clip: string, x: number, y: number, tall: number, fps: number, face: number, turns: boolean, mirror: boolean) => {
-      const H = fx.clips[clip][0][4], a = { ...fx, ppu: H / tall }, s = new Sprite(a, 95, true), m = mirror ? new Sprite(a, 39, true) : null; scene.add(s.mesh);
-      if (m) { m.u.uMirror.value = 1; m.u.uAlpha.value = 0.5; scene.add(m.mesh); } this.folk.push({ s, m, clip, x, y, scale: 1, fps, face, turns });
+      const H = fx.clips[clip][0][4], a = { ...fx, ppu: H / tall }, s = new Sprite(a, 95, true), m = mirror ? new Sprite(a, 39, true) : null; this.group.add(s.mesh);
+      if (m) { m.u.uMirror.value = 1; m.u.uAlpha.value = 0.5; this.group.add(m.mesh); } this.folk.push({ s, m, clip, x, y, scale: 1, fps, face, turns });
     };
     add('bouncer', 186, -5, 92, 7, 1, false, true); add('girl', 1196, -6, 92, 11, -1, true, true); add('cat', 636, 49.5, 19, 8, 1, true, false);
-    this.rainMat = make(RAIN, { uTime: { value: 0 }, uAspect: { value: 1.7 }, uCam: { value: 0 } }); this.rain = quad(this.rainMat, 900); scene.add(this.rain);
+    this.rainMat = make(RAIN, { uTime: { value: 0 }, uAspect: { value: 1.7 }, uCam: { value: 0 } }); this.rain = quad(this.rainMat, 900); this.group.add(this.rain);
   }
   excite(k: number) { this.cheer = Math.max(this.cheer, k); }
   /** The colour a fighter gets from the lamps nearby. */
@@ -123,6 +126,7 @@ export class Street {
     return { rim, amb: amb.addScalar(this.flash * 0.6), side };
   }
   update(cam: { x: number; y: number; w: number; h: number }, t: number, dt: number, m: Match) {
+    if (!this.group.visible) return;
     LIGHTS.forEach((l, i) => { const n = (f: number) => { const v = Math.sin(Math.floor(t * f) * 12.9898 + i * 78.2) * 43758.5; return v - Math.floor(v); };
       this.level[i] = [1, 1 + 0.12 * Math.sin(t * 1.7 + i), (n(0.6) > 0.72 && n(17) > 0.55 ? 0.45 : 1.04) + 0.05 * Math.sin(t * 40), n(0.45) > 0.6 ? (n(13) > 0.5 ? 0.25 : 1.1) : 1, 1 + 0.16 * Math.sin(t * 5.3 + i) * Math.sin(t * 2.9)][l[4]]; });
     this.flash = Math.max(0, this.flash - dt * 2.6); this.nextFlash -= dt; if (this.nextFlash < 0) { this.flash = 1; this.nextFlash = this.nextFlash > -1 && Math.random() < 0.35 ? 0.16 : 13 + Math.random() * 14; if (this.nextFlash > 1) this.onThunder(); }
