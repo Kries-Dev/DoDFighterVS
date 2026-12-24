@@ -59,6 +59,14 @@ J4Jc3 is about 71% of a normal height on purpose (Kries asked for it): `SIZE` in
 - `main.ts` `gather()` loads only the fighters of the match, at the size the screen needs, and frees the rest.
 - Balance, 40 computer fights per pair: all between 44% and 57%; median fight 51 s. Pictures: `node tools/play.mjs OUT 1280x720 hero:NAME | pair:NAME | all`.
 
+## Stage mode
+
+Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 units. Rules in `src/sim/stage.ts`, picture in `src/view/fort.ts` (baked by `tools/bake_fort.py`). Alone, two on one keyboard, or in an online room (the host picks Fight or Stage 1-1). More players bring more enemies; fallen friends get up at the next wave. `tools/evs_text.py` turns the letters EVS round for enemies who face left. The boss, Ironhide, is not in yet.
+
+## Look
+
+Black, bone and blood. Menu in `src/menu.ts`, life bars in `src/hud.ts`, all styling in `src/style.css`. Fonts (OFL): UnifrakturCook, Anton, Barlow Condensed.
+
 ## Practice
 Menu > Practice. `practice(m, does, energy)` in `sim.ts` marks a match: no one drops below 1 health and everybody refills on recovery; the dummy stands, blocks, jumps or fights. `Match.practice` also counts last hit, combo and best combo. On screen: move list left, damage right; settings in the pause menu.
 
