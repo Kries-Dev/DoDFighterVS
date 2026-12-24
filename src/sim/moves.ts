@@ -506,7 +506,7 @@ const cragg: Character = {
     // D v A
     stomp: { ticks: 32, mp: 70, swing: [9], shots: [{ at: 13, kind: 'tremor', x: 8, y: 0 }], hits: [] },
     // D ^ A
-    hornup: { ticks: 36, mp: 70, swing: [8], invuln: [4, 10], drive: [{ from: 6, to: 11, vx: 6 }],
+    hornup: { ticks: 25, mp: 70, swing: [8], invuln: [4, 10], drive: [{ from: 6, to: 11, vx: 6 }],
       hits: [{ from: 9, to: 14, box: [-10, 84, 0, 142], z: 20, dmg: 48, stagger: 90, push: 4, lift: 17, stop: 11 }] },
     // D > A: not far, but whoever stands in the way goes into the wall
     ram: { ticks: 40, mp: 90, swing: [8], drive: [{ from: 8, to: 13, vx: 13 }],
