@@ -80,6 +80,11 @@ Huge businessman on thin legs, briefcase as weapon; the look is Kries's own shee
 Money (`Match.money`, `spill()`, `cash()` in `sim.ts`): falls out of the thrown case and on heavy hits with it; only he picks it up. Each bundle: 1% larger (`sizeOf`, his wish), 1% faster, 1.5% harder; at most 20; runs out nine seconds after the last one.
 D>A case (short range, knocks down), D^A overhead smash (`behind`), DvA grab and stamp (`carry: 'pin'`) are his brief. Ours, with Mundo and Sion in mind: D>J Hostile takeover (harder the longer he runs, `lane`), D^J Deadline (hold jump), DvJ Payday (`cashout`: money into health), DJA You're fired (shout, throws them away, breaks shots).
 
+## Combos (2026-12-25)
+
+Kries likes long combos, but they must be hard to do and need walls. `wear()` in `sim.ts`: the first 120 damage of a combo count in full (`Character.combo`: Kries 150, SJO 90, Cod1eh 65), then every blow does less, down to a quarter; a wall bounce gives 45 back. `tools/combos.test.ts` searches the best combos the rules allow (copy it to `test/` to run it).
+After his playtest: SJO's takedown (D>J) ends on the floor and nothing follows. Cod1eh: kunai twice the damage and they knock down (60 energy), stars cost 12 energy, only make him flinch, the third knocks down and nobody who falls is hit by one; the rope stuns only as the first hit; the izuna drop no longer bounces him up.
+
 ## Stage mode
 
 Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 units. Rules in `src/sim/stage.ts`, picture in `src/view/fort.ts` (baked by `tools/bake_fort.py`). Alone, two on one keyboard, or in an online room (the host picks Fight or Stage 1). More players bring more enemies; a fallen friend stays down until the next part (1-1 to 1-2), and when the last one falls it is game over: again from 1-1. `tools/evs_text.py` turns the letters EVS round for enemies who face left. The last wave brings the boss Ironhide (`tools/bake_fighter.py ironhide`, AutoSprite `cmy14y8gw00gawcrejdqmqyr2`): he is stopped by blows like everybody else, and his health grows with the number of players. Drumsticks give health, oranges energy, for heroes only.

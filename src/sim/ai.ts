@@ -158,7 +158,7 @@ function decide(m: Match, f: Fighter): number {
   }
   if (ready && head !== GRUNT && !rest && !down && !peril && foe.state !== 'move' && CHARACTERS[f.char].moves.airSlash && ax > 95 && ax < 175 && az < 12 && chance(0.012)) return seq(toward | Btn.jump, toward); // in from above
   if (m.stage && f.team === 1 && ready) return hunt(m, f, goal, waiting, down);
-  const keep = f.char === 'godschalk' && !f.ammo ? undefined : CHARACTERS[f.char].range; // out of bullets: go in
+  const keep = (f.char === 'godschalk' && !f.ammo) || (f.char === 'cod1eh' && f.mp < 40) ? undefined : CHARACTERS[f.char].range; // out of bullets: go in
   let b = 0;
   if (down) { if (ax < 110) b |= away; }
   else if (rest && f.state !== 'run') { const stay = waiting ? 170 : 95; if (ax < stay - 15) b |= away; else if (ax > stay + 40) b |= toward; else if (f.face * dx < 0) b |= toward; if (waiting) return b; }

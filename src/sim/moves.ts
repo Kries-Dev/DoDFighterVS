@@ -103,6 +103,7 @@ export interface Character {
   range?: [number, number];               // the distance the computer likes to keep
   tall?: number;                          // height of the body that can be hit, default 78
   step?: number;                          // speed of the roll; his roll is a flicker that leaves a shadow
+  combo?: number;                         // damage of one combo that counts in full, default 120; after that every blow does less and less
   cash?: number;                          // picks up money, at most this much: each piece makes him 1% larger and faster and his blows 1.5% harder
   armor: number;                          // damage taken multiplier
   moves: Record<string, Move>;
@@ -125,8 +126,8 @@ export const SHOTS: Record<string, ShotKind> = {
   staff: { vx: 10, life: 58, homing: 2.1, dmg: 40, stagger: 90, push: 11, lift: 8, box: [-30, 30, 14, 74], z: 18, pierce: false, every: 99, clash: true },
   tornado: { vx: 4.5, life: 40, dmg: 36, stagger: 90, push: 1.5, lift: 19, box: [-42, 42, 0, 125], z: 26, pierce: true, every: 99 },
   // Cod1eh
-  star: { vx: 21, life: 13, dmg: 7, stagger: 12, push: 2, lift: 0, box: [-14, 14, 42, 64], z: 14, pierce: false, every: 99 },
-  kunai: { vx: 15, vy: 4, g: 0.55, life: 60, dmg: 15, stagger: 22, push: 3, lift: 0, box: [-20, 20, 0, 24], z: 14, pierce: false, every: 99 },
+  star: { vx: 21, life: 13, dmg: 8, stagger: 12, push: 2, lift: 0, box: [-14, 14, 42, 64], z: 14, pierce: false, every: 99 },
+  kunai: { vx: 15, vy: 4, g: 0.55, life: 60, dmg: 30, stagger: 90, push: 8, lift: 7, box: [-20, 20, 0, 24], z: 14, pierce: false, every: 99 },
   smoke: { vx: 0, life: 100, slow: true, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-78, 78, 0, 90], z: 44, pierce: true, every: 99 },
   rope: { vx: 0, life: 13, follow: true, grow: 8, hook: true, dmg: 18, stagger: 10, push: 0, lift: 0, box: [16, 220, 36, 62], z: 16, pierce: false, every: 99 },
   // J4Jc3
@@ -232,6 +233,7 @@ const kries: Character = {
   walk: 6.4, walkZ: 3.1, run: 12, runZ: 2, step: 15,
   jumpV: 16.3, jumpVx: 9.5, jumpVz: 3.5, dashV: 11, dashVx: 18,
   armor: 1.13,
+  combo: 150,
   moves: {
     // jab, straight, knee, cut, finisher; up + attack in between launches
     slash1: { ticks: 11, swing: [2], next: { move: 'slash2', from: 5 }, up: { move: 'launch', from: 5 }, drive: [{ from: 1, to: 3, vx: 4 }],
@@ -327,7 +329,7 @@ const cod1eh: Character = {
   hp: 500, mp: 500,
   walk: 6.2, walkZ: 3.2, run: 12.5, runZ: 2.1, step: 12,
   jumpV: 17, jumpVx: 10, jumpVz: 3.6, dashV: 11, dashVx: 20,
-  armor: 1.03, far: { move: 'throw1', gap: 92 }, range: [70, 210],
+  armor: 1.03, combo: 65, far: { move: 'throw1', gap: 92 }, range: [70, 210],
   moves: {
     slash1: { ticks: 11, swing: [2], next: { move: 'slash2', from: 5 }, drive: [{ from: 1, to: 3, vx: 5 }],
       hits: [{ from: 3, to: 5, box: [0, 74, 28, 74], dmg: 26, stagger: 20, push: 3, stop: 3 }] },
@@ -341,14 +343,14 @@ const cod1eh: Character = {
       hits: [{ from: 3, to: 11, box: [0, 92, 14, 66], dmg: 50, stagger: 90, push: 17, lift: 7, stop: 9 }] },
     airSlash: { ticks: 18, air: true, swing: [3], hits: [{ from: 3, to: 9, box: [-6, 80, -14, 92], dmg: 36, stagger: 40, push: 5, stop: 4 }] },
     dashSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 3, to: 12, box: [-6, 84, -10, 92], dmg: 56, stagger: 90, push: 17, lift: 8, stop: 9 }] },
-    fan: { ticks: 26, mp: 45, sounds: [[7, 'throw']], shots: [-2.6, 0, 2.6].map(vz => ({ at: 8, kind: 'kunai', x: 36, y: 46, vz })), hits: [] },
+    fan: { ticks: 26, mp: 60, sounds: [[7, 'throw']], shots: [-2.6, 0, 2.6].map(vz => ({ at: 8, kind: 'kunai', x: 36, y: 46, vz })), hits: [] },
     vanish: { ticks: 60, mp: 100, air: true, invuln: [1, 12], leap: { at: 3, vy: 13, vx: -9 }, shots: [{ at: 2, kind: 'smoke', x: 0, y: 0 }], hits: [] },
     ropethrow: { ticks: 32, mp: 60, sounds: [[5, 'throw']], shots: [{ at: 6, kind: 'rope', x: 0, y: 0 }], hits: [] },
     reel: { ticks: 60, reel: 9, hits: [] },
     behind: { ticks: 36, mp: 110, invuln: [6, 17], teleport: 13, swing: [17],
       hits: [{ from: 18, to: 22, box: [0, 84, 14, 74], z: 22, dmg: 42, stagger: 90, push: 15, lift: 8, stop: 10 }] },
     izuna: { ticks: 24, mp: 130, swing: [3], drive: [{ from: 2, to: 7, vx: 6 }], grab: { from: 4, to: 9, box: [0, 58, 0, 90], z: 16, then: 'izunadrop' }, hits: [] },
-    izunadrop: { ticks: 90, air: true, carry: 'drop', leap: { at: 2, vy: 21, vx: 3 }, invuln: [0, 60], slam: { dmg: 66, vy: 10 }, hits: [] },
+    izunadrop: { ticks: 90, air: true, carry: 'drop', leap: { at: 2, vy: 21, vx: 3 }, invuln: [0, 60], slam: { dmg: 66, vy: 5 }, hits: [] },
   },
   specials: { DFA: 'fan', DUJ: 'vanish', DDA: 'ropethrow', DDJ: 'behind', DJA: 'izuna' },
 };
@@ -421,7 +423,7 @@ const sjo: Character = {
   hp: 500, mp: 500,
   walk: 6.2, walkZ: 3.1, run: 11.4, runZ: 1.9, step: 12,
   jumpV: 16.3, jumpVx: 9, jumpVz: 3.4, dashV: 11, dashVx: 18,
-  armor: 0.98,
+  armor: 0.98, combo: 90,
   moves: {
     // jab, cross, body hook, uppercut
     slash1: { ticks: 10, swing: [2], next: { move: 'slash2', from: 5 }, drive: [{ from: 1, to: 3, vx: 4 }],
@@ -450,10 +452,9 @@ const sjo: Character = {
     heave: { ticks: 26, mp: 70, swing: [3], drive: [{ from: 2, to: 6, vx: 3 }], grab: { from: 4, to: 8, box: [0, 40, 0, 90], z: 13, then: 'heaveup' }, hits: [] },
     heaveup: { ticks: 30, carry: 'lift', invuln: [0, 14], swing: [11], release: { at: 14, dmg: 34, vx: 1.5, vy: 16 },
       cancel: ['DDA', 'DFA', 'DDJ', 'DJA'].map(input => ({ input, from: 15, to: 30 })), hits: [] },
-    // D > J: takedown, then fists
+    // D > J: takedown, then fists; leaves him on the floor, nothing follows
     takedown: { ticks: 30, mp: 90, swing: [3], drive: [{ from: 3, to: 13, vx: 13 }], grab: { from: 4, to: 14, box: [0, 52, 0, 70], z: 16, then: 'pound' }, hits: [] },
-    pound: { ticks: 45, carry: 'mount', invuln: [0, 8], swing: [8, 14, 20, 26, 34], pounds: { at: [9, 15, 21, 27], dmg: 11 }, release: { at: 35, dmg: 24, vx: 2.5, vy: 14 },
-      cancel: ['DDA', 'DFA', 'DUA'].map(input => ({ input, from: 36, to: 45 })), hits: [] },
+    pound: { ticks: 45, carry: 'mount', invuln: [0, 8], swing: [8, 14, 20, 26, 34], pounds: { at: [9, 15, 21, 27], dmg: 11 }, release: { at: 35, dmg: 24, vx: 4, vy: 5 }, hits: [] },
     // D v J: Turn Punch, hold jump to wind up
     turn: { ticks: 42, mp: 90, swing: [16], charge: { at: 11, levels: [18, 40], jump: true, boost: 0.75 }, drive: [{ from: 13, to: 19, vx: 11 }],
       hits: [{ from: 17, to: 22, box: [0, 88, 20, 92], z: 20, dmg: 50, stagger: 90, push: 20, lift: 8, stop: 13 }] },
