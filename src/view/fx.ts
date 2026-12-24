@@ -23,6 +23,7 @@ const BURST = [0, 0, 1, 2, 3, 3, 9, 10, 11]; // the frames with the big black mi
 // shot: page with its drawings, clip, light it throws on the street
 const HERO: Record<string, [page: string, clip: string, light: [number, number, number] | null]> = {
   pole: ['mfx', 'staff', null], staff: ['mfx', 'staff', null], tornado: ['mfx', 'tornado', [1, 0.25, 0.4]], bolt: ['mfx', 'bolt', [0.75, 0.45, 1]], flame: ['mfx', 'fire', [1, 0.5, 0.15]], guard: ['mfx', 'guard', null], quake: ['mfx', '', null],
+  carrot: ['jfx', 'carrot', null], bigcarrot: ['jfx', 'carrot', null], soil: ['jfx', '', null], vine: ['jfx', 'vine', null], bug: ['jfx', 'bug', null], boom: ['jfx', '', [1, 0.6, 0.2]],
   star: ['gfx', 'star', null], kunai: ['gfx', 'kunai', null], smoke: ['gfx', 'smoke', null], rope: ['gfx', 'kunai', null], bullet: ['gfx', '', null], beam: ['gfx', '', [1, 0.75, 0.25]], skull: ['gfx', 'skull', [0.45, 0.95, 0.25]], angel: ['gfx', 'angel', [1, 0.85, 0.4]], coin: ['gfx', 'coin', null], safe: ['gfx', 'safe', null],
 };
 
@@ -96,6 +97,9 @@ export class Effects {
       case 'smoke': for (let i = 0; i < 16; i++) this.spray(1, e.x + (Math.random() - 0.5) * 60, y, f, i % 2 ? 1 : -1, 150, [0.24, 0.22, 0.32], 12, 0.7, 40); break;
       case 'coin': this.pop(e.x, ground(e.z) + 60 * s, 0.1, 0.16); this.spray(6, e.x, ground(e.z) + 58 * s, f, e.face, 140, gold, 5); break;
       case 'mach': this.shake = Math.max(this.shake, 3); this.zoom = Math.max(this.zoom, 0.6); this.put(2, e.x, y, 150, 150, 0.3, new THREE.Vector3(0.75, 0.92, 1)); this.put(2, e.x + e.face * 60, y, 70, 120, 0.34, new THREE.Vector3(1, 1, 1)); this.spray(18, e.x, y, f, -e.face, 380, [0.75, 0.9, 1], 16, 0.2, 60); this.splash(e.x, f, 14, 240, water); break;
+      case 'dig': case 'pull': this.splash(e.x + e.face * 34, f, 16, 200, [0.36, 0.23, 0.13]); this.shake = Math.max(this.shake, 1.2); break;
+      case 'vine': this.shake = Math.max(this.shake, 3); this.splash(e.x, f, 26, 280, [0.36, 0.23, 0.13]); this.put(2, e.x, f, 120, 34, 0.3, new THREE.Vector3(0.5, 0.85, 0.35)); break;
+      case 'boom': this.shake = 8; this.zoom = 1; this.pop(e.x, f + 40 * s, 1.25, 0.42); this.pop(e.x - 34, f + 22 * s, 0.6, 0.3); this.pop(e.x + 38, f + 58 * s, 0.7, 0.34); this.put(2, e.x, f + 30 * s, 300, 300, 0.45, new THREE.Vector3(1, 0.6, 0.2)); this.put(2, e.x, f, 320, 90, 0.5, new THREE.Vector3(1, 0.8, 0.4)); this.spray(26, e.x, f + 20, f, 1, 460, [1, 0.55, 0.12], 14, 1.1); this.spray(26, e.x, f + 20, f, -1, 460, [0.45, 0.9, 0.2], 9, 1.1); break;
       case 'grab': this.pop(e.x, y, 0.26, 0.14, true); break;
       case 'whistle': this.put(2, e.x + e.face * 14, ground(e.z) + 50 * s, 60, 60, 0.25, new THREE.Vector3(1, 1, 1)); break;
       case 'ko': this.pop(e.x, y, 1.15, 0.5); this.put(2, e.x, y, 330, 330, 0.6, new THREE.Vector3(1, 0.7, 0.35)); this.spray(40, e.x, y, f, e.face, 520, gold, 18); this.shake = 9; this.zoom = 1.6; break;
@@ -157,6 +161,10 @@ export class Effects {
       case 'tornado': p.set('tornado', (t * 0.55) % 7, x, y - 5, s.face, (150 / 735) * d * Math.min(1, 0.4 + t * 0.12)); p.u.uSwap.value = s.team ? 5 : 0; p.u.uAlpha.value = end; wide = 280; high = 200; if (s.team) this.tint(g, 0.3, 0.5, 1); break;
       case 'star': p.set('star', 0, x, y + 53 * d, s.face, 0.135 * d); p.mesh.rotation.z = -s.face * t * 1.3; break;
       case 'kunai': p.set('kunai', 0, x, y + 12 * d, s.face, 0.125 * d); p.mesh.rotation.z = s.face * Math.atan2(s.vy, Math.abs(s.vx)) + s.vz * -0.04; break;
+      case 'carrot': case 'bigcarrot': { const big = s.kind === 'bigcarrot'; p.set('carrot', 0, x, y + 54 * d, s.face, (big ? 0.215 : 0.115) * d); p.mesh.rotation.z = Math.sin(t * 0.9) * 0.07; if (big && this.emit > 0.018) this.spray(1, x - s.face * 40, y + (40 + Math.random() * 28) * d, f, -s.face, 90, [1, 0.6, 0.2], 6, 0.3, 60); break; }
+      case 'soil': this.soil(a, x - s.face * (t * K.vx + 10), x + s.face * 12, f, d, order - 1, 1); if (this.emit > 0.018) this.splash(x, f, 3, 150, [0.36, 0.23, 0.13]); break;
+      case 'vine': { const fade = Math.min(1, (K.life - t) / 8); this.soil(a, x - s.face * (s.off + 10), x, f, d, order - 1, fade); p.set('vine', Math.min(17, t * 0.66), x - s.face * 4, y - 5, s.face, 0.4 * d); p.u.uAlpha.value = Math.min(1, fade * 2); break; }
+      case 'bug': { const left = K.life - t, hot = left < 34 && Math.floor(t / (left < 14 ? 2 : 4)) % 2 === 0, pulse = 1 + (hot ? 0.09 : 0); p.set('bug', (t * 0.42) % 12, x, y - 2, s.face, 0.27 * d * pulse * Math.min(1, 0.5 + t * 0.08)); p.u.uFlash.value = hot ? 0.45 : 0; if (this.emit > 0.018) this.spray(1, x - s.face * 2, y + 47 * d, f, Math.random() < 0.5 ? 1 : -1, 70, [1, 0.8, 0.3], 4, 0.9); break; }
       case 'smoke': { const k = Math.min(1, t / 7); p.set('smoke', (t * 0.16) % 4, x, y - 6, s.face, 0.23 * d * (0.5 + 0.5 * k) * (1 + (1 - Math.min(1, (K.life - t) / 20)) * 0.12)); p.u.uAlpha.value = 0.9 * k * Math.min(1, (K.life - t) / 20); p.mesh.renderOrder = order + 25; break; }
       case 'rope': { const tip = x + s.face * (K.box[0] + (K.box[1] - K.box[0]) * reach); this.stretch(x + s.face * 38, y + 58 * d, tip - s.face * 14, y + 52 * d, 3.4, order - 0.5, false); p.set('kunai', 0, tip, y + 52 * d, s.face, 0.12 * d); break; }
       case 'bolt': p.set('bolt', Math.min(7, t < 13 ? (t * 0.6) % 4 : 4 + (t - 13) * 0.4), x, y - 14, s.face, (300 / 691) * d, 1.2); p.u.uFlash.value = t < 2 ? 0.7 : 0; wide = 520; high = 380; power = 0.75 * end; break;
@@ -174,6 +182,11 @@ export class Effects {
     if (!light) return;
     const u = (g.material as THREE.ShaderMaterial).uniforms; if (s.kind !== 'tornado' || !s.team) u.uC.value.set(...light); u.uK.value = power; g.position.set(gx, f + 20, 0); g.scale.set(wide, high, 1); this.glow = { x: gx, c: u.uC.value };
     if (this.emit > 0.018 && s.kind !== 'beam') this.spray(1, gx + (Math.random() - 0.5) * wide * 0.4, y + Math.random() * 80, f, Math.random() < 0.5 ? -1 : 1, 90, [u.uC.value.x, u.uC.value.y, u.uC.value.z], 6, 0.9, 80);
+  }
+  /** A row of dug-up earth between two points. */
+  private soil(a: Atlas, x0: number, x1: number, f: number, d: number, order: number, alpha: number) {
+    const len = Math.abs(x1 - x0), n = Math.max(1, Math.round(len / 62)), step = len / n;
+    for (let i = 0; i < n; i++) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = a; q.mesh.visible = true; q.set('soil', 0, Math.min(x0, x1) + step * (i + 0.5), f - 4, i % 2 ? 1 : -1, (step * 1.3) / 900 * d, 1.5); q.u.uTail.value = 0; q.mesh.renderOrder = order; q.u.uAlpha.value = alpha; q.u.uFlash.value = 0; q.u.uSwap.value = 0; }
   }
   private tint(g: THREE.Mesh, r: number, gr: number, b: number) { (g.material as THREE.ShaderMaterial).uniforms.uC.value.set(r, gr, b); }
   /** Kries: hanging cut, void burst, sphere of cuts, cross cut, rift. t in ticks. */

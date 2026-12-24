@@ -39,6 +39,7 @@ export interface Fighter {
   hurtSide: 0 | 1;
   charge: number;         // ticks a held special has been charged
   shadow: { x: number; z: number; face: 1 | -1; t: number } | null; // Kries leaves one behind; it copies some specials
+  tally: number;          // carrots pulled so far
   slow: number;           // ticks left in smoke: walks and runs at half speed
   hold: number;           // id of the fighter in this one's grip, 0 = nobody
   ammo: number; reload: number; // reload: ticks without doing anything
@@ -66,7 +67,7 @@ export interface Shot {
 
 // Things that happened this tick, for the view and the sound. Never read by the simulation.
 export interface GameEvent {
-  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach';
+  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom';
   x: number; y: number; z: number;
   face: number; power: number; who: number;
   with?: string; // what did it: 'kries:slash3' for a blow, 'skull' for a shot

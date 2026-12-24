@@ -6,7 +6,7 @@ export type Cue = [name: string, vol?: number, rate?: number, delay?: number];
 const WOMEN = ['mathilde'];
 const voice = (f: Fighter | undefined, what: 'effort' | 'hurt'): string => !f ? `${what}_m` : WOMEN.includes(f.char) ? `${what}_f` : `${what}_m`;
 /** J4Jc3 is a deep little barrel; everybody has his own height of voice. */
-const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72 };
+const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72 };
 const FISTS = ['slash1', 'slash2', 'slash3', 'launch', 'air1', 'air2', 'air3', 'runSlash', 'airSlash', 'dashSlash'].map(m => `kries:${m}`);
 const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'dagger', 'edge'];
 const TICKING = ['flame', 'beam', 'sphere', 'cut'];
@@ -14,9 +14,9 @@ const TICKING = ['flame', 'beam', 'sphere', 'cut'];
 /** What a blow or shot is made of. */
 export function material(how: string): 'blade' | 'wood' | 'heavy' | 'fist' {
   const [char, move] = how.split(':');
-  if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' ? 'fist' : 'heavy';
+  if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' || char === 'carrot' || char === 'vine' ? 'fist' : 'heavy';
   if (char === 'darthnox' || char === 'ironhide' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind') return 'blade';
-  if (char === 'mathilde') return 'wood';
+  if (char === 'mathilde' || char === 'jeth') return move === 'slash3' || move === 'scoop' ? 'heavy' : 'wood';
   return char === 'j4jc3' || how === 'sjo:mach' || how === 'sjo:turn' || how === 'sjo:runSlash' ? 'heavy' : 'fist';
 }
 const swish = (f?: Fighter): Cue => {
@@ -63,6 +63,10 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'jump': return [['swish_fist', 0.2, 1.2]];
     case 'land': return [['step', 0.4, 0.85]];
     case 'step': return [['step', 0.22]];
+    case 'dig': return [['fall', 0.6, 1.25], ['swish_staff', 0.5, 0.8]];
+    case 'pull': return [['grab', 0.7, 1.2], ['step', 0.7, 0.8]];
+    case 'vine': return [['whip', 0.9, 0.85], ['fall', 0.7, 1.1]];
+    case 'boom': return [['thunder', 0.7, 1.25], ['slam', 1, 0.9], ['fire', 0.7]];
     case 'nomp': return [['empty', 0.3, 0.7]];
   }
 }

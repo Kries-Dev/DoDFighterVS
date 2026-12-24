@@ -62,7 +62,12 @@ J4Jc3 is about 71% of a normal height on purpose (Kries asked for it): `SIZE` in
 ## SJO (2026-12-24)
 
 Boxer and wrestler after Kries's brief (Steve Fox's build, Dudley's dress, Balrog's and Craig Marduk's moves). AutoSprite "SJO Street" `cmy1b22wy00g65ncbvvgr9z05`, poses "Guard HD" `cmy1b2bo3002q748npssn4d2b`, "Lying low" `cmy1b47w3004x748no0xmh50q`; originals in `art/source/s`, baker reads `raw/s`. He wears white, so his guard drawing stands on grey, the baker darkens the cream, and his card comes from `make_portrait_white.py`.
-D>A Mach Punch (100 MP, `shatters` breaks everything that flies), DvA Tiger Knee (80 each, attack repeats it), D^A throw into the air, D>J takedown with `pounds`, DvJ Turn Punch (hold jump), DJA slip and flurry. The first three and DJA are his brief; costs of the others, D>J and DvJ are ours.
+D>A Mach Punch (100 MP, `shatters` breaks everything that flies), DvA Tiger Knee (80 each, attack repeats it once: two per flight, his wish), D^A throw into the air (short reach, his wish), D>J takedown with `pounds`, DvJ Turn Punch (hold jump), DJA slip and flurry. The first three and DJA are his brief; costs of the others, D>J and DvJ are ours.
+
+## Jeth (2026-12-24)
+
+Tall hobo gardener, rasta style, shovel; Kries's brief. AutoSprite "Jeth" `cmy1f86d000m042147cqy0d7k`, poses "Guard HD" `cmy1f8d80005x8vc10xn8bqw1`, "Lying low" `cmy1f9v42000ekiuoyhnfebqr`; originals in `art/source/t`, bakers read `raw/t` (`bake_fighter.py jeth`, `bake_fx.py jfx`). `tools/fetch_clips.py` downloads finished clips.
+D>A carrot (`third`: every third is a giant with double damage), D>J furrow (`soil` `ends` in `vine`, under the first enemy or after 220 units), D^A shovel uppercut, DvA lariat (`slips`: shots pass through him; `steer`), DvJ caterpillar (`creeps`, goes off after 3.5 s). No D J A: he gave five.
 
 ## Stage mode
 

@@ -5,8 +5,9 @@ import cod1eh from './assets/ui/cod1eh.webp?inline';
 import j4jc3 from './assets/ui/j4jc3.webp?inline';
 import godschalk from './assets/ui/godschalk.webp?inline';
 import sjo from './assets/ui/sjo.webp?inline';
+import jeth from './assets/ui/jeth.webp?inline';
 import evsfan from './assets/ui/evsfan.webp?inline';
 import evshunt from './assets/ui/evshunt.webp?inline';
 import ironhide from './assets/ui/ironhide.webp?inline';
 /** Portraits, for the menu and the life bars. */
-export const FACES: Record<string, string> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, evsfan, evshunt, ironhide };
+export const FACES: Record<string, string> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, evsfan, evshunt, ironhide };

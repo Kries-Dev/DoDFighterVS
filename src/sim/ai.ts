@@ -14,6 +14,7 @@ const HABITS: Record<string, Habit[]> = {
   cod1eh: [['DFA', 90, 300, 30, 60, 0.03], ['DVA', 90, 215, 14, 80, 0.04], ['DVJ', 120, 480, 150, 180, 0.02], ['DUJ', 0, 90, 40, 130, 0.015], ['DJA', 0, 60, 14, 140, 0.04]],
   j4jc3: [['DUA', 0, 72, 18, 90, 0.04], ['DVJ', 30, 100, 18, 120, 0.02], ['DFA', 90, 210, 16, 70, 0.04], ['DVA', 80, 170, 34, 120, 0.03], ['DFJ', 60, 180, 20, 120, 0.025], ['DJA', 120, 600, 22, 200, 0.02]],
   sjo: [['DVA', 0, 70, 16, 90, 0.12, up(20)], ['DVA', 0, 62, 14, 180, 0.014, low], ['DUA', 0, 62, 16, 90, 0.035, low], ['DFJ', 50, 150, 14, 110, 0.03, low], ['DFA', 100, 250, 14, 130, 0.035], ['DVJ', 50, 130, 16, 130, 0.02]],
+  jeth: [['DUA', 0, 82, 18, 80, 0.12, up(20)], ['DUA', 0, 78, 16, 160, 0.015, low], ['DVA', 0, 84, 24, 90, 0.018], ['DFA', 130, 330, 14, 60, 0.03], ['DFJ', 90, 250, 14, 120, 0.03, low], ['DVJ', 80, 420, 150, 220, 0.018, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind === 'bug')]],
   godschalk: [['DFA', 130, 285, 13, 190, 0.04], ['DUA', 220, 600, 120, 220, 0.02], ['DUJ', 150, 900, 190, 260, 0.05, hurt], ['DVA', 220, 900, 190, 160, 0.02, f => f.hp < 330], ['DVJ', 100, 230, 24, 80, 0.025], ['DJA', 0, 110, 40, 170, 0.025]],
 };
 
@@ -53,10 +54,12 @@ export function think(m: Match, f: Fighter): number {
   if (f.state === 'defend') return threat || incoming || f.t < 10 ? Btn.defend : 0;
   if (ready && (threat || incoming)) {
     if (f.mp >= 100 && (f.char === 'darthnox' || f.shadow) && chance(0.05)) return seq(Btn.defend, Btn.jump, Btn.attack);
+    if (f.char === 'jeth' && incoming && !threat && f.mp >= 100 && chance(0.06)) return seq(Btn.defend, Btn.down, Btn.attack);
     if (f.char === 'sjo' && threat && f.mp >= 90 && chance(0.08)) return seq(Btn.defend, Btn.jump, Btn.attack);
     if (chance(grunt ? 0.03 : 0.16)) return Btn.defend | (f.face * dx < 0 ? toward : 0);
   }
   if (f.state === 'move' && f.move === 'surge') return f.charge < 40 && ax > 40 && chance(0.93) ? Btn.attack : 0;
+  if (f.state === 'move' && f.move === 'lariat') return ax > 40 ? toward | (az > 8 ? (dz > 0 ? Btn.down : Btn.up) : 0) : 0;
   if (f.state === 'move' && f.move === 'turn') return f.t < 14 && f.charge < 45 && ax > 70 && chance(0.9) ? Btn.jump : 0;
   if (f.state === 'move' && f.move === 'tiger') return f.landed && f.mp > 120 && ax < 90 && foe.y > 10 && m.tick % 3 === 0 && chance(0.4) ? Btn.attack : 0;
   if (f.state === 'move' && f.char === 'mathilde' && f.t > 9 && foe.y > 0 && ax < 170) {

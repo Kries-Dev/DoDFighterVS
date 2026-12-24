@@ -106,13 +106,14 @@ describe('SJO', () => {
     }
     const m = duel('sjo', 170); play(m, 'DFA', 30); expect(lost(m)).toBeGreaterThan(40); expect(m.fighters[0].mp).toBeLessThan(430);
   });
-  it('Tiger Knee can be repeated while the energy lasts', () => {
+  it('Tiger Knee can be repeated once before he is back on the ground', () => {
     const m = duel('sjo', 40); let mp = 500, knees = 0; const seen: string[] = []; m.fighters[1].hp = 500;
     for (const k of 'D.V.A.') { step(m, { 1: K[k] }); }
     mp = m.fighters[0].mp; knees = 1; let top = 0;
     for (let i = 0; i < 90; i++) { step(m, { 1: i % 4 === 0 ? Btn.attack : 0 }); if (m.fighters[0].mp < mp - 40) knees++; mp = m.fighters[0].mp; top = Math.max(top, m.fighters[0].y); for (const e of m.events) if (e.who === 2) seen.push(e.kind); }
-    expect(knees).toBeGreaterThanOrEqual(3); expect(knees).toBeLessThanOrEqual(6); expect(seen.filter(k => k === 'knock').length).toBeGreaterThanOrEqual(3); expect(top).toBeLessThan(260);
+    expect(seen.filter(k => k === 'knock').length).toBeGreaterThanOrEqual(2); expect(top).toBeLessThan(200);
   });
+  it('never more than two knees in one flight', () => { const m = duel('sjo', 40); m.fighters[1].hp = 500; for (const k of 'D.V.A.') step(m, { 1: K[k] }); let n = 1, was = 'tiger', t = 0; for (let i = 0; i < 120; i++) { step(m, { 1: i % 3 === 0 ? Btn.attack : 0 }); const f = m.fighters[0]; if (f.move.startsWith('tiger') && (f.move !== was || f.t < t)) n++; was = f.move; t = f.t; if (f.y <= 0 && f.state !== 'move') break; } expect(n).toBe(2); });
   it('the throw goes through a block, sends him high and can be followed up', () => {
     const m = duel('sjo', 45); m.fighters[1].state = 'defend'; let top = 0; for (const k of 'D.U.A.') step(m, { 1: K[k], 2: Btn.defend });
     for (let i = 0; i < 24; i++) { step(m, { 2: Btn.defend }); top = Math.max(top, m.fighters[1].y); } expect(top).toBeGreaterThan(90); const before = lost(m);
@@ -124,4 +125,26 @@ describe('SJO', () => {
     expect(hurt(70)).toBeGreaterThan(hurt(1) + 20); expect(hurt(1, true)).toBeLessThan(10); expect(hurt(70, true)).toBeGreaterThan(50);
   });
   it('slips a blow and answers', () => { const m = duel('sjo', 60); play(m, 'DJA', 1); step(m, { 2: Btn.attack }); play(m, '', 45); expect(m.fighters[0].hp).toBe(500); expect(lost(m)).toBeGreaterThan(40); });
+});
+
+describe('Jeth', () => {
+  it('a plain string lands three blows and knocks down', () => { const m = duel('jeth', 55); const s: string[] = []; for (let i = 0; i < 80; i++) { step(m, { 1: i % 5 === 0 ? Btn.attack : 0 }); for (const e of m.events) s.push(e.kind + ':' + e.who); } expect(s.filter(e => e === 'hit:2').length).toBe(2); expect(s).toContain('knock:2'); });
+  it('every third carrot is a giant with double damage', () => {
+    const m = duel('jeth', 200), kinds: string[] = [], hurt: number[] = [];
+    for (let n = 0; n < 6; n++) { m.fighters[0].mp = 500; const b = m.fighters[1]; b.hp = b.redHp = 500; b.x = m.fighters[0].x + 200; b.y = 0; b.state = 'idle'; b.invuln = 0; b.stagger = 0; const hp = b.hp; play(m, 'DFA', 15); kinds.push(m.shots[0]?.kind); play(m, '', 25); hurt.push(hp - b.hp); play(m, '', 90); }
+    expect(kinds).toEqual(['carrot', 'carrot', 'bigcarrot', 'carrot', 'carrot', 'bigcarrot']); expect(hurt[2] / hurt[0]).toBeGreaterThan(1.8); expect(hurt[2] / hurt[0]).toBeLessThan(2.2);
+  });
+  it('the vine comes up at the end of the line, or under the first one it meets', () => {
+    const far = duel('jeth', 500), at = far.fighters[0].x; let x = 0; for (const k of 'D.F.J.') step(far, { 1: K[k] }); for (let i = 0; i < 40; i++) { step(far, {}); const v = far.shots.find(s => s.kind === 'vine'); if (v) x = v.x; } expect(x - at).toBeGreaterThan(220); expect(lost(far)).toBe(0);
+    const near = duel('jeth', 150); let top = 0; for (const k of 'D.F.J.') step(near, { 1: K[k] }); for (let i = 0; i < 50; i++) { step(near, {}); top = Math.max(top, near.fighters[1].y); } expect(lost(near)).toBeGreaterThan(30); expect(top).toBeGreaterThan(50);
+  });
+  it('shots pass through the lariat', () => {
+    for (const kind of ['crescent', 'bullet', 'arrow', 'skull']) { const m = duel('jeth', 600); play(m, 'DVA', 4); const f = m.fighters[0]; m.shots.push({ id: 999, kind, owner: 2, team: 1, x: f.x + 160, y: 0, z: f.z, vx: -14, vy: 0, vz: 0, off: 0, by: '', face: -1, t: 5, hits: {}, power: 1, dead: false, done: false }); play(m, '', 24); expect(f.hp, kind).toBe(500); }
+    const m = duel('jeth', 60); play(m, 'DVA', 60); expect(lost(m)).toBeGreaterThan(40);
+  });
+  it('the caterpillar follows slowly and goes off after three to four seconds', () => {
+    const m = duel('jeth', 200); const b = m.fighters[1]; let boom = 0, start = 0; for (const k of 'D.V.J.') step(m, { 1: K[k] });
+    for (let i = 0; i < 160; i++) { step(m, {}); if (!start && m.shots.some(s => s.kind === 'bug')) start = m.tick; if (m.events.some(e => e.kind === 'boom')) boom = m.tick; } // 27 ticks a second
+    expect((boom - start) / 27).toBeGreaterThan(3); expect((boom - start) / 27).toBeLessThan(4); expect(500 - b.hp).toBeGreaterThan(40); expect(m.fighters[0].hp).toBe(500);
+  });
 });

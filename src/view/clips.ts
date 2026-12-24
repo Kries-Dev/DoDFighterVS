@@ -121,12 +121,26 @@ const SJO: Moves = {
   dashSlash: [...seq('air', [2, 0], [3, 3], [4, 4], [5, 6], [6, 10], [7, 15]), ['down', 0, 19]],
   mach: seq('mach', [0, 0], [1, 1], [2, 2], [3, 4], [4, 5], [5, 6], [6, 7], [7, 10], [8, 17], [9, 24], [10, 28], [11, 31], [12, 33]),
   tiger: [...seq('knee', [0, 0], [1, 2], [2, 3], [3, 4], [4, 6], [5, 10], [6, 14], [7, 19]), ['down', 0, 23]],
+  tiger2: [...seq('knee', [0, 0], [1, 2], [2, 3], [3, 4], [4, 6], [5, 10], [6, 14], [7, 19]), ['down', 0, 23]],
   heave: seq('heave', [0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [2, 12], [1, 17], [0, 21]),
   heaveup: seq('heave', [4, 0], [2, 1], [3, 5], [4, 7], [5, 8], [6, 9], [7, 11], [8, 13], [9, 17]),
   takedown: [...seq('ram', [0, 0], [1, 1], [2, 2], [3, 3], [4, 5], [5, 9], [6, 16], [7, 20], [8, 24], [9, 27])],
   pound: seq('pound', [1, 0], [2, 2], [3, 5], [4, 8], [5, 10], [7, 11], [8, 13], [9, 15], [10, 17], [11, 18], [12, 20], [13, 21], [14, 23], [15, 24], [8, 25], [9, 27], [10, 29], [11, 30], [2, 31], [3, 33], [4, 35], [5, 39], [6, 44]),
   turn: seq('turn', [0, 0], [1, 2], [2, 4], [3, 7], [4, 11], [5, 13], [6, 15], [7, 16], [8, 18], [9, 23], [10, 30], [0, 39]),
   sway: seq('sway', [0, 0], [1, 1], [2, 3], [3, 6], [4, 9], [5, 11], [6, 12], [7, 13], [8, 14], [9, 15], [10, 18], [12, 19], [13, 22], [15, 23], [16, 26], [12, 27], [13, 30], [14, 31], [15, 32], [15, 38], [16, 43]),
+};
+const JETH: Moves = {
+  slash1: seq('poke', [0, 0], [1, 1], [2, 2], [3, 3], [4, 5], [5, 8], [6, 10], [7, 12]),
+  slash2: seq('swing', [1, 0], [2, 1], [3, 2], [5, 4], [6, 6], [7, 8], [8, 10], [9, 13]),
+  slash3: seq('slam', [1, 0], [2, 2], [3, 4], [4, 5], [5, 6], [6, 7], [7, 10], [8, 14], [9, 21]),
+  runSlash: seq('push', [1, 0], [2, 1], [3, 2], [4, 6], [5, 12], [6, 14], [7, 17], [8, 21]),
+  airSlash: seq('air', [1, 0], [2, 1], [3, 3], [4, 4], [5, 5], [6, 7], [7, 10], [8, 14]),
+  dashSlash: seq('air', [1, 0], [2, 1], [3, 3], [4, 4], [5, 5], [6, 7], [7, 11], [8, 16]),
+  carrot: seq('carrot', [3, 0], [4, 2], [6, 4], [8, 6], [9, 7], [10, 8], [11, 9], [12, 10], [13, 11], [14, 12], [15, 13], [16, 14], [17, 18]),
+  furrow: seq('plant', [1, 0], [2, 2], [4, 4], [5, 7], [6, 9], [7, 12], [8, 14], [9, 18], [10, 20], [11, 23], [12, 26]),
+  scoop: seq('scoop', [3, 0], [4, 3], [5, 5], [6, 6], [7, 7], [8, 9], [9, 10], [10, 12], [11, 15], [12, 19], [13, 24], [14, 28]),
+  lariat: [...seq('lariat', [0, 0], [1, 2]), ...seq('lariat', ...Array.from({ length: 16 }, (_, i) => [i + 2, 4 + i * 1.95] as [number, number])), ...seq('lariat', [18, 35.5], [19, 39], [20, 43])],
+  friend: seq('plop', [0, 0], [1, 3], [2, 6], [3, 9], [4, 12], [6, 15], [7, 17], [8, 21], [9, 24]),
 };
 // every jump attack of theirs is the same swing or kick
 const EVSFAN: Moves = {
@@ -152,7 +166,7 @@ const IRONHIDE: Moves = {
   charge: seq('thrust', [0, 0], [1, 4], [2, 8], [3, 11], [4, 13], [5, 15], [6, 16], [7, 17], [8, 20], [9, 28], [10, 36], [11, 42]),
   roar: seq('roar', [0, 0], [1, 5], [2, 9], [3, 13], [4, 17], [5, 21], [6, 26], [7, 32], [8, 37], [9, 41]),
 };
-const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, sjo: { moves: SJO, run: 12 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 }, ironhide: { moves: IRONHIDE, run: 12 } };
+const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, sjo: { moves: SJO, run: 12 }, jeth: { moves: JETH, run: 14 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 }, ironhide: { moves: IRONHIDE, run: 12 } };
 const pick = (keys: Key[], t: number): [string, number] => { let k = keys[0]; for (const q of keys) if (q[2] <= t) k = q; return [k[0], k[1]]; };
 
 /** t is the tick in the state including the part of the running tick. */

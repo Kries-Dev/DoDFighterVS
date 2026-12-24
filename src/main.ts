@@ -12,10 +12,12 @@ import cod1ehData from './assets/hd/cod1eh.json';
 import j4jc3Data from './assets/hd/j4jc3.json';
 import godschalkData from './assets/hd/godschalk.json';
 import sjoData from './assets/hd/sjo.json';
+import jethData from './assets/hd/jeth.json';
 import evsfanData from './assets/hd/evsfan.json';
 import evshuntData from './assets/hd/evshunt.json';
 import ironhideData from './assets/hd/ironhide.json';
 import mfxData from './assets/hd/mfx.json';
+import jfxData from './assets/hd/jfx.json';
 import gfxData from './assets/hd/gfx.json';
 import { createMatch, createStage, practice, toMiddle, Entry, step } from './sim/sim';
 import { CHARACTERS, HEROES } from './sim/moves';
@@ -56,8 +58,8 @@ let match: Match, views: FighterView[] = [], playing = false, paused = false, sl
 
 // The drawings of a fighter are heavy, so only those in the ring stay in memory.
 interface Pack { ppu?: number; pages: number; h: number[]; clips: unknown }
-const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, sjo: { file: 'sjo', data: sjoData }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData } };
-const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData };
+const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, sjo: { file: 'sjo', data: sjoData }, jeth: { file: 'jeth', data: jethData, fx: 'jfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData } };
+const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData, jfx: jfxData };
 const sizes = new Map<Atlas, number>();
 /** How large the drawings need to be on this screen: 7.4 pixels a unit is the original. */
 const sharp = (crowd: number) => Math.min(1, Math.max(0.3, (Math.min(innerWidth, innerHeight, 1600) * quality * 1.25) / 290 / 7.4) * (crowd > 2 ? 0.72 : 1));

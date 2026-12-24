@@ -15,6 +15,8 @@ C={'fx':{'wave':('raw/fx/wave_sheet',range(0,30,3),1.25,True),'burst':('raw/fx/h
  # Mathilde, Cod1eh, J4Jc3, Godschalk
  'mfx':{'tornado':('raw/e/tornado_sheet',[24,26,28,30,0,2,4],1.45,False),'bolt':('raw/e/bolt_sheet',[0,3,6,10,20,22,25,28],1.35,False),
    'fire':('raw/e/fire_sheet',[0,3,7,10,14,18,22,26],1.5,True),'guard':('raw/e/bouncer_sheet',GUARD,1.55,False)},
+ # Jeth
+ 'jfx':{'vine':('raw/t/vine_sheet',[28,27,26,25,24,8,10,12,13,14,15,16,17,18,20,26,27,28],1.0,False),'bug':('raw/t/bug_sheet',range(5,17),.62,False)},
  'gfx':{'smoke':('raw/e/smoke_sheet',[0,4,8,28],1.6,False),'laser':('raw/e/laser_sheet',[6,8,11,13,15,19,21,23],1.3,True),'skull':('raw/e/skull_sheet',[0,3,6,11,14,18,22,26],1.1,True),
    'angel':('raw/e/angel_sheet',range(0,14,2),.95,True)}}[WHO]
 items=[]; meta={}
@@ -52,6 +54,14 @@ if WHO in('mfx','gfx'):                                                       # 
             if edge or (n in('star','kunai') and st[q,4]>1500): out[l==q]=1
         al=cv2.GaussianBlur(cv2.erode(1-out,np.ones((3,3),'uint8'))*255,(3,3),0); ys,xs=np.where(al>60); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1; h=round(w*(y1-y0)/(x1-x0))
         f=cv2.resize(np.dstack([i,al])[y0:y1,x0:x1],(w,h),interpolation=cv2.INTER_AREA if w<x1-x0 else cv2.INTER_CUBIC); f=cv2.copyMakeBorder(f,3,3,3,3,cv2.BORDER_CONSTANT); f[...,:3][f[...,3]==0]=30; items.append((f,n,0,(w+6)/2,(h+6)/2)); meta[n]=[None]
+if WHO=='jfx':
+    for n,w in (('carrot',420),('soil',900)):
+        i=cv2.imread(f'raw/t/fx_{n}.png'); S=i.shape[0]; m=np.zeros((S+2,S+2),'uint8'); cv2.floodFill(i.copy(),m,(3,3),0,(14,)*3,(14,)*3,4|(255<<8)|cv2.FLOODFILL_MASK_ONLY|cv2.FLOODFILL_FIXED_RANGE); g=m[1:-1,1:-1]>0
+        k2,l,st,_=cv2.connectedComponentsWithStats(((i.min(2)>247)&~g).astype('uint8'))
+        for q in range(1,k2):
+            if st[q,4]>30: g|=l==q
+        al=cv2.GaussianBlur(cv2.erode((~g).astype('uint8'),np.ones((3,3),'uint8'))*255,(3,3),0); ys,xs=np.where(al>60); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1; h=round(w*(y1-y0)/(x1-x0))
+        f=cv2.copyMakeBorder(cv2.resize(np.dstack([i,al])[y0:y1,x0:x1],(w,h),interpolation=cv2.INTER_AREA),3,3,3,3,cv2.BORDER_CONSTANT); f[...,:3][f[...,3]==0]=30; items.append((f,n,0,(w+6)/2,(h+6)/2 if n=='carrot' else h+3)); meta[n]=[None]; print(n,w,h)
 P=4096; items.sort(key=lambda t:-t[0].shape[0]); pg=np.zeros((P*2,P,4),'uint8'); X=Y=0; SH=items[0][0].shape[0]
 for f,n,i,ax,ay in items:
     h,w=f.shape[:2]

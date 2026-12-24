@@ -6,7 +6,7 @@ cv2.floodFill(i.copy(),m,(3,3),0,(14,)*3,(14,)*3,4|(255<<8)|cv2.FLOODFILL_MASK_O
 n,l,s,_=cv2.connectedComponentsWithStats(((i.min(2)>249)&~bg).astype('uint8'))                 # white shut in between strands of hair and under the chin
 top=np.where(~bg)[0].min(); 
 for q in range(1,n):
-    if s[q,4]>25 and i[l==q].mean()>252.5 and s[q,1]<top+(H-top)*float(sys.argv[6]) and s[q,4]<2500: bg|=l==q
+    if s[q,4]>25 and i[l==q].mean()>252.5 and s[q,1]<top+(H-top)*float(sys.argv[6]) and (s[q,4]<2500 or len(sys.argv)>7): bg|=l==q
 near=cv2.dilate(bg.astype('uint8'),np.ones((25,25),'uint8'))>0; w=((i.min(2)>200)&~bg&near).astype('uint8'); w[int(top+(H-top)*float(sys.argv[6])):]=0; bg|=cv2.dilate(w,np.ones((3,3),'uint8'))>0
 L=i.min(2).astype(np.int16); B=bg.copy(); K=np.ones((3,3),'uint8')
 for _ in range(5): B|=(cv2.dilate(B.astype('uint8'),K)>0)&~B&(L<cv2.dilate(np.where(B,L,0).astype('uint8'),K).astype(np.int16)-5)

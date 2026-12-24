@@ -26,7 +26,7 @@ export interface Move {
   shatters?: [number, number];            // breaks everything that flies at him
   leaves?: number;                        // tick at which a shadow stays behind
   swap?: number;                          // tick at which fighter and shadow trade places
-  sounds?: [number, 'mach' | 'draw' | 'click' | 'whistle' | 'fire' | 'throw'][];
+  sounds?: [number, 'mach' | 'dig' | 'pull' | 'draw' | 'click' | 'whistle' | 'fire' | 'throw'][];
   jump?: { move: string; from: number };  // pressing jump goes on into this
   grab?: { from: number; to: number; box: [number, number, number, number]; z?: number; then: string }; // catches through a block
   carry?: 'swing' | 'drop' | 'lift' | 'mount';               // what happens to the one in his grip
@@ -39,8 +39,10 @@ export interface Move {
   heal?: { at: number; hp: number };
   summon?: { at: number; hp: number; ticks: number };
   invuln?: [number, number];
+  slips?: [number, number];               // everything that is shot or thrown passes through him
+  steer?: number;                         // can be moved while it lasts
   parry?: [number, number];
-  next?: { move: string; from: number };  // pressing attack chains into this
+  next?: { move: string; from: number; pays?: boolean };  // pressing attack chains into this
   up?: { move: string; from: number };    // attack with up held goes on into this
   chase?: { move: string; from: number }; // after a hit, attack or jump follows the victim into the air
   faces?: boolean;                        // turns to the nearest foe after trading places
@@ -55,6 +57,7 @@ export interface ShotSpec {
   seek?: number;                          // opens on the nearest foe ahead within this distance
   levels?: boolean;                       // kind + 1, 2 or 3 by charge
   vz?: number; back?: boolean;
+  third?: string;                         // every third one is this instead
 }
 
 export interface ShotKind {
@@ -70,6 +73,8 @@ export interface ShotKind {
   grow?: number;                          // reaches full length after this many ticks
   hook?: boolean;                         // catches: the owner reels the victim in
   drops?: string;                         // on a hit this falls on the victim
+  ends?: string;                          // harms nobody; at the end of its life, or under the first enemy it reaches, this appears
+  creeps?: boolean;                       // walks after the nearest foe, and only its time ends it
   clash?: boolean;                        // two of these break each other
 }
 
@@ -120,6 +125,13 @@ export const SHOTS: Record<string, ShotKind> = {
   // Ironhide
   edge: { vx: 10, life: 34, dmg: 34, stagger: 90, push: 11, lift: 7, box: [-26, 26, 0, 70], z: 16, pierce: true, every: 99, clash: true },
   roar: { vx: 0, life: 10, dmg: 16, stagger: 90, push: 15, lift: 6, box: [-85, 85, 0, 110], z: 40, pierce: true, every: 99 },
+  // Jeth
+  carrot: { vx: 15, life: 23, dmg: 24, stagger: 24, push: 5, lift: 0, box: [-24, 24, 42, 66], z: 14, pierce: false, every: 99, clash: true },
+  bigcarrot: { vx: 14, life: 27, dmg: 48, stagger: 90, push: 13, lift: 8, box: [-40, 40, 30, 80], z: 18, pierce: false, every: 99 },
+  soil: { vx: 13, life: 17, ends: 'vine', dmg: 0, stagger: 0, push: 0, lift: 0, box: [-12, 12, 0, 20], z: 16, pierce: true, every: 99 },
+  vine: { vx: 0, life: 28, from: 3, dmg: 46, stagger: 90, push: 3, lift: 15, box: [-36, 44, 0, 150], z: 22, pierce: true, every: 99 },
+  bug: { vx: 2.6, life: 95, ends: 'boom', creeps: true, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-20, 20, 0, 30], z: 16, pierce: true, every: 99 },
+  boom: { vx: 0, life: 14, dmg: 62, stagger: 90, push: 14, lift: 10, box: [-84, 84, 0, 130], z: 42, pierce: true, every: 99 },
   // Godschalk
   bullet: { vx: 42, life: 7, dmg: 13, stagger: 10, push: 2, lift: 0, box: [-24, 24, 46, 68], z: 13, pierce: false, every: 99 },
   beam: { vx: 0, life: 27, follow: true, grow: 3, dmg: 9, stagger: 9, push: 4, lift: 0, box: [44, 250, 40, 74], z: 17, pierce: true, every: 4, last: { at: 23, dmg: 26, push: 17, lift: 8 } },
@@ -393,10 +405,12 @@ const sjo: Character = {
     mach: { ticks: 36, mp: 100, sounds: [[6, 'mach']], drive: [{ from: 6, to: 14, vx: 23 }, { from: 15, to: 18, vx: 5 }], shatters: [4, 18],
       hits: [{ from: 6, to: 16, box: [0, 88, 24, 84], z: 18, dmg: 56, stagger: 90, push: 18, lift: 7, stop: 11 }] },
     // D v A: Tiger Knee, attack again for another one
-    tiger: { ticks: 60, mp: 80, air: true, swing: [3], invuln: [1, 5], leap: { at: 3, vy: 12.5, vx: 5, on: true }, next: { move: 'tiger', from: 11 },
+    tiger: { ticks: 60, mp: 80, air: true, swing: [3], invuln: [1, 5], leap: { at: 3, vy: 12.5, vx: 5, on: true }, next: { move: 'tiger2', from: 11, pays: true },
       hits: [{ from: 3, to: 15, box: [-14, 62, -6, 122], z: 18, dmg: 34, stagger: 90, push: 4.5, lift: 13.5, stop: 6 }] },
+    tiger2: { ticks: 60, mp: 80, air: true, swing: [3], invuln: [1, 5], leap: { at: 3, vy: 12.5, vx: 5, on: true },
+      hits: [{ from: 3, to: 15, box: [-14, 62, -6, 122], z: 18, dmg: 34, stagger: 90, push: 6, lift: 12, stop: 8 }] },
     // D ^ A: straight up with him, and then whatever you like
-    heave: { ticks: 26, mp: 70, swing: [3], drive: [{ from: 2, to: 8, vx: 6 }], grab: { from: 4, to: 9, box: [0, 58, 0, 100], z: 18, then: 'heaveup' }, hits: [] },
+    heave: { ticks: 26, mp: 70, swing: [3], drive: [{ from: 2, to: 6, vx: 3 }], grab: { from: 4, to: 8, box: [0, 40, 0, 90], z: 13, then: 'heaveup' }, hits: [] },
     heaveup: { ticks: 30, carry: 'lift', invuln: [0, 14], swing: [11], release: { at: 14, dmg: 34, vx: 1.5, vy: 16 },
       cancel: ['DDA', 'DFA', 'DDJ', 'DJA'].map(input => ({ input, from: 15, to: 30 })), hits: [] },
     // D > J: takedown, then fists
@@ -412,6 +426,45 @@ const sjo: Character = {
         { from: 33, to: 36, box: [0, 84, 24, 84], z: 20, dmg: 30, stagger: 90, push: 16, lift: 8, stop: 9 }] },
   },
   specials: { DFA: 'mach', DDA: 'tiger', DUA: 'heave', DFJ: 'takedown', DDJ: 'turn', DJA: 'sway' },
+};
+
+// Tall wandering gardener. The shovel reaches far and is slow; the garden does the rest.
+const jeth: Character = {
+  name: 'Jeth',
+  hp: 500, mp: 500,
+  walk: 5.7, walkZ: 2.9, run: 10.2, runZ: 1.8, tall: 88,
+  jumpV: 16.3, jumpVx: 9, jumpVz: 3.4, dashV: 11, dashVx: 17,
+  armor: 0.9,
+  moves: {
+    slash1: { ticks: 14, swing: [2], next: { move: 'slash2', from: 6 }, drive: [{ from: 2, to: 4, vx: 3 }],
+      hits: [{ from: 3, to: 6, box: [0, 98, 26, 78], z: 17, dmg: 27, stagger: 20, push: 4, stop: 4 }] },
+    slash2: { ticks: 15, swing: [3], next: { move: 'slash3', from: 7 }, drive: [{ from: 2, to: 5, vx: 4 }],
+      hits: [{ from: 4, to: 7, box: [0, 92, 30, 96], z: 17, dmg: 30, stagger: 16, push: 2, stop: 4 }] },
+    slash3: { ticks: 27, swing: [5], drive: [{ from: 3, to: 7, vx: 6 }],
+      hits: [{ from: 7, to: 10, box: [0, 92, 0, 112], z: 18, dmg: 48, stagger: 90, push: 12, lift: 9, stop: 10 }] },
+    // ploughs him up
+    runSlash: { ticks: 26, swing: [2], drive: [{ from: 0, to: 11, vx: 11.5 }],
+      hits: [{ from: 3, to: 12, box: [0, 86, 0, 56], dmg: 46, stagger: 90, push: 8, lift: 12, stop: 8 }] },
+    airSlash: { ticks: 21, air: true, swing: [3],
+      hits: [{ from: 4, to: 10, box: [0, 88, -14, 92], dmg: 42, stagger: 50, push: 7, stop: 5 }] },
+    dashSlash: { ticks: 23, air: true, swing: [3],
+      hits: [{ from: 4, to: 12, box: [0, 90, -14, 92], dmg: 60, stagger: 90, push: 16, lift: 8, stop: 10 }] },
+    // D > A: out of the ground and gone
+    carrot: { ticks: 26, mp: 40, sounds: [[6, 'pull']], swing: [13], shots: [{ at: 14, kind: 'carrot', third: 'bigcarrot', x: 44, y: 0 }], hits: [] },
+    // D > J: a line of soil, and a vine at the end of it
+    furrow: { ticks: 28, mp: 90, sounds: [[9, 'dig']], shots: [{ at: 11, kind: 'soil', x: 46, y: 0 }],
+      hits: [{ from: 7, to: 10, box: [10, 64, 0, 70], dmg: 14, stagger: 24, push: 2, stop: 3 }] },
+    // D ^ A
+    scoop: { ticks: 32, mp: 70, swing: [6], invuln: [2, 7], drive: [{ from: 4, to: 8, vx: 5 }],
+      hits: [{ from: 7, to: 12, box: [-14, 88, 0, 132], z: 19, dmg: 44, stagger: 90, push: 4, lift: 16, stop: 9 }] },
+    // D v A
+    lariat: { ticks: 46, mp: 80, swing: [5, 12, 19, 26, 32], slips: [2, 38], steer: 4,
+      hits: [{ from: 6, to: 30, box: [-84, 84, 24, 92], z: 24, dmg: 11, stagger: 12, push: 1, every: 7, stop: 2 },
+             { from: 32, to: 36, box: [-86, 88, 20, 92], z: 24, dmg: 30, stagger: 90, push: 15, lift: 9, stop: 10 }] },
+    // D v J
+    friend: { ticks: 27, mp: 110, sounds: [[12, 'whistle']], shots: [{ at: 14, kind: 'bug', x: 36, y: 0 }], hits: [] },
+  },
+  specials: { DFA: 'carrot', DFJ: 'furrow', DUA: 'scoop', DDA: 'lariat', DDJ: 'friend' },
 };
 
 // The enemies of stage 1. Purple bandana, black EVS shirt, white trousers: Bandit and Hunter of the mod.
@@ -455,5 +508,5 @@ const ironhide: Character = {
   specials: { DFA: 'waves', DUA: 'rise', DFJ: 'charge', DDA: 'roar' },
 };
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, evsfan, evshunt, ironhide };
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, evsfan, evshunt, ironhide };
 export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt);
