@@ -22,10 +22,10 @@ const flip = (l: number[]) => [...l, ...l.map(x => 2400 - x)];
 export const LOOKS: Record<string, Look> = {
   arctic: { name: 'Arctic', width: 1600, wet: 0.4, music: 'music/artic_rhymes.mp3', rim: [0.3, 0.85, 0.75], amb: [0.86, 0.96, 1.12], side: 1, far: { file: 'arcticfar', foot: 0.4, aurora: true }, water: 'ice', air: 'snow',
     glows: [[330, 52, 95, WARM, 'fire'], [480, 226, 70, [1, 0.25, 0.2], 'blink']] },
-  mine: { name: 'Mine', width: 1600, wet: 0.06, music: 'music/juiz.mp3', rim: [0.75, 0.48, 0.24], amb: [0.9, 0.84, 0.84], side: 1, air: 'motes', crystals: true, cart: true,
+  mine: { name: 'Mine', width: 1600, wet: 0.06, music: 'music/gold_rush.mp3', rim: [0.75, 0.48, 0.24], amb: [0.9, 0.84, 0.84], side: 1, air: 'motes', crystals: true, cart: true,
     glows: [[1223, 105, 210, [0.10, 0.12, 0.32], 'still'], [150, 110, 90, [1, 0.72, 0.25], 'still'], [650, 90, 90, [1, 0.72, 0.25], 'still']],
     hang: { file: 'lantern', w: 19.7, h: 64, rope: 56, swing: 0.1, at: [240, 590, 955, 1440], reach: 130, colour: FIRE, burn: 'fire', mid: 0.72 } },
-  cafe: { name: 'Sky Garden Café', width: 1600, wet: 0.12, music: 'music/pears.mp3', rim: [1, 0.82, 0.5], amb: [1.08, 1.02, 0.96], side: 1, far: { file: 'cafefar', foot: 0.4 }, air: 'petals', birds: true, bulbs, fountain: [1055, 92],
+  cafe: { name: 'Sky Garden Café', width: 1600, wet: 0.12, music: 'music/panema.mp3', rim: [1, 0.82, 0.5], amb: [1.08, 1.02, 0.96], side: 1, far: { file: 'cafefar', foot: 0.4 }, air: 'petals', birds: true, bulbs, fountain: [1055, 92],
     glows: posts.map(x => [x, 139, 50, [0.3, 0.2, 0.08], 'still'] as Look['glows'][0]) },
   yard: { name: 'Barracks Yard', width: 2400, wet: 0.3, music: 'music/barrack_gates.mp3', rim: [1.05, 0.66, 0.32], amb: [1.08, 0.98, 0.92], side: -1, far: { file: 'yardfar', foot: 0.4, sun: [0.1355, 0.4825, 1], smoke: [0.705, 0.555] }, water: 'puddle', air: 'dust', birds: true,
     glows: [[137, 46, 45, WARM, 'lamp'], [2257, 46, 45, WARM, 'lamp']], flags: [[548, 206, 48, 0], [1248, 206, 48, 1.9], [2058, 206, 48, 3.3]] },

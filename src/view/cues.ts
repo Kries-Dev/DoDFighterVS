@@ -6,16 +6,16 @@ export type Cue = [name: string, vol?: number, rate?: number, delay?: number];
 const WOMEN = ['mathilde'];
 const voice = (f: Fighter | undefined, what: 'effort' | 'hurt'): string => !f ? `${what}_m` : WOMEN.includes(f.char) ? `${what}_f` : `${what}_m`;
 /** J4Jc3 is a deep little barrel; everybody has his own height of voice. */
-const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, cragg: 0.78, craggex: 0.76, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72 };
+const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, cragg: 0.78, craggex: 0.76, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72, urrbot: 0.84, dss: 1.02, benniwr: 0.96, eisomarto: 0.9 };
 const FISTS = ['slash1', 'slash2', 'slash3', 'launch', 'air1', 'air2', 'air3', 'runSlash', 'airSlash', 'dashSlash'].map(m => `kries:${m}`);
-const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'dagger', 'edge'];
-const TICKING = ['flame', 'beam', 'sphere', 'cut'];
+const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'dagger', 'edge', 'knife', 'iceball', 'icicle', 'bigicicle'];
+const TICKING = ['flame', 'beam', 'sphere', 'cut', 'ray'];
 
 /** What a blow or shot is made of. */
 export function material(how: string): 'blade' | 'wood' | 'heavy' | 'fist' {
   const [char, move] = how.split(':');
-  if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' || char === 'carrot' || char === 'vine' ? 'fist' : 'heavy';
-  if (char === 'darthnox' || char === 'ironhide' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind') return 'blade';
+  if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' || char === 'slug' || char === 'carrot' || char === 'vine' ? 'fist' : 'heavy';
+  if (char === 'darthnox' || char === 'ironhide' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind' || how === 'eisomarto:blade') return 'blade';
   if (char === 'mathilde' || char === 'jeth') return move === 'slash3' || move === 'scoop' ? 'heavy' : 'wood';
   return char === 'j4jc3' || char === 'cragg' || how === 'craggex:slash4' || how === 'craggex:runSlash' || how === 'craggex:landslide' || how === 'craggex:avalanche' || how === 'sjo:mach' || how === 'sjo:turn' || how === 'sjo:runSlash' ? 'heavy' : 'fist';
 }
@@ -73,6 +73,9 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'absorb': return [['guard', 0.7, 0.7], ['hit_wood', 0.4, 0.7]];
     case 'roar': return [['ko', 0.8, 0.62], ['fire', 0.35, 0.7]];
     case 'shed': return [['guard_break', 1, 0.75], ['slam', 1, 0.85], ['guard_blade', 0.6, 0.6, 0.12]];
+    case 'frost': return [['guard_blade', 0.45, 1.5], ['smoke', 0.4, 1.4]];
+    case 'frozen': return [['guard_break', 0.6, 1.5], ['guard_blade', 0.5, 1.7]];
+    case 'thaw': return [['guard_break', 0.8, 1.35]];
     case 'nomp': return [['empty', 0.3, 0.7]];
   }
 }

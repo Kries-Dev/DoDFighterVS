@@ -38,6 +38,7 @@ export interface Fighter {
   landed: boolean;        // the current move has hit somebody
   hurtSide: 0 | 1;
   charge: number;         // ticks a held special has been charged
+  iced: number;                          // frozen: how long the ice holds
   shadow: { x: number; z: number; face: 1 | -1; t: number } | null; // Kries leaves one behind; it copies some specials
   shield: number; shieldLeft: number; // earth shield: ticks it still stands, and shots it can still swallow
   tally: number;          // carrots pulled so far
@@ -68,7 +69,7 @@ export interface Shot {
 
 // Things that happened this tick, for the view and the sound. Never read by the simulation.
 export interface GameEvent {
-  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar';
+  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar';
   x: number; y: number; z: number;
   face: number; power: number; who: number;
   with?: string; // what did it: 'kries:slash3' for a blow, 'skull' for a shot

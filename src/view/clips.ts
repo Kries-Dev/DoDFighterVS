@@ -197,7 +197,30 @@ const IRONHIDE: Moves = {
   charge: seq('thrust', [0, 0], [1, 4], [2, 8], [3, 11], [4, 13], [5, 15], [6, 16], [7, 17], [8, 20], [9, 28], [10, 36], [11, 42]),
   roar: seq('roar', [0, 0], [1, 5], [2, 9], [3, 13], [4, 17], [5, 21], [6, 26], [7, 32], [8, 37], [9, 41]),
 };
-const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, sjo: { moves: SJO, run: 12 }, jeth: { moves: JETH, run: 14 }, cragg: { moves: CRAGG, run: 14 }, craggex: { moves: CRAGGEX, run: 14 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 }, ironhide: { moves: IRONHIDE, run: 12 } };
+/** A blow drawn in n pictures: picture `hit` lands on tick `at`, the last one stands at `end`. */
+const act = (clip: string, n: number, hit: number, at: number, end: number) => seq(clip, ...Array.from({ length: n }, (_, i) => [i, i <= hit ? Math.round((i * at) / Math.max(1, hit)) : Math.round(at + 3 + ((i - hit - 1) * (end - at - 3)) / Math.max(1, n - hit - 1))] as [number, number]));
+const run = (clip: string, from: number, step: number, n: number, first = 0) => seq(clip, ...Array.from({ length: n }, (_, i) => [first + i, Math.round(from + i * step)] as [number, number]));
+const DIP = seq('dip', [0, 0], [1, 2], [2, 4]);
+const URRBOT: Moves = {
+  slash1: act('jab', 7, 3, 5, 15), slash2: act('cross', 7, 2, 6, 18), slash3: act('kick', 12, 5, 11, 32), runSlash: act('kick', 12, 5, 7, 30), airSlash: act('air', 8, 4, 5, 22), dashSlash: act('air', 8, 4, 5, 22),
+  ball: act('ball', 14, 8, 16, 38), icicles: act('slam', 14, 7, 21, 55), upper: act('upper', 10, 5, 12, 36),
+};
+const DSS: Moves = {
+  slash1: act('jab', 7, 3, 5, 15), slash2: act('cross', 7, 2, 6, 18), slash3: act('kick', 13, 6, 11, 32), runSlash: act('kick', 13, 6, 7, 30), airSlash: act('air', 8, 4, 5, 22), dashSlash: act('air', 8, 4, 5, 22),
+  ball: act('ball', 11, 6, 13, 36), flip: [...seq('dip', [0, 0], [1, 2], [2, 3], [3, 5]), ...run('flip', 6, 1.6, 13)], flip2: run('flip', 0, 1.6, 13),
+  kicks: [...seq('kicks', [0, 0], [1, 3], [2, 5], [3, 7], [4, 9], [5, 10], [6, 11], [7, 12], [8, 13], [9, 15], [10, 16], [11, 17], [12, 18], [13, 19], [14, 20], [15, 22], [16, 24], [17, 26], [18, 28]), ...seq('cross', [0, 30], [1, 32], [2, 34], [3, 35], [4, 42], [5, 47], [6, 51])],
+};
+const BENNIWR: Moves = {
+  slash1: act('jab', 5, 2, 5, 15), slash2: act('cross', 9, 4, 6, 18), slash3: act('kick', 12, 5, 11, 32), runSlash: act('kick', 12, 5, 7, 30), airSlash: act('air', 8, 4, 5, 22), dashSlash: act('air', 8, 4, 5, 22),
+  ball: act('ball', 10, 5, 11, 32), palm: act('ball', 10, 5, 9, 34), rush: [...run('flurry', 0, 2, 17), ...seq('flurry', [17, 36], [18, 39], [19, 40], [20, 44])],
+  dragon: [...DIP, ...seq('dragon', [0, 6], [1, 7], [2, 9], [3, 11], [4, 15], [5, 30], [6, 36])], beam: seq('beam', [0, 0], [1, 3], [2, 6], [3, 9], [4, 12], [5, 17], [6, 22], [7, 27], [8, 30], [9, 32], [10, 36], [11, 48], [12, 64]),
+};
+const EISOMARTO: Moves = {
+  slash1: act('jab', 7, 3, 5, 15), slash2: act('cross', 8, 2, 6, 18), slash3: act('kick', 12, 5, 11, 32), runSlash: act('kick', 12, 5, 7, 30), airSlash: act('air', 8, 4, 5, 22), dashSlash: act('air', 8, 4, 5, 22),
+  bullets: seq('jab', [0, 0], [1, 4], [2, 7], [3, 10], [2, 13], [3, 16], [2, 19], [3, 22], [4, 28], [5, 32], [6, 36]), storm: seq('storm', [0, 0], [1, 3], [2, 6], [3, 9], [4, 12], [5, 16], [6, 22], [7, 32], [8, 36], [9, 40], [10, 46], [11, 54]),
+  blade: seq('blade', [0, 0], [1, 4], [2, 10], [3, 12], [4, 14], [5, 15], [6, 18], [7, 20], [8, 22], [9, 24], [10, 27], [11, 29], [12, 30], [13, 33], [14, 42], [15, 47]), toss: act('toss', 9, 4, 13, 34), rise: [...DIP, ...run('spin', 6, 2.3, 13)],
+};
+const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, sjo: { moves: SJO, run: 12 }, jeth: { moves: JETH, run: 14 }, cragg: { moves: CRAGG, run: 14 }, craggex: { moves: CRAGGEX, run: 14 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 }, ironhide: { moves: IRONHIDE, run: 12 }, urrbot: { moves: URRBOT, run: 12 }, dss: { moves: DSS, run: 12 }, benniwr: { moves: BENNIWR, run: 12 }, eisomarto: { moves: EISOMARTO, run: 12 } };
 const pick = (keys: Key[], t: number): [string, number] => { let k = keys[0]; for (const q of keys) if (q[2] <= t) k = q; return [k[0], k[1]]; };
 
 /** t is the tick in the state including the part of the running tick. */

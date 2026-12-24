@@ -372,8 +372,116 @@ IRON={
  'slam':('s5',[4,7,10,14,20,26,28,30,38,40,43,47,52,55],'cell','ground'),
  'roar':('s7',[4,8,11,14,18,24,32,40,48,55],'cell','ground'),
 }
-CFG={'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
+URRBOT={
+ 'idle':('guardk', [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48], 'cell', 'ground'),
+ 'walk':('walk2', [2, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 30, 32, 35], 'cell', 'ground'),
+ 'run':('run', [10, 11, 13, 14, 16, 17, 19, 20, 22, 23, 25, 26], 'clip', 'ground'),
+ 'squat':('jump', [4, 6], 'cell', 'ground'),
+ 'rise':('jump', [8, 9], 'mid', 'body'),
+ 'apex':('jump', [12, 16, 20], 'mid', 'body'),
+ 'down':('jump', [23], 'mid', 'body'),
+ 'land':('jump', [27, 30], 'cell', 'ground'),
+ 'block':('block', [16, 20, 36], 'cell', 'ground'),
+ 'hurt':('hurt', [13, 16, 21, 30, 39], 'cell', 'ground'),
+ 'fly':('knock', [13, 15, 18, 21], 'mid', 'body'),
+ 'drop':('knock', [23, 25, 27], 'mid', 'body'),
+ 'thud':('knock', [29, 30, 32, 35], 'mid', 'ground'),
+ 'lie':('knock', [45], 'mid', 'ground'),
+ 'wall':('wall', [24, 26, 27, 31, 32, 33, 36], 'mid', 'body'),
+ 'getup':('getup', [2, 6, 9, 12, 15, 18, 21, 24, 27, 29, 31], 'blend', 'ground'),
+ 'jab':('combo', [12, 14, 15, 16, 20, 28, 30], 'cell', 'ground'),
+ 'cross':('combo', [30, 31, 32, 34, 41, 43, 45], 'cell', 'ground'),
+ 'kick':('kick', [10, 11, 12, 13, 14, 15, 16, 22, 27, 29, 31, 33], 'cell', 'ground'),
+ 'air':('airs', [14, 15, 16, 17, 18, 22, 34, 40], 'mid', 'body'),
+ 'ball':('ball', [5, 8, 12, 16, 18, 19, 20, 21, 22, 23, 28, 40, 46, 49], 'cell', 'ground'),
+ 'slam':('icicle', [8, 10, 12, 14, 18, 19, 20, 21, 22, 30, 44, 46, 49, 51], 'cell', 'ground'),
+ 'upper':('upper', [12, 16, 25, 26, 27, 28, 32, 45, 47, 49], 'cell', 'ground'),
+}
+DSS={
+ 'idle':('guardk', [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48], 'cell', 'ground'),
+ 'walk':('walk2', [4, 7, 9, 12, 15, 18, 20, 23, 26, 28, 31, 34, 37, 40], 'cell', 'ground'),
+ 'run':('run', [9, 10, 11, 13, 14, 15, 16, 18, 19, 20, 22, 23], 'clip', 'ground'),
+ 'squat':('jump', [16, 20], 'cell', 'ground'),
+ 'rise':('jump', [26, 27], 'mid', 'body'),
+ 'apex':('jump', [29, 34, 40], 'mid', 'body'),
+ 'down':('jump', [44], 'mid', 'body'),
+ 'land':('jump', [46, 50], 'cell', 'ground'),
+ 'block':('block', [21, 24, 40], 'cell', 'ground'),
+ 'hurt':('hurt', [27, 30, 32, 34, 40], 'cell', 'ground'),
+ 'fly':('knock', [13, 15, 18, 21], 'mid', 'body'),
+ 'drop':('knock', [24, 26, 28], 'mid', 'body'),
+ 'thud':('knock', [29, 31, 33, 37], 'mid', 'ground'),
+ 'lie':('knock', [52], 'mid', 'ground'),
+ 'wall':('wall', [18, 19, 20, 21, 24, 30, 40], 'mid', 'body'),
+ 'getup':('getup', [2, 7, 10, 12, 15, 18, 21, 24, 28, 34, 37, 40], 'blend', 'ground'),
+ 'jab':('combo', [4, 5, 6, 7, 10, 16, 18], 'cell', 'ground'),
+ 'cross':('combo', [25, 26, 27, 28, 30, 33, 35], 'cell', 'ground'),
+ 'kick':('kick', [18, 20, 22, 23, 24, 25, 26, 30, 37, 38, 40, 42, 45], 'cell', 'ground'),
+ 'air':('airs', [17, 18, 19, 20, 21, 22, 26, 44], 'mid', 'body'),
+ 'ball':('ball', [10, 12, 14, 17, 18, 19, 20, 26, 40, 42, 45], 'cell', 'ground'),
+ 'dip':('flip', [16, 20, 22, 24], 'cell', 'ground'),
+ 'flip':('flip', [25, 26, 27, 28, 29, 30, 31, 38, 39, 40, 42, 44, 46], 'mid', 'body'),
+ 'kicks':('kicks', [6, 8, 9, 13, 14, 16, 19, 21, 24, 25, 28, 31, 32, 33, 35, 36, 38, 40, 42], 'cell', 'ground'),
+}
+BENNIWR={
+ 'idle':('guardk', [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48], 'cell', 'ground'),
+ 'walk':('walk2', [5, 7, 10, 12, 15, 17, 19, 22, 24, 26, 29, 31, 33, 36], 'cell', 'ground'),
+ 'run':('run', [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21], 'clip', 'ground'),
+ 'squat':('jump', [14, 16], 'cell', 'ground'),
+ 'rise':('jump', [21, 22], 'mid', 'body'),
+ 'apex':('jump', [24, 30, 36], 'mid', 'body'),
+ 'down':('jump', [40], 'mid', 'body'),
+ 'land':('jump', [42, 44], 'cell', 'ground'),
+ 'block':('block', [12, 15, 30], 'cell', 'ground'),
+ 'hurt':('hurt', [14, 17, 20, 22, 30], 'cell', 'ground'),
+ 'fly':('knock', [13, 15, 17, 19], 'mid', 'body'),
+ 'drop':('knock', [21, 24, 27], 'mid', 'body'),
+ 'thud':('knock', [29, 31, 33, 36], 'mid', 'ground'),
+ 'lie':('getup', [0], 'mid', 'ground'),
+ 'wall':('wall', [15, 17, 19, 20, 21, 24, 40], 'mid', 'body'),
+ 'getup':('getup', [3, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39], 'blend', 'ground'),
+ 'jab':('rush', [9, 10, 11, 13, 14], 'cell', 'ground'),
+ 'cross':('combo', [22, 24, 25, 26, 27, 30, 38, 41, 44], 'cell', 'ground'),
+ 'kick':('kick', [14, 15, 17, 18, 19, 20, 24, 35, 37, 39, 41, 43], 'cell', 'ground'),
+ 'air':('airs', [10, 12, 13, 14, 15, 20, 30, 40], 'mid', 'body'),
+ 'ball':('ball', [12, 14, 15, 16, 17, 18, 24, 40, 42, 45], 'cell', 'ground'),
+ 'flurry':('rush', [10, 11, 13, 14, 16, 18, 20, 22, 23, 25, 26, 28, 32, 34, 36, 38, 40, 46, 47, 48, 51], 'cell', 'ground'),
+ 'dip':('dragon', [14, 18, 22], 'cell', 'ground'),
+ 'dragon':('dragon', [23, 24, 25, 26, 34, 50, 51], 'mid', 'body'),
+ 'beam':('beam', [10, 12, 13, 14, 16, 22, 28, 36, 37, 39, 40, 46, 54], 'cell', 'ground'),
+}
+EISOMARTO={
+ 'idle':('guardk', [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48], 'cell', 'ground'),
+ 'walk':('walk', [6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45], 'cell', 'ground'),
+ 'run':('run', [3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15], 'clip', 'ground'),
+ 'squat':('jump', [10, 12], 'cell', 'ground'),
+ 'rise':('jump', [15, 16], 'mid', 'body'),
+ 'apex':('jump', [18, 26, 34], 'mid', 'body'),
+ 'down':('jump', [38], 'mid', 'body'),
+ 'land':('jump', [40, 43], 'cell', 'ground'),
+ 'block':('block', [12, 15, 30], 'cell', 'ground'),
+ 'hurt':('hurt', [14, 18, 23, 27, 31], 'cell', 'ground'),
+ 'fly':('knock', [14, 17, 20, 27], 'mid', 'body'),
+ 'drop':('knock', [31, 34, 36], 'mid', 'body'),
+ 'thud':('knock', [39, 41, 43, 46], 'mid', 'ground'),
+ 'lie':('knock', [54], 'mid', 'ground'),
+ 'wall':('wall', [12, 14, 16, 18, 20, 22, 24], 'mid', 'body'),
+ 'getup':('getup', [2, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37], 'blend', 'ground'),
+ 'jab':('point', [8, 10, 11, 12, 15, 18, 21], 'cell', 'ground'),
+ 'cross':('combo', [26, 27, 28, 29, 34, 41, 44, 46], 'cell', 'ground'),
+ 'kick':('kick', [16, 18, 20, 22, 23, 24, 26, 30, 32, 34, 37, 40], 'cell', 'ground'),
+ 'air':('airs', [16, 18, 20, 22, 24, 28, 40, 50], 'mid', 'body'),
+ 'storm':('storm', [9, 12, 14, 16, 18, 22, 30, 34, 36, 38, 44, 52], 'cell', 'ground'),
+ 'blade':('blade', [6, 9, 11, 12, 13, 14, 18, 20, 21, 23, 29, 31, 32, 34, 38, 40], 'cell', 'ground'),
+ 'toss':('toss', [12, 15, 17, 18, 20, 22, 30, 42, 45], 'cell', 'ground'),
+ 'dip':('rise', [18, 22, 25], 'cell', 'ground'),
+ 'spin':('rise', [26, 27, 28, 29, 30, 32, 34, 36, 38, 39, 41, 43, 45], 'mid', 'body'),
+}
+BOSSES={'urrbot':(URRBOT,'raw/u',14,1.05),'dss':(DSS,'raw/d',12,1.05),'benniwr':(BENNIWR,'raw/w',12,1.05),'eisomarto':(EISOMARTO,'raw/o',12,1.07)}
+CFG={**BOSSES,'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
+BOSS=WHO in BOSSES
+if BOSS: PPU=6.0                                                                         # the last stage shows them all at once
 if WHO.startswith('cragg'): PPU=6.3                                                      # two sets of drawings for one fighter: a little less sharp, a lot less memory
 EVS=WHO.startswith('evs') or WHO=='ironhide'                                          # drawn larger: 9.07 px a unit, feet where the clip says
 if EVS: NAT={768:5.9 if WHO=='ironhide' else 9.07}
@@ -382,7 +490,7 @@ def sheet(n):
     if n not in sheets: sheets[n]=(cv2.imread(f'{DIR}/{n}.png',cv2.IMREAD_UNCHANGED),json.load(open(f'{DIR}/{n}.json'))['frames'])
     return sheets[n]
 def body(f):
-    m=(f[...,3]>170).astype('uint8') if WHO=='sjo' else ((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
+    m=(f[...,3]>170).astype('uint8') if WHO=='sjo' or BOSS else ((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
     n,l,s,_=cv2.connectedComponentsWithStats(m); return l==1+np.argmax(s[1:,4])
 items=[]; meta={}; same={}
 BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {}      # sheets in another scale: px a unit, feet where the clip says
@@ -421,11 +529,15 @@ for clip,(sh,fr,ax,ay) in C.items():
                 if s[q,4]>45: f[cv2.dilate((l==q).astype('uint8'),np.ones((5,5),'uint8'))>0,3]=0
         if OLD and ((sh=='knock' and k>KNOCK) or sh in('punch','wall')):                                    # loose white dust blobs
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=l[ys[len(ys)//2],xs[len(xs)//2]]]=0
-        if WHO in('sjo','jeth'):                                                                             # specks left of flashes that were drawn in
+        if BOSS and sh=='icicle' and k<20:                                                             # paper between his raised arms
+            n,l,s,cn=cv2.connectedComponentsWithStats(((f[...,:3].min(2)>225)&(f[...,3]>150)).astype('uint8'))
+            for q in range(1,n):
+                if s[q,4]>30 and cn[q][1]<ys.min()+N*.16: f[cv2.dilate((l==q).astype('uint8'),np.ones((5,5),'uint8'))>0,3]=0
+        if WHO in('sjo','jeth') or BOSS and sh!='blade':                                                                             # specks left of flashes that were drawn in
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
         if WHO=='craggex' and (sh!='rip' or k>51) or WHO=='cragg' and sh!='strain':
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
-        if clip=='air' and WHO not in('sjo','jeth','craggex'):                                             # landing dust doesn't belong in the air
+        if clip=='air' and not BOSS and WHO not in('sjo','jeth','craggex'):                                             # landing dust doesn't belong in the air
             low=(f[...,:3].min(2)>120)&(np.arange(N)[:,None]>bot-N*.09); f[low]=0
         e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/(8 if WHO.startswith('cragg') else 40),0,1)
         if (not EVS or WHO=='ironhide') and sh not in BIG: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
@@ -448,6 +560,7 @@ for clip,(sh,fr,ax,ay) in C.items():
         w,h=round((x1-x0)*s),round((y1-y0)*s); big=cv2.resize(up(rgb[...,::-1]) if N<1536 and s>.9 and (not EVS or WHO=='ironhide') else rgb[...,::-1],(w,h),interpolation=cv2.INTER_AREA)[...,::-1]
         A=cv2.resize(cv2.GaussianBlur(al,(3,3),.7).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)/255; A=np.clip((A-.5)*1.5+.46,0,1)
         if WHO=='sjo': k=np.clip((big.min(2,keepdims=True)/255.-.5)/.4,0,1); big=(big*(1-.27*k)).astype('uint8')   # cream trousers would burn out in the street light
+        if BOSS: k=np.clip((big.min(2,keepdims=True)/255.-.5)/.4,0,1); big=(big*(1-.17*k)).astype('uint8')            # white cloth keeps its folds in the light
         if WHO=='jeth': v=(big/255.)**1.3; g=v.mean(2,keepdims=True); big=(np.clip(g+(v-g)*1.15,0,1)*255).astype('uint8')          # earthy half-tones go pale in the street light
         out=np.dstack([big,(A*255).astype('uint8')]); cv2.imwrite(key+'.png',out); items.append((out,(sh,fr[i])))
     meta[clip]=[None]*len(L); print(clip,len(L),flush=True)

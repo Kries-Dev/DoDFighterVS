@@ -168,3 +168,4 @@ body{font-size:16px}#sheet{display:none}#drill{gap:16px;font-size:13px}#drill b{
 @media(max-aspect-ratio:1/1){#menu .reaper{opacity:.4}.moon{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#big.show{animation-duration:.01s;opacity:1}#menu .reaper,.embers i,.hp u,#go i{animation:none}#go i{opacity:1}}
 @media(max-width:900px){.cards span{padding-left:6px;padding-right:2px;font-size:12px;letter-spacing:0}}
+.fill button{min-width:0;padding-left:15px;padding-right:15px}

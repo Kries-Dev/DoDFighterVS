@@ -78,6 +78,14 @@ Quarryman in a mining suit with a drill for a horn; moves after Kries's brief, t
 
 Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 units. Rules in `src/sim/stage.ts`, picture in `src/view/fort.ts` (baked by `tools/bake_fort.py`). Alone, two on one keyboard, or in an online room (the host picks Fight or Stage 1-1). More players bring more enemies; fallen friends get up at the next wave. `tools/evs_text.py` turns the letters EVS round for enemies who face left. The last wave brings the boss Ironhide (`tools/bake_fighter.py ironhide`, AutoSprite `cmy14y8gw00gawcrejdqmqyr2`): light blows hurt but never stop him in a swing, and his health grows with the number of players. Drumsticks give health, oranges energy, for heroes only.
 
+Stages 1-2 Barracks Yard, 1-3 Cell Block, 1-4 Barracks and 1-5 Throne Hall (2026-12-24) follow the mod: ordinary enemies get tougher (`tough`), each stage ends with its chief (Urrbot, DSS, BenniWr), and in the hall Eisomarto comes early and all five come at the end (`share` cuts their health, at most heroes + 1 of them at once, a beaten one leaves meat). After "Stage clear" the next stage starts. Bot results per stage: 1-1 to 1-4 alone 33 to 8%, in pairs 97 to 65%; the hall in pairs 20%, three heroes 40%.
+
+## Places
+`src/view/scenes.ts` holds every place except the street and the Fortress Gate as a list of lights, flags, hanging lamps, air and extras; `tools/bake_places.py` makes the pictures from `art/source/places`. For fights: Rainy Street, Arctic, Mine, Sky Garden Café, chosen after the fighters or by the host. Stage places are redrawn after Kries's own paintings in the mod. New place: pictures, an entry in `LOOKS`, its id in `ARENAS` or `STAGES`, a menu picture in `src/assets/ui`.
+
+## The chiefs of stage 1 (2026-12-24)
+Redrawn from Kries's own mod sprites, moves after the mod's LF2 types. Urrbot: ice ball that freezes (`ice`, state `dizzy` with `iced`), row of icicles, uppercut. DSS: fire ball, somersault kick with a second one, three kicks and a punch. BenniWr: violet ball, palm dash, flurry, rising fist, long ray for 250 energy. Eisomarto: bullets, bullet storm, two dagger cuts, three knives, rising spin kick. AutoSprite ids: Urrbot `cmy1r6g0i002ol6dektukj4ol`, DSS `cmy1r6h5o0030l6dec0plv12m`, BenniWr `cmy1r6i4v003bl6deeqxq5uw5`, Eisomarto `cmy1r6j23000wqi4s5fvmdpma`; originals in `art/source/{u,d,w,o}`, their shots in `art/source/fx_bosses.webp` (`bake_fx.py bfx`). Enemies never roll: they have no drawings for it.
+
 ## Feel and balance
 
 - Buttons pressed a little early still count (`EARLY` in `src/sim/sim.ts`), also during hit-stop. A plain blow that lands can go straight into any special; its end can be left by walking, jumping or blocking.
@@ -95,6 +103,8 @@ Black, bone and blood. Menu in `src/menu.ts`, life bars in `src/hud.ts`, all sty
 Menu > Practice. `practice(m, does, energy)` in `sim.ts` marks a match: no one drops below 1 health and everybody refills on recovery; the dummy stands, blocks, jumps or fights. `Match.practice` also counts last hit, combo and best combo. On screen: move list left, damage right; settings in the pause menu.
 
 ## Music
+By place: Arctic "Artic Rhymes", mine "Gold Rush" (the liked one), café "Miyako ZRT - Panema", stages 1-2 to 1-5 the mod's own tracks, "Boss 1" for the chiefs in the hall and "Boss Appears" for the others. All Kries's own Suno songs, his choice.
+
 `public/music/urban_jungle.mp3` is Kries's own track "Urban Jungle" (Suno, from the mod's Sunset Rooftop stage), fetched after the first click, looped whole. Its on/off is in Controls and remembered.
 
 ## Godschalk after his first playtest (2026-12-23)

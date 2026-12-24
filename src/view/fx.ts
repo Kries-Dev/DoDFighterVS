@@ -26,6 +26,7 @@ const HERO: Record<string, [page: string, clip: string, light: [number, number, 
   pole: ['mfx', 'staff', null], staff: ['mfx', 'staff', null], tornado: ['mfx', 'tornado', [1, 0.25, 0.4]], bolt: ['mfx', 'bolt', [0.75, 0.45, 1]], flame: ['mfx', 'fire', [1, 0.5, 0.15]], guard: ['mfx', 'guard', null], quake: ['mfx', '', null],
   carrot: ['jfx', 'carrot', null], bigcarrot: ['jfx', 'carrot', null], soil: ['jfx', '', null], vine: ['jfx', 'vine', null], bug: ['jfx', 'bug', null], boom: ['jfx', '', [1, 0.6, 0.2]],
   tremor: ['cfx', '', null], spire: ['cfx', '', null], rubble: ['cfx', '', null], crater: ['cfx', '', null], plates: ['cfx', '', [1, 0.6, 0.2]], spike: ['cfx', 'spikes', [1, 0.55, 0.15]], boulder: ['cfx', 'boulder', null],
+  iceball: ['bfx', 'iceball', [0.35, 0.8, 1]], icicle: ['bfx', 'icicle', [0.35, 0.8, 1]], bigicicle: ['bfx', 'icicle', [0.35, 0.8, 1]], fireball: ['bfx', 'fire', [1, 0.5, 0.15]], violet: ['bfx', 'ki', [0.65, 0.3, 1]], ray: ['bfx', '', [0.65, 0.3, 1]], slug: ['bfx', '', null], knife: ['bfx', 'knife', null],
   star: ['gfx', 'star', null], kunai: ['gfx', 'kunai', null], smoke: ['gfx', 'smoke', null], rope: ['gfx', 'kunai', null], bullet: ['gfx', '', null], beam: ['gfx', '', [1, 0.75, 0.25]], skull: ['gfx', 'skull', [0.45, 0.95, 0.25]], angel: ['gfx', 'angel', [1, 0.85, 0.4]], coin: ['gfx', 'coin', null], safe: ['gfx', 'safe', null],
 };
 
@@ -99,6 +100,7 @@ export class Effects {
       case 'break': this.pop(e.x, y, 0.5, 0.24, true); this.put(2, e.x, y, 110, 110, 0.3, foe); this.spray(26, e.x, y, f, e.face, 380, [0.6, 0.8, 1], 12); this.shake = Math.max(this.shake, 4); break;
       case 'parry': this.put(2, e.x, y, 130, 130, 0.35, new THREE.Vector3(1, 0.85, 0.4)); this.pop(e.x, y, 0.34, 0.18); this.spray(22, e.x, y, f, 1, 360, [1, 0.9, 0.5], 12); this.zoom = 1; break;
       case 'cast': this.put(2, e.x, y, 64, 64, 0.25, TEAM[team] ?? TEAM[0]); break;
+      case 'frozen': case 'thaw': case 'frost': { const ice: [number, number, number] = [0.55, 0.9, 1]; this.splash(e.x, f, e.kind === 'frost' ? 5 : 16, 230, ice); this.spray(e.kind === 'frost' ? 3 : 12, e.x, y, f, e.face, 210, ice, 8, 0.6); if (e.kind !== 'frost') this.put(2, e.x, y, 100, 100, 0.25, new THREE.Vector3(...ice)); break; }
       case 'thud': this.put(2, e.x, f, 110 * e.power, 32 * e.power, 0.35, this.wet ? new THREE.Vector3(0.45, 0.65, 0.9) : new THREE.Vector3(0.7, 0.55, 0.38)); this.splash(e.x, f, 12 * e.power, 190, water); this.shake = Math.max(this.shake, 1.6 * e.power); break;
       case 'land': case 'jump': this.put(2, e.x, f, 62, 18, 0.3, this.wet ? new THREE.Vector3(0.4, 0.6, 0.85) : new THREE.Vector3(0.62, 0.5, 0.36)); this.splash(e.x, f, 7, 130, water); break;
       case 'step': this.splash(e.x, f, 4 * e.power, 105, water); break;
@@ -158,6 +160,12 @@ export class Effects {
       if (Math.random() < 0.7) this.pop(x, y, 0.05 + 0.13 * k, 0.07); this.put(2, x, y, 14 + 60 * (1 - (f.t % 8) / 8), 14 + 60 * (1 - (f.t % 8) / 8), 0.08, new THREE.Vector3(...(green ? [0.4, 1, 0.25] : [1, 0.8, 0.3]) as [number, number, number]));
       this.spray(1, x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 90 * k, green ? [0.4, 1, 0.25] : [1, 0.8, 0.3], 5); this.glow = { x, c: green ? new THREE.Vector3(0.4, 1, 0.25) : new THREE.Vector3(1, 0.8, 0.3) };
     }
+    for (const f of m.fighters) if (f.state === 'move' && f.move === 'beam' && f.t < 32 && this.emit > 0.018) { // light gathers in BenniWr's hands
+      const p = at(f.id), d = depthScale(p.z), x = p.x - f.face * 16, y = ground(p.z) + 46 * d, k = f.t / 32, c: [number, number, number] = [0.7, 0.35, 1]; this.pop(x, y, 0.06 + 0.2 * k, 0.07, true); this.put(2, x, y, 20 + 90 * (1 - (f.t % 8) / 8), 20 + 90 * (1 - (f.t % 8) / 8), 0.08, new THREE.Vector3(...c)); this.spray(1, x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 90 * k, c, 5); this.glow = { x, c: new THREE.Vector3(...c) };
+    }
+    const ice = this.art.bfx; if (ice) for (const f of m.fighters) if (f.state === 'dizzy' && f.iced) { // frozen to the floor
+      const p = at(f.id), d = depthScale(p.z), k = Math.min(1, f.t / 3); for (const [dx, h, flip] of [[-15, 62, -1], [13, 74, 1]]) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(ice, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = ice; q.mesh.visible = true; q.mesh.rotation.z = 0; q.u.uSwap.value = 0; q.u.uTail.value = 0; q.u.uAlpha.value = 0.62; q.set('icicle', 0, p.x + dx, ground(p.z) - 4, flip as 1 | -1, (h / 452) * d, k); q.mesh.renderOrder = 101 + p.z; }
+    }
     this.waves.forEach((w, i) => {
       const s = waves[i]; w.s.mesh.visible = w.m.mesh.visible = w.g.visible = !!s; if (!s) return;
       const x = s.x - s.vx * (1 - part), k = depthScale(s.z) * Math.min(1, 0.55 + (s.t + part) * 0.12), y = ground(s.z) + 43 * k, c = TEAM[s.team] ?? TEAM[0], fr = (time * 24) % 10;
@@ -194,10 +202,15 @@ export class Effects {
       case 'bolt': p.set('bolt', Math.min(7, t < 13 ? (t * 0.6) % 4 : 4 + (t - 13) * 0.4), x, y - 14, s.face, (300 / 691) * d, 1.2); p.u.uFlash.value = t < 2 ? 0.7 : 0; wide = 520; high = 380; power = 0.75 * end; break;
       case 'flame': { const k = (0.35 + 0.65 * reach) * (0.7 + 0.3 * end); p.set('fire', (t * 0.6) % 8, x + s.face * (15 + 96 * k), y + 45 * d, s.face, (205 / 768) * k * d); p.u.uAlpha.value = end; gx = x + s.face * 110; wide = 420; high = 240; power = 0.6 * end; break; }
       case 'guard': p.set('guard', (t * 0.5) % 8, x, y - 1, s.face, (112 / 794) * d); break;
+      case 'iceball': p.set('iceball', 0, x, y + 54 * d, s.face, 0.2 * d); p.mesh.rotation.z = 0.06 * Math.sin(t * 1.1); if (this.emit > 0.018) this.spray(1, x - s.face * 14, y + (44 + Math.random() * 20) * d, f, -s.face, 80, [0.5, 0.9, 1], 5, 0.2, 160); break;
+      case 'fireball': case 'violet': p.set(clip, 0, x, y + 54 * d, s.face, (0.2 + 0.012 * Math.sin(t * 2.3)) * d); p.mesh.rotation.z = 0.05 * Math.sin(t * 1.7); break;
+      case 'icicle': case 'bigicicle': { const big = s.kind === 'bigicicle', k = Math.min(1, t / 3) * Math.min(1, (K.life - t) / 5); p.set('icicle', 0, x, y - 3, s.face, ((big ? 138 : 88) / 452) * d, Math.max(0.03, k)); wide = big ? 210 : 130; high = 130; power = 0.45 * k; if (t < 4 && this.emit > 0.018) this.splash(x, f, 4, 240, [0.6, 0.92, 1]); break; }
+      case 'knife': p.set('knife', 0, x, y + 56 * d, s.face, 0.1 * d); p.mesh.rotation.z = s.vz * -0.05; break;
+      case 'slug': this.stretch(x - s.face * 44, y + 58 * d, x + s.face * 6, y + 58 * d, 3.8 * d, order, true); break;
       case 'bullet': this.stretch(x - s.face * 62, y + 69 * d, x + s.face * 6, y + 69 * d, 4.2 * d, order, true); break;
-      case 'beam': { const len = (K.box[1] - K.box[0] + 24) * reach, n = Math.max(1, Math.round(len / 230)), step = len / n, w = d * (0.55 + 0.45 * end) * Math.min(1, 0.4 + t * 0.2);
-        for (let i = 0; i < n; i++) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = a; q.mesh.visible = true; q.mesh.rotation.z = 0; q.u.uSwap.value = 0; q.set('laser', (t * 0.7 + i * 3) % 8, x + s.face * (K.box[0] - 2 + step * (i + 0.5)), y + 69 * d, s.face, (step + 0.6) / 666, w * 212 * d / step); q.u.uTail.value = i === n - 1 ? 0.3 : 0; q.mesh.renderOrder = order; q.u.uAlpha.value = end; }
-        gx = x + s.face * 170; wide = 460; high = 230; power = 0.6 * end; if (this.emit > 0.018) { this.pop(x + s.face * 46, y + 69 * d, 0.2 + 0.05 * Math.random(), 0.07); this.spray(2, x + s.face * (60 + Math.random() * 220), y + 69 * d, f, s.face, 200, [1, 0.75, 0.2], 7); } break; }
+      case 'ray': case 'beam': { const violet = s.kind === 'ray', c: [number, number, number] = violet ? [0.7, 0.35, 1] : [1, 0.75, 0.2], mid = violet ? 57 : 69, fat = violet ? 1.7 : 1, len = (K.box[1] - K.box[0] + 24) * reach, n = Math.max(1, Math.round(len / 230)), step = len / n, w = d * (0.55 + 0.45 * end) * Math.min(1, 0.4 + t * 0.2);
+        for (let i = 0; i < n; i++) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = a; q.mesh.visible = true; q.mesh.rotation.z = 0; q.u.uSwap.value = 0; q.set('laser', (t * 0.7 + i * 3) % 8, x + s.face * (K.box[0] - 2 + step * (i + 0.5)), y + mid * d, s.face, (step + 0.6) / 666, w * 212 * fat * d / step); q.u.uTail.value = i === n - 1 ? 0.3 : 0; q.mesh.renderOrder = order; q.u.uAlpha.value = end; }
+        gx = x + s.face * 170; wide = 460; high = 230; power = 0.6 * end; if (this.emit > 0.018) { this.pop(x + s.face * 46, y + mid * d, (0.2 + 0.05 * Math.random()) * fat, 0.07); this.spray(2, x + s.face * (60 + Math.random() * 220), y + mid * d, f, s.face, 200, c, 7); } break; }
       case 'skull': p.set('skull', (t * 0.6) % 8, x, y + (44 + 3 * Math.sin(time * 9 + s.id)) * d, s.face, 0.175 * d); wide = 230; break;
       case 'angel': p.set('angel', (t * 0.4) % 7, x, y + (18 + 4 * Math.sin(time * 5 + s.id)) * d, 1, 0.115 * d); wide = 150; break;
       case 'spike': { const k = Math.min(1, t / 3) * Math.min(1, (K.life - t) / 5); p.set('spikes', 0, x, y - 3, s.face, (78 / 571) * d, Math.max(0.03, k)); p.u.uSwap.value = s.team ? 11 : 0; if (s.team) this.tint(g, 0.2, 0.55, 1); wide = 120; high = 110; power = 0.4 * k; break; }
@@ -211,7 +224,7 @@ export class Effects {
     }
     if (!light) return;
     const u = (g.material as THREE.ShaderMaterial).uniforms; if ((s.kind !== 'tornado' && s.kind !== 'spike') || !s.team) u.uC.value.set(...light); u.uK.value = power; g.position.set(gx, f + 20, 0); g.scale.set(wide, high, 1); this.glow = { x: gx, c: u.uC.value };
-    if (this.emit > 0.018 && s.kind !== 'beam') this.spray(1, gx + (Math.random() - 0.5) * wide * 0.4, y + Math.random() * 80, f, Math.random() < 0.5 ? -1 : 1, 90, [u.uC.value.x, u.uC.value.y, u.uC.value.z], 6, 0.9, 80);
+    if (this.emit > 0.018 && s.kind !== 'beam' && s.kind !== 'ray') this.spray(1, gx + (Math.random() - 0.5) * wide * 0.4, y + Math.random() * 80, f, Math.random() < 0.5 ? -1 : 1, 90, [u.uC.value.x, u.uC.value.y, u.uC.value.z], 6, 0.9, 80);
   }
   /** A row of dug-up earth between two points. */
   private soil(a: Atlas, x0: number, x1: number, f: number, d: number, order: number, alpha: number) {

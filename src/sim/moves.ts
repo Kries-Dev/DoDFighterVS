@@ -74,6 +74,7 @@ export interface ShotKind {
   vy?: number; g?: number;                // flies in an arc and is gone when it lands
   homing?: number;                        // steers toward the nearest foe (or, when it heals, the ally who needs it most)
   heal?: number; slow?: boolean;
+  ice?: number;                           // whoever it hits standing is frozen this many ticks
   follow?: boolean;                       // stays with its owner and ends with his move
   grow?: number;                          // reaches full length after this many ticks
   hook?: boolean;                         // catches: the owner reels the victim in
@@ -131,6 +132,15 @@ export const SHOTS: Record<string, ShotKind> = {
   // Ironhide
   edge: { vx: 10, life: 34, dmg: 34, stagger: 90, push: 11, lift: 7, box: [-26, 26, 0, 70], z: 16, pierce: true, every: 99, clash: true },
   roar: { vx: 0, life: 10, dmg: 16, stagger: 90, push: 15, lift: 6, box: [-85, 85, 0, 110], z: 40, pierce: true, every: 99 },
+  // the bosses after him: ice, fire, violet light, bullets and knives
+  iceball: { vx: 13, life: 32, ice: 40, dmg: 24, stagger: 24, push: 3, lift: 0, box: [-26, 26, 26, 78], z: 16, pierce: false, every: 99, clash: true },
+  icicle: { vx: 0, life: 22, dmg: 34, stagger: 90, push: 4, lift: 12, box: [-30, 30, 0, 84], z: 22, pierce: true, every: 99 },
+  bigicicle: { vx: 0, life: 28, dmg: 46, stagger: 90, push: 11, lift: 13, box: [-46, 46, 0, 130], z: 28, pierce: true, every: 99 },
+  fireball: { vx: 14, life: 30, dmg: 34, stagger: 70, push: 11, lift: 6, box: [-28, 28, 26, 78], z: 16, pierce: false, every: 99, clash: true },
+  violet: { vx: 14, life: 30, dmg: 32, stagger: 70, push: 11, lift: 6, box: [-28, 28, 26, 78], z: 16, pierce: false, every: 99, clash: true },
+  ray: { vx: 0, life: 34, follow: true, grow: 4, dmg: 11, stagger: 9, push: 4, lift: 0, box: [40, 330, 22, 92], z: 22, pierce: true, every: 4, last: { at: 30, dmg: 34, push: 18, lift: 9 } },
+  slug: { vx: 26, life: 15, dmg: 11, stagger: 13, push: 3, lift: 0, box: [-24, 24, 46, 70], z: 13, pierce: false, every: 99 },
+  knife: { vx: 18, life: 24, dmg: 19, stagger: 24, push: 5, lift: 0, box: [-22, 22, 42, 68], z: 14, pierce: false, every: 99, clash: true },
   // Jeth
   carrot: { vx: 15, life: 23, dmg: 24, stagger: 24, push: 5, lift: 0, box: [-24, 24, 42, 66], z: 14, pierce: false, every: 99, clash: true },
   bigcarrot: { vx: 14, life: 27, dmg: 48, stagger: 90, push: 13, lift: 8, box: [-40, 40, 30, 80], z: 18, pierce: false, every: 99 },
@@ -612,5 +622,70 @@ const ironhide: Character = {
   specials: { DFA: 'waves', DUA: 'rise', DFJ: 'charge', DDA: 'roar' },
 };
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, cragg, craggex, evsfan, evshunt, ironhide };
+// 1-2: ice. A ball that freezes, and a row of icicles that ends in a big one.
+const chief = { ...thug, boss: true, armor: 0.95 };
+const slow = { walk: 3.6, walkZ: 2.3, run: 9, runZ: 1.6 }, quick = { walk: 4.4, walkZ: 2.6, run: 10, runZ: 1.8 };
+const blows = (k: number): Record<string, Move> => ({
+  slash1: { ticks: 17, swing: [4], next: { move: 'slash2', from: 9 }, drive: [{ from: 3, to: 6, vx: 4 }], hits: [{ from: 5, to: 8, box: [0, 70, 34, 86], z: 17, dmg: 18 * k, stagger: 20, push: 4, stop: 4 }] },
+  slash2: { ticks: 20, swing: [4], next: { move: 'slash3', from: 11 }, drive: [{ from: 3, to: 7, vx: 5 }], hits: [{ from: 6, to: 9, box: [0, 78, 34, 86], z: 17, dmg: 22 * k, stagger: 22, push: 5, stop: 5 }] },
+  slash3: { ticks: 34, swing: [9], drive: [{ from: 7, to: 12, vx: 6 }], hits: [{ from: 11, to: 15, box: [0, 88, 26, 104], z: 18, dmg: 34 * k, stagger: 90, push: 15, lift: 8, stop: 10 }] },
+  runSlash: { ticks: 32, swing: [6], drive: [{ from: 0, to: 13, vx: 12 }], hits: [{ from: 7, to: 14, box: [0, 86, 26, 96], z: 17, dmg: 31 * k, stagger: 90, push: 16, lift: 7, stop: 9 }] },
+  airSlash: { ticks: 24, air: true, swing: [4], hits: [{ from: 5, to: 15, box: [0, 78, -6, 74], dmg: 27 * k, stagger: 90, push: 11, lift: 7, stop: 7 }] },
+  dashSlash: { ticks: 24, air: true, swing: [4], hits: [{ from: 5, to: 15, box: [0, 80, -6, 74], dmg: 31 * k, stagger: 90, push: 14, lift: 7, stop: 7 }] },
+});
+const urrbot: Character = {
+  ...chief, ...slow, name: 'Urrbot', hp: 500, mp: 320,
+  moves: {
+    ...blows(0.95),
+    ball: { ticks: 40, mp: 50, sounds: [[8, 'draw']], swing: [15], shots: [{ at: 17, kind: 'iceball', x: 44, y: 0 }], hits: [] },
+    icicles: { ticks: 58, mp: 90, sounds: [[6, 'draw']], swing: [19], hits: [{ from: 21, to: 24, box: [0, 58, 0, 70], z: 20, dmg: 26, stagger: 90, push: 4, lift: 10, stop: 5 }],
+      shots: [{ at: 24, kind: 'icicle', x: 74, y: 0 }, { at: 28, kind: 'icicle', x: 126, y: 0 }, { at: 32, kind: 'icicle', x: 178, y: 0 }, { at: 37, kind: 'bigicicle', x: 244, y: 0 }] },
+    upper: { ticks: 38, mp: 50, swing: [9], drive: [{ from: 7, to: 12, vx: 5 }], hits: [{ from: 11, to: 17, box: [-6, 72, 10, 150], z: 19, dmg: 34, stagger: 90, push: 3, lift: 15, stop: 9 }] },
+  },
+  specials: { DFA: 'ball', DFJ: 'icicles', DUA: 'upper' },
+};
+// 1-3: kicks. A somersault that he can turn into a second one, and three kicks with a punch behind them.
+const dss: Character = {
+  ...chief, ...quick, name: 'DSS', hp: 510, mp: 340,
+  moves: {
+    ...blows(0.95),
+    ball: { ticks: 38, mp: 50, swing: [12], shots: [{ at: 14, kind: 'fireball', x: 48, y: 0 }], hits: [] },
+    flip: { ticks: 44, mp: 70, air: true, invuln: [2, 8], swing: [6], leap: { at: 6, vy: 14, vx: 4 }, next: { move: 'flip2', from: 16, pays: true }, hits: [{ from: 6, to: 14, box: [-10, 78, -6, 126], z: 20, dmg: 34, stagger: 90, push: 4, lift: 15, stop: 8 }] },
+    flip2: { ticks: 40, mp: 50, air: true, swing: [3], leap: { at: 3, vy: 12, vx: 7, on: true }, hits: [{ from: 3, to: 11, box: [-10, 80, -20, 120], z: 20, dmg: 34, stagger: 90, push: 13, lift: 9, stop: 9 }] },
+    kicks: { ticks: 54, mp: 90, swing: [6, 12, 18, 31], drive: [{ from: 4, to: 22, vx: 3 }, { from: 30, to: 36, vx: 9 }],
+      hits: [{ from: 7, to: 24, box: [0, 84, 10, 100], z: 18, dmg: 15, stagger: 14, push: 3, every: 6, stop: 3 }, { from: 34, to: 38, box: [0, 90, 26, 90], z: 19, dmg: 42, stagger: 90, push: 18, lift: 8, stop: 12 }] },
+  },
+  specials: { DFA: 'ball', DUA: 'flip', DDA: 'kicks' },
+};
+// 1-4: karate and violet light; the long ray costs him nearly everything he has.
+const benniwr: Character = {
+  ...chief, ...quick, name: 'BenniWr', hp: 540, mp: 420,
+  moves: {
+    ...blows(1),
+    ball: { ticks: 34, mp: 45, swing: [10], shots: [{ at: 12, kind: 'violet', x: 48, y: 0 }], hits: [] },
+    palm: { ticks: 36, mp: 60, swing: [9], drive: [{ from: 7, to: 17, vx: 17 }], hits: [{ from: 9, to: 18, box: [0, 80, 24, 90], z: 18, dmg: 38, stagger: 90, push: 18, lift: 8, stop: 11 }] },
+    rush: { ticks: 58, mp: 100, swing: [5, 10, 15, 20, 25, 38], drive: [{ from: 4, to: 28, vx: 4 }, { from: 37, to: 43, vx: 9 }],
+      hits: [{ from: 6, to: 29, box: [0, 78, 24, 88], z: 18, dmg: 11, stagger: 11, push: 3, every: 4, stop: 2 }, { from: 40, to: 45, box: [0, 88, 20, 92], z: 20, dmg: 42, stagger: 90, push: 19, lift: 9, stop: 13 }] },
+    dragon: { ticks: 46, mp: 80, air: true, invuln: [2, 9], swing: [7], leap: { at: 7, vy: 15, vx: 4 }, hits: [{ from: 6, to: 15, box: [-10, 70, -6, 132], z: 20, dmg: 40, stagger: 90, push: 4, lift: 15, stop: 9 }] },
+    beam: { ticks: 74, mp: 250, sounds: [[8, 'draw'], [18, 'draw']], shots: [{ at: 32, kind: 'ray', x: 0, y: 0 }], hits: [] },
+  },
+  specials: { DFA: 'ball', DFJ: 'palm', DDA: 'rush', DUJ: 'dragon', DUA: 'beam' },
+};
+// 1-5: the commander. Bullets from his fingers, knives from his sleeves.
+const rain = [20, 24, 28, 32, 36, 40].flatMap((at, i) => [-6, -3, 0, 3, 6].map((vz, k) => ({ at, kind: 'slug', x: 40, y: 0, vz: vz * (i % 2 ? 0.55 : 1), back: k % 2 === i % 2 })));
+const eisomarto: Character = {
+  ...chief, ...quick, name: 'Eisomarto', hp: 600, mp: 480,
+  moves: {
+    ...blows(1),
+    bullets: { ticks: 40, mp: 50, shots: [10, 16, 22].map(at => ({ at, kind: 'slug', x: 56, y: 0 })), hits: [] },
+    storm: { ticks: 60, mp: 150, invuln: [0, 14], shots: rain, hits: [] },
+    blade: { ticks: 52, mp: 70, sounds: [[5, 'draw']], swing: [13, 28], drive: [{ from: 11, to: 16, vx: 9 }, { from: 26, to: 32, vx: 9 }],
+      hits: [{ from: 14, to: 18, box: [0, 86, 20, 90], z: 19, dmg: 26, stagger: 26, push: 4, stop: 6 }, { from: 29, to: 34, box: [0, 88, 0, 130], z: 20, dmg: 40, stagger: 90, push: 13, lift: 11, stop: 11 }] },
+    toss: { ticks: 36, mp: 60, swing: [12], shots: [-2.4, 0, 2.4].map(vz => ({ at: 14, kind: 'knife', x: 46, y: 0, vz })), hits: [] },
+    rise: { ticks: 46, mp: 70, air: true, invuln: [2, 9], swing: [7, 13], leap: { at: 7, vy: 15, vx: 4 }, hits: [{ from: 6, to: 16, box: [-30, 80, -6, 126], z: 22, dmg: 18, stagger: 90, push: 4, lift: 13, every: 5, stop: 5 }] },
+  },
+  specials: { DFA: 'bullets', DUJ: 'storm', DDA: 'blade', DFJ: 'toss', DUA: 'rise' },
+};
+
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };
 export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt && !CHARACTERS[c].form);

@@ -10,7 +10,7 @@ interface Bar { id: number; el: HTMLElement; hp: HTMLElement; red: HTMLElement; 
 
 /** Life bars shaped like the reaper's scythe: portrait in front, blade towards the middle, five cells of energy under it. */
 export class Hud {
-  private bars: Bar[] = []; private target = 0; private boss = 0; private since = -99; private wave = -1;
+  private bars: Bar[] = []; private target = 0; private bosses: number[] = []; private since = -99; private wave = -1;
   private who: (f: Fighter) => string = () => ''; private stage = false;
 
   private make(f: Fighter, small: boolean, full = CHARACTERS[f.char].hp): Bar {
@@ -21,7 +21,7 @@ export class Hud {
   }
   /** mine: fighters played on this device; those get the large bar of their side. */
   build(m: Match, mine: number[], who: (f: Fighter) => string) {
-    this.who = who; this.bars = []; this.target = this.boss = 0; this.since = -99; this.wave = -1; this.stage = !!m.stage;
+    this.who = who; this.bars = []; this.target = 0; this.bosses = []; this.since = -99; this.wave = -1; this.stage = !!m.stage;
     $('#left').replaceChildren(); $('#right').replaceChildren(); $('#wave').hidden = !m.stage; $('#go').hidden = true;
     for (const team of m.stage ? [0] : [0, 1]) {
       const all = m.fighters.filter(f => f.team === team && !f.summon), first = all.find(f => mine.includes(f.id)) ?? all[0];
@@ -30,12 +30,15 @@ export class Hud {
   }
   /** Stage: the enemy who was in the last blow gets the bar on the right. */
   blow(m: Match, id: number, time: number) {
-    if (!this.stage) return; const f = m.fighters.find(o => o.id === id); if (!f || f.team === 0 || f.id === this.boss) return;
+    if (!this.stage) return; const f = m.fighters.find(o => o.id === id); if (!f || f.team === 0 || this.bosses.includes(f.id)) return;
     this.since = time; if (this.target === id) return;
-    this.bars = this.bars.filter(b => b.id !== this.target); this.target = id; const b = this.make(f, !!this.boss); b.trail = 1; $('#right').replaceChildren(...this.bars.filter(o => o.id === this.boss).map(o => o.el), b.el); this.bars.push(b);
+    this.bars = this.bars.filter(b => b.id !== this.target); this.target = id; const b = this.make(f, !!this.bosses.length); b.trail = 1; $('#right').replaceChildren(...this.bars.filter(o => this.bosses.includes(o.id)).map(o => o.el), b.el); this.bars.push(b);
   }
-  /** The boss has his own bar on top for the whole fight. */
-  enter(m: Match, f: Fighter) { this.bars = this.bars.filter(b => b.id !== f.id && b.id !== this.target); this.target = 0; this.boss = f.id; const b = this.make(f, false, bossHp(m, f.char)); this.bars.push(b); $('#right').replaceChildren(b.el); }
+  /** A boss has his own bar on top for the whole fight; when several come, they share the place. */
+  enter(m: Match, f: Fighter) {
+    this.bars = this.bars.filter(b => b.id !== f.id && b.id !== this.target && (!this.bosses.includes(b.id) || m.fighters.some(o => o.id === b.id && o.hp > 0))); this.target = 0; this.bosses = [...this.bosses.filter(id => this.bars.some(b => b.id === id)), f.id];
+    const b = this.make(f, false, bossHp(m, f.char)); this.bars.push(b); const all = this.bars.filter(o => this.bosses.includes(o.id)); for (const o of all) o.el.classList.toggle('small', all.length > 1); $('#right').replaceChildren(...all.map(o => o.el));
+  }
   /** He has become somebody else: new face, new name. */
   turn(f: Fighter) { const b = this.bars.find(o => o.id === f.id); if (!b) return; b.el.querySelector<HTMLElement>('.face i')!.style.backgroundImage = `url(${FACES[f.char]})`; b.el.querySelector('.n strong')!.textContent = CHARACTERS[f.char].name; }
   draw(m: Match, time: number, dt: number) {

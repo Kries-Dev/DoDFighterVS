@@ -8,6 +8,10 @@ const up = (h: number) => (_: Fighter, o: Fighter) => o.y > h, low = (_: Fighter
 const hurt = (f: Fighter, _: Fighter, m: Match) => m.fighters.some(o => o.team === f.team && o.hp > 0 && !o.summon && o.hp < CHARACTERS[o.char].hp * 0.65);
 const HABITS: Record<string, Habit[]> = {
   ironhide: [['DUA', 0, 82, 20, 50, 0.1, up(20)], ['DUA', 0, 82, 18, 50, 0.012, low], ['DVA', 0, 80, 34, 90, 0.012], ['DFJ', 130, 290, 16, 60, 0.035], ['DFA', 130, 340, 60, 70, 0.022]],
+  urrbot: [['DUA', 0, 72, 18, 50, 0.1, up(20)], ['DUA', 0, 68, 16, 50, 0.012, low], ['DFJ', 60, 250, 18, 90, 0.028, low], ['DFA', 120, 340, 14, 50, 0.03]],
+  dss: [['DUA', 0, 80, 18, 70, 0.12, up(20)], ['DUA', 0, 74, 16, 120, 0.014, low], ['DVA', 0, 96, 16, 90, 0.025, low], ['DFA', 130, 360, 14, 50, 0.026]],
+  benniwr: [['DUJ', 0, 72, 18, 80, 0.12, up(20)], ['DUJ', 0, 66, 16, 130, 0.012, low], ['DVA', 0, 92, 16, 100, 0.022, low], ['DFJ', 90, 220, 15, 60, 0.03], ['DUA', 90, 320, 18, 250, 0.03, low], ['DFA', 130, 360, 14, 45, 0.022]],
+  eisomarto: [['DUA', 0, 80, 20, 70, 0.12, up(20)], ['DUA', 0, 74, 18, 110, 0.012, low], ['DVA', 40, 130, 16, 70, 0.028, low], ['DUJ', 40, 240, 90, 170, 0.014], ['DFJ', 120, 360, 40, 60, 0.026], ['DFA', 110, 340, 13, 50, 0.028]],
   darthnox: [['DVA', 0, 75, 20, 75, 0.12, up(30)], ['DVA', 0, 75, 20, 75, 0.012, low], ['DUA', 0, 65, 16, 140, 0.02], ['DFA', 140, 400, 14, 120, 0.03], ['DFJ', 90, 200, 16, 150, 0.025]],
   kries: [['DVJ', 0, 80, 16, 110, 0.09, up(20)], ['DVJ', 0, 80, 16, 110, 0.018, low], ['DUAA', 0, 90, 28, 120, 0.012], ['DFA', 60, 170, 14, 80, 0.025], ['DFJ', 90, 280, 16, 120, 0.03], ['DVA', 130, 440, 60, 220, 0.03, (f, o) => f.face * (o.x - f.x) > 0]],
   mathilde: [['DVA', 0, 80, 16, 70, 0.1, up(20)], ['DVA', 0, 80, 16, 70, 0.02, low], ['DFA', 90, 205, 12, 80, 0.045], ['DUA', 160, 520, 70, 150, 0.03], ['DUJ', 60, 200, 22, 190, 0.03], ['DVJ', 180, 700, 190, 300, 0.02, (f, _, m) => !m.fighters.some(o => o.team === f.team && o.summon)], ['DJA', 90, 210, 16, 60, 0.02]],
@@ -72,6 +76,7 @@ function decide(m: Match, f: Fighter): number {
   if (f.state === 'move' && f.move === 'surge') return f.charge < 40 && ax > 40 && chance(0.93) ? Btn.attack : 0;
   if (f.state === 'move' && f.move === 'lariat') return ax > 40 ? toward | (az > 8 ? (dz > 0 ? Btn.down : Btn.up) : 0) : 0;
   if (f.state === 'move' && f.move === 'turn') return f.t < 14 && f.charge < 45 && ax > 70 && chance(0.9) ? Btn.jump : 0;
+  if (f.state === 'move' && f.move === 'flip') return f.landed && ax < 100 && m.tick % 3 === 0 && chance(0.35) ? Btn.attack : 0;
   if (f.state === 'move' && f.move === 'tiger') return f.landed && f.mp > 120 && ax < 90 && foe.y > 10 && m.tick % 3 === 0 && chance(0.4) ? Btn.attack : 0;
   if (f.state === 'move' && f.char === 'mathilde' && f.t > 9 && foe.y > 0 && ax < 170) {
     if (['extend', 'whirl', 'launcher'].includes(f.move) && chance(0.3)) return Btn.jump;

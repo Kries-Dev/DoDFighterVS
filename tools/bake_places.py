@@ -59,7 +59,12 @@ class Scene:
         yy=np.linspace(0,1,len(row))[:,None,None]; row*=gain-dark*yy; y0=(UP-top)*S; h=min(len(row),len(s.o)-y0); s.o[y0:y0+h,:,:3]=row[:h]; s.o[y0:y0+h,:,3]=255*np.clip(np.arange(h)/(5*S),0,1)[:,None]
     def walls(s,list_,gain=1.03,rough=1.):                                              # rooms: whole pictures next to each other
         row=np.zeros(((UP+DN)*S,s.W*S,3),np.float32); w=s.W//len(list_)
-        for i,(n,rows,fl) in enumerate(list_): p=warp(big(n),rows,w); p=p[:,::-1] if fl else p; E=70*S; q=np.concatenate([p[:,:E][:,::-1],p,p[:,-E:][:,::-1]] if i else [p,p[:,-E:][:,::-1]],1); join(row,q,i*w-(70 if i else 0),140,rough)
+        for i,(n,rows,fl) in enumerate(list_):
+            p=warp(big(n),rows,w); p=p[:,::-1] if fl else p
+            if n.startswith('mine'):                                  # brown earth on one side, grey on the other: both turn towards the middle
+                y=slice((UP+16)*S,None); o=warp(big('mine_b' if i==0 else 'mine_a'),rows,w); d=slice(-150*S,None) if i==0 else slice(0,150*S); e=slice(0,150*S) if i==0 else slice(-150*S,None)
+                mine,his=p[y,d].mean((0,1)),o[y,e].mean((0,1)); t=np.clip(1-np.arange(p.shape[1])/(420*S),0,1); t=t[::-1] if i==0 else t; p[y]*=1+(((mine+his)/2)/mine-1)*t[None,:,None]
+            E=70*S; q=np.concatenate([p[:,:E][:,::-1],p,p[:,-E:][:,::-1]] if i else [p,p[:,-E:][:,::-1]],1); join(row,q,i*w-(70 if i else 0),140,rough)
         yy=np.clip((np.arange(len(row))/S-UP)/DN,0,1)[:,None,None]; s.o[...,:3]=row*(gain-.14*yy); s.o[...,3]=255
     def put(s,im,x,tall,y=-2,flip=False,shade=1.,shadow=.5,sun=1,a=1.):
         out=s.o; k=tall*S/im.shape[0]; q=cv2.resize(im,(max(1,round(im.shape[1]*k)),round(tall*S)),interpolation=cv2.INTER_AREA if k<1 else cv2.INTER_CUBIC); q=q[:,::-1] if flip else q; h,w=q.shape[:2]; X=round(x*S-w/2); Y=round((UP-y)*S)-h
@@ -82,7 +87,7 @@ def arctic():
     s.put(p['spires'],62,175,2,True,shadow=.3); s.put(p['crates'],175,58,0); s.put(p['hut'],330,150,0); s.put(p['mast'],480,232,3,shadow=.3); s.put(p['spires'],735,120,4,shadow=.3); s.put(p['boat'],930,46,0); s.put(p['crates'],1090,50,0,True); s.put(p['spires'],1235,150,3,True,shadow=.3); s.put(p['boat'],1390,36,2,True); s.put(p['spires'],1545,200,2,shadow=.3); s.save('arctic',f)
 def mine():
     p=parts('mine_props',['pillar','cart','lantern','rubble'],line=1,magenta=True); s=Scene(1600)
-    s.walls([('mine_a',[(0,240),(536,0),(572,-15),(960,-150)],0),('mine_b',[(0,240),(538,0),(573,-15),(960,-150)],0)])
+    s.walls([('mine_a',[(0,240),(536,0),(572,-15),(960,-150)],0),('mine_b',[(0,240),(538,0),(573,-15),(960,-150)],0)],rough=0)
     s.put(p['pillar'],800,262,-4,shadow=.4); s.put(p['rubble'],1010,34,-3); s.put(p['rubble'],108,40,-3,True); loose('cart',p['cart'],52); loose('lantern',p['lantern'],64); s.save('mine')
 def cafe():
     f=far('cafe_far'); b=parts('cafe_big',['stall','pergola','olive'],line=1); c=parts('cafe_small',['table','planter','rail','fountain','lamp'],line=1); s=Scene(1600)
