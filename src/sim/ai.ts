@@ -61,7 +61,11 @@ export function think(m: Match, f: Fighter): number {
   }
   if (f.state === 'move' && f.move.startsWith('hammer')) return f.t > 18 && ax < 120 && az < 22 && foe.state !== 'lie' && foe.state !== 'getup' && m.tick % 3 === 0 && chance(0.5) ? Btn.attack : 0;
   if (f.state === 'move' && (f.move === 'shoot' || f.move.startsWith('throw'))) return ax < 300 && az < 14 && m.tick % 4 === 0 && chance(f.ammo > 0 || f.char === 'cod1eh' ? 0.35 : 0.08) ? Btn.attack : 0;
-  if (f.state === 'move') return (f.move === 'slash1' || f.move === 'slash2') && ax < 90 && az < 18 && m.tick % 4 === 0 && chance(grunt ? 0.45 : 0.7) ? Btn.attack : 0;
+  if (f.char === 'kries' && f.state === 'move') {
+    if (f.move === 'launch' || f.move === 'chase' || f.move.startsWith('air')) return m.tick % 3 === 0 && ax < 110 && chance(0.6) ? Btn.attack : 0;
+    if (f.landed && f.move !== 'slash5' && m.tick % 4 === 0 && ax < 60 && chance(0.12)) return Btn.attack | Btn.up;
+  }
+  if (f.state === 'move') return /^slash[1-4]$/.test(f.move) && !!CHARACTERS[f.char].moves[f.move].next && ax < 90 && az < 18 && m.tick % 4 === 0 && chance(grunt ? 0.45 : 0.7) ? Btn.attack : 0;
   if (f.state === 'air' || f.state === 'dash') return ax < 85 && az < 18 && chance(0.4) ? Btn.attack : 0;
 
   // a new intention now and then, and every so often a breather

@@ -11,7 +11,7 @@ test('every sound a move asks for is on the list', () => {
     for (const [name, vol = 1] of cues({ kind, x: 0, y: 0, z: 0, face: 1, power: 1, who: 1, with: `${char}:${move}` }, { char, move } as Fighter)) { expect(known, `${char} ${move} ${kind}`).toContain(name); expect(vol).toBeLessThanOrEqual(1.3); }
 });
 test('swords cut, staffs knock, hammers thump', () => {
-  expect(material('darthnox:slash1')).toBe('blade'); expect(material('kries:slash1')).toBe('fist'); expect(material('kries:slash3')).toBe('blade');
+  expect(material('darthnox:slash1')).toBe('blade'); expect(material('kries:slash1')).toBe('fist'); expect(material('kries:slash5')).toBe('blade');
   expect(material('mathilde:slash1')).toBe('wood'); expect(material('j4jc3:hammer')).toBe('heavy'); expect(material('star')).toBe('blade');
 });
 test('no recording is there for nothing', () => {

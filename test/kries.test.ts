@@ -12,8 +12,8 @@ function play(m: Match, keys: number[], ticks: number, hold = 0) {
 const D = Btn.defend, A = Btn.attack, J = Btn.jump;
 describe('Kries', () => {
   it('jab, cross and sword finisher chain and knock down', () => {
-    const m = duel(45); const seen: string[] = []; for (let i = 0; i < 70; i++) { step(m, { 1: i % 6 === 0 && i < 30 ? A : 0 }); for (const e of m.events) seen.push(e.kind + ':' + e.who); }
-    expect(seen.filter(s => s === 'hit:2').length).toBeGreaterThanOrEqual(3); expect(seen).toContain('knock:2'); expect(m.fighters[1].hp).toBeLessThan(400);
+    const m = duel(45); const seen: string[] = []; for (let i = 0; i < 90; i++) { step(m, { 1: i % 6 === 0 && i < 48 ? A : 0 }); for (const e of m.events) seen.push(e.kind + ':' + e.who); }
+    expect(seen.filter(s => s === 'hit:2').length).toBeGreaterThanOrEqual(3); expect(seen).toContain('knock:2'); expect(m.fighters[1].hp).toBeLessThan(415);
   });
   it('draw cut sends a cut that hangs and hits several times without knocking down', () => {
     const m = duel(150); const seen = play(m, [D, Btn.right, A], 60);

@@ -60,6 +60,10 @@ KRIES={
  'round':('round',[7,10,13,16,18,19,22,25,28,31],'mid','body'),
  'drawcut':('drawcut',[19,21,22,23,24,26,30,38],'cell','ground'),
  'sheathe':('sword1',[24,34,38,39,40,42,46],'cell','ground'),
+ 'knee':('knee',[16,18,20,22,25,38,42],'cell','ground'),
+ 'launcher':('launcher',[18,22,23,24,27,33,39,41,44],'cell','ground'),
+ 'airpunch':('airpunch',[2,3,5,7,8,9,10,12,14,15,16],'cell','body'),
+ 'axekick':('axekick',[12,14,16,18,21,22,24],'cell','body'),
  'surge':('surge',[8,11,14,20,21,22,24,25,26,28,34,44,46,48],'cell','ground'),
  'rush':('rush',[6,8,12,18,24,30,48],'cell','ground'),
 }
@@ -260,9 +264,13 @@ def body(f):
     m=((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
     n,l,s,_=cv2.connectedComponentsWithStats(m); return l==1+np.argmax(s[1:,4])
 items=[]; meta={}; same={}
+BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62} if WHO=='kries' else {}      # sheets in another scale: px a unit, feet where the clip says
+N0,F0=dict(NAT),dict(FOOT)
 for clip,(sh,fr,ax,ay) in C.items():
     if not os.path.exists(f'{DIR}/{sh}.png'): print('MISSING',sh); continue
     im,at=sheet(sh); L=[]
+    NAT,FOOT=dict(N0),dict(F0)
+    if sh in BIG: NAT={768:BIG[sh]}; FOOT={768:round(json.load(open(f'{DIR}/{sh}.json'))['meta']['pivot']['y']*768)}
     if EVS: FOOT={768:round(json.load(open(f'{DIR}/{sh}.json'))['meta']['pivot']['y']*768)}
     for k in fr:
         r=at[str(k)]; f=im[r['y']:r['y']+r['h'],r['x']:r['x']+r['w']].copy(); N=r['w']; b=body(f); ys,xs=np.where(b)
@@ -295,7 +303,7 @@ for clip,(sh,fr,ax,ay) in C.items():
         if clip=='air':                                             # landing dust doesn't belong in the air
             low=(f[...,:3].min(2)>120)&(np.arange(N)[:,None]>bot-N*.09); f[low]=0
         e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/40,0,1)
-        if not EVS or WHO=='ironhide': f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
+        if (not EVS or WHO=='ironhide') and sh not in BIG: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
         bot=np.percentile(ys,99.8); foot=xs[ys>bot-N*.05]; L.append([f,N,xs.mean(),(foot.min()+foot.max())/2,bot])
     for i,(f,N,mid,feet,bot) in enumerate(L):
         q=N/2 if WHO!='ironhide' else N*.433; x={'cell':q,'mid':mid,'feet':feet,'clip':np.mean([l[2] for l in L]),'blend':L[0][2]+(q-L[0][2])*min(1,i/6)}[ax]
@@ -312,7 +320,7 @@ for clip,(sh,fr,ax,ay) in C.items():
         # colour bleeds out under the transparent edge, so nothing gets a fringe
         solid=(al>200).astype('uint8'); _,lab=cv2.distanceTransformWithLabels(1-solid,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
         yy,xx=np.where(solid>0); lut=np.zeros(lab.max()+1,int); lut[lab[yy,xx]]=np.arange(len(yy)); src=lut[lab]; rgb=c[...,:3].copy(); lo=al<=120; rgb[lo]=c[...,:3][yy[src],xx[src]][lo]
-        w,h=round((x1-x0)*s),round((y1-y0)*s); big=cv2.resize(up(rgb[...,::-1]) if N<1536 and (not EVS or WHO=='ironhide') else rgb[...,::-1],(w,h),interpolation=cv2.INTER_AREA)[...,::-1]
+        w,h=round((x1-x0)*s),round((y1-y0)*s); big=cv2.resize(up(rgb[...,::-1]) if N<1536 and s>.9 and (not EVS or WHO=='ironhide') else rgb[...,::-1],(w,h),interpolation=cv2.INTER_AREA)[...,::-1]
         A=cv2.resize(cv2.GaussianBlur(al,(3,3),.7).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)/255; A=np.clip((A-.5)*1.5+.46,0,1)
         out=np.dstack([big,(A*255).astype('uint8')]); cv2.imwrite(key+'.png',out); items.append((out,(sh,fr[i])))
     meta[clip]=[None]*len(L); print(clip,len(L),flush=True)

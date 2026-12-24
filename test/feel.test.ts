@@ -20,6 +20,15 @@ describe('close and far', () => {
   it('a blow knocks an arrow out of the air', () => { const m = duel('kries', 300); m.shots.push({ id: 99, kind: 'arrow', owner: 2, team: 1, x: 700 + 17 * 8, y: 0, z: 95, vx: -17, vy: 0, vz: 0, by: 'shoot', off: 0, face: -1, t: 3, hits: {}, power: 1, dead: false, done: false }); const hp = me(m).hp; expect(play(m, '.A.......')).toContain('break'); expect(me(m).hp).toBe(hp); });
   it('a new shadow throws two daggers, if there is energy', () => { const m = duel('kries', 160); play(m, 'R.RRRD' + '.'.repeat(20)); const lost = 500 - m.fighters[1].hp; expect(lost).toBeGreaterThan(8); expect(lost).toBeLessThan(30); const p = duel('kries', 160); me(p).mp = 0; play(p, 'R.RRRD' + '.'.repeat(20)); expect(p.fighters[1].hp).toBe(500); });
 });
+describe('kries', () => {
+  const stay = (m: Match, ticks: number, every: number, extra = 0) => { const seen: string[] = []; for (let i = 0; i < ticks; i++) { step(m, { 1: (i % every === 0 ? Btn.attack : 0) | extra }); const k = me(m); if (k.state === 'move' && seen[seen.length - 1] !== k.move) seen.push(k.move); } return seen; };
+  it('five hits in a row, only the last knocks down', () => { const m = duel('kries', 45), foe = m.fighters[1], seen = stay(m, 62, 4); expect(seen.slice(0, 5)).toEqual(['slash1', 'slash2', 'slash3', 'slash4', 'slash5']); expect(500 - foe.hp).toBeGreaterThan(75); });
+  it('launches and follows with three hits in the air', () => {
+    const m = duel('kries', 45), foe = m.fighters[1]; stay(m, 9, 4); const seen: string[] = []; let drop = 0; for (let i = 0; i < 90; i++) { step(m, { 1: (i % 3 === 0 ? Btn.attack : 0) | (seen.includes('launch') ? 0 : Btn.up) }); const k = me(m); if (k.state === 'move' && seen[seen.length - 1] !== k.move) seen.push(k.move); drop = Math.min(drop, foe.vy); }
+    expect(seen).toEqual(expect.arrayContaining(['launch', 'chase', 'air1', 'air2', 'air3'])); expect(drop).toBeLessThan(-12); expect(500 - foe.hp).toBeGreaterThan(75); });
+  it('trades places in the middle of the string and goes on from the other side', () => {
+    const m = duel('kries', 45), k = me(m), foe = m.fighters[1]; k.shadow = { x: 860, z: 95, face: -1, t: 10 }; play(m, 'A...'); const hp = foe.hp; play(m, 'D.J.A.....A....A......'); expect(k.face).toBe(-1); expect(k.x).toBeGreaterThan(foe.x); expect(foe.hp).toBeLessThan(hp); });
+});
 describe('stage food and boss', () => {
   it('only heroes eat, and only what they need', () => {
     const m = createStage([{ char: 'kries', team: 0, cpu: false }], 3); for (let i = 0; i < 160; i++) step(m, {}); const foe = m.fighters.find(f => f.team === 1)!; foe.hp = 40; m.stage!.food.push({ id: 900, kind: 'meat', x: foe.x, z: foe.z, t: 30 }); step(m, {}); expect(foe.hp).toBe(40); expect(m.stage!.food.length).toBe(1);
