@@ -184,7 +184,7 @@ function tick(): boolean {
     // a hit shows in the attacker's color
     fx.event(e, i < 0 ? 0 : match.fighters[i].team);
     if (e.kind === 'hit' || e.kind === 'knock') views[i]?.hit(e.power);
-    if (e.kind === 'hit' || e.kind === 'knock' || e.kind === 'wall') {
+    if (i >= 0 && (e.kind === 'hit' || e.kind === 'knock' || e.kind === 'wall')) { // helpers can be gone in the same tick
       place.excite(e.kind === 'hit' ? 0.4 : 1); if (match.fighters[i].team && !match.fighters[i].summon) hud.blow(match, e.who, time); const n = (combos.get(e.who) ?? 0) + (e.kind === 'wall' ? 0 : 1); combos.set(e.who, n);
       const side = 1 - match.fighters[i].team; if (playing && (n > 1 || e.kind === 'wall')) { comboText[side] = (n > 1 ? `<b>${n}</b><span>hits</span>` : '') + (e.kind === 'wall' ? ' <u>Wall bounce!</u>' : ''); comboUntil[side] = time + 1.3; }
     }

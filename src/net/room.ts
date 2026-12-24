@@ -45,7 +45,7 @@ export class Room {
       this.peer.on('open', () => {
         met = true; const c = this.peer.connect(PREFIX + code, { reliable: false, serialization: 'json' }); this.links.set(0, c);
         c.on('open', () => c.send({ t: 'hi', name: cleanName(name), char, build: __BUILD__ }));
-        c.on('data', d => { const m = d as Msg; if (m?.t === 'no') fail(String(m.why)); else if (m?.t === 'seat') { this.seat = Number(m.seat); this.start(); clearTimeout(late); yes(); } else if (this.seat > 0) this.fromHost(m); });
+        c.on('data', d => { const m = d as Msg; if (m?.t === 'no') fail(String(m.why)); else if (m?.t === 'seat') { this.seat = Number(m.seat); this.start(); } else if (this.seat > 0) { this.fromHost(m); if (this.me) { clearTimeout(late); yes(); } } }); // in once the host has told who is here
         c.on('close', () => { if (this.seat > 0) this.end('The host has left.'); else fail('noway'); });
       });
     });
