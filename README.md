@@ -23,7 +23,7 @@ resample, prune: 24 MB becomes 2.3 MB (`src/assets/darthnox.glb`). The model com
 built in `src/view/fighter.ts` and sits in the right hand bone. Hips are pinned in x/z: the match moves fighters.
 
 ## Not there yet
-Online play, more fighters, items, grabs, stage mode, music. Speed on real machines is unmeasured.
+Items, stage mode. Speed on real machines is unmeasured.
 
 ## Art direction (2026-12-23)
 The user finds the chibi 3D version fluid but not good looking: fighters too large, not sleek. Wanted: a hand-drawn
@@ -67,3 +67,10 @@ Menu > Practice. `practice(m, does, energy)` in `sim.ts` marks a match: no one d
 
 ## Godschalk after his first playtest (2026-12-23)
 A bullets: the second in a row knocks down; at most 2 bullets hit one fighter until he is back up (`Fighter.shot`). Beam starts at tick 24 and reaches 300 (was 11 and 640). Skulls at 25 and 34 (was 11 and 16). Reload after 240 ticks (8 s) without attacking, jumping, blocking or being hit. J4Jc3's hammer shock: 55 to each side (was 110).
+
+## Online (2026-12-24)
+Friends meet through a 4-character room code or the link `#room-CODE`, up to 6 players, the computer fills empty places. No server of our own: browsers connect to each other (WebRTC), introduced by the free public PeerJS server; the host's browser passes buttons on.
+- `src/net/rollback.ts`: rollback (own buttons 1 tick late, at most 10 ticks of guessing, then waiting). Works because `src/sim` is deterministic: keep it that way (no Math.random, no clock). Checksums every 60 ticks; a match that drifts is replaced by the host's.
+- `src/net/room.ts`: lobby, start, leaving (the computer takes over), speed matching between host and guests. `__BUILD__` = last commit touching `src/sim` or `src/net`; different builds can't play together, so commit before building.
+- The Claude artifact can't open connections, so online play needs its own https page (GitHub Pages of this repo; not switched on yet).
+- `tools/nettest.mjs N [delay]` plays a real match between N browsers. Start `npx peerjs --host 127.0.0.1 --port 9123 --path /` and serve `dist` on 127.0.0.1:5302 first.

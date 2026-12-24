@@ -1,0 +1,23 @@
+// Real online match between browsers, with checks. See README, Online.
+import {chromium} from 'playwright-core';
+const N=+(process.argv[2]??2), b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-features=WebRtcHideLocalIpsWithMdns']});
+const ps=[]; for(let i=0;i<N;i++){const p=await (await b.newContext({viewport:{width:i?640:900,height:i?360:560}})).newPage(); p.on('pageerror',e=>console.log(i,'ERR',e.message)); p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))console.log(i,m.text())}); if(process.argv[3])await p.addInitScript(()=>{const o=RTCDataChannel.prototype.send;RTCDataChannel.prototype.send=function(d){setTimeout(()=>{try{o.call(this,d)}catch{}},55+Math.random()*45)}}); ps.push(p)}
+const U='http://127.0.0.1:5302/?peer=9123';
+const open=async(p,h)=>{await p.goto(U+(h||''));};
+// the test hook gives dod.advance; step every page by hand because drawing in software is slow
+await Promise.all(ps.map(p=>p.goto(U+'#test').then(()=>p.waitForFunction(()=>window.dod,null,{timeout:120000}))));
+const h=ps[0]; await h.click('[data-do=online]'); await h.fill('#name','Kries'); await h.click('[data-do=host]'); await h.waitForSelector('.code h2',{timeout:15000}); const code=(await h.textContent('.code h2')).split(' ')[1]; console.log('room',code);
+await h.screenshot({path:'/tmp/n0.png'});
+for(let i=1;i<N;i++){const p=ps[i]; await p.click('[data-do=online]'); await p.fill('#name','Friend <b>'+i); await p.fill('#code',i==1?'zzzz':code); if(i==1){await p.click('[data-do=join]'); await p.waitForFunction(()=>/no room/.test(document.querySelector('.say')?.textContent),null,{timeout:15000}); console.log('wrong code:',await p.textContent('.say')); await p.screenshot({path:'/tmp/n1.png'}); await p.fill('#code',code);} await p.click('[data-do=join]'); await p.waitForSelector('.teams',{timeout:20000});}
+await ps[1].click('[data-do=char]'); await ps[1].click('.cards [data-v=j4jc3]'); await h.waitForFunction(()=>/J4Jc3/.test(document.querySelector('.teams').textContent)); console.log('lobby:',await h.evaluate(()=>[...document.querySelectorAll('.teams li')].map(l=>l.textContent).join(' | '))); await h.waitForTimeout(700); await h.screenshot({path:'/tmp/n2.png'}); await ps[1].screenshot({path:'/tmp/n3.png'});
+await h.click('[data-do=begin]'); await Promise.all(ps.map(p=>p.waitForFunction(()=>dod.room?.going,null,{timeout:120000}))); console.log('go');
+const run=async(ms,seed)=>Promise.all(ps.map((p,i)=>p.evaluate(async([ms,s])=>{const t0=performance.now();let last=t0,n=0;const {input}=dod;while(performance.now()-t0<ms){await new Promise(r=>setTimeout(r,12));const t=performance.now();n++;if(n%6===0){s=(s*1664525+1013904223)>>>0;input.touch=0;input.press((s>>>8)&127)}dod.advance(Math.min(.1,(t-last)/1000),false);last=t}},[ms,seed+i])));
+const stat=()=>Promise.all(ps.map(p=>p.evaluate(()=>{const g=dod.room?.game;return g?{frame:g.frame,rew:g.rewinds,settled:g.settled,pace:+dod.room.pace.toFixed(3),hp:dod.match.fighters.map(f=>f.hp).join()}:'lobby'})));
+await run(6000,77); console.log(JSON.stringify(await stat())); await run(9000,5); console.log(JSON.stringify(await stat()));
+const cmp=await Promise.all(ps.map(p=>p.evaluate(()=>{const g=dod.room.game;return JSON.stringify([...g.saved].map(([f,m])=>[f,JSON.stringify([m.rng,m.fighters.map(f=>[f.x,f.y,f.z,f.hp])])]).filter(([f])=>f<=g.settled))})));
+const maps=cmp.map(c=>new Map(JSON.parse(c))); let same=0,diff=0; for(const [f,v] of maps[0]) for(const m of maps.slice(1)) if(m.has(f)) m.get(f)===v?same++:diff++; console.log('same',same,'different',diff);
+await h.evaluate(()=>dod.advance(0.02)); await h.screenshot({path:'/tmp/n4.png'});
+if(N>2){await ps[N-1].close(); ps.pop(); await run(4000,9); console.log('after one left',JSON.stringify(await stat())); }
+await h.keyboard.press('Escape'); await h.waitForTimeout(300); console.log('menu:',await h.evaluate(()=>[...document.querySelectorAll('nav button')].map(b=>b.textContent).join(' | '))); await h.click('[data-do=quit]'); await h.waitForSelector('.teams',{timeout:60000}); await ps[1].waitForSelector('.teams',{timeout:60000}); console.log('both in the lobby again');
+await h.click('[data-do=begin]'); await Promise.all(ps.map(p=>p.waitForFunction(()=>dod.room?.going,null,{timeout:120000}))); await run(2000,4); console.log('second fight',JSON.stringify(await stat()));
+await h.close(); await ps[1].waitForFunction(()=>!dod.room,null,{timeout:25000}); await ps[1].waitForFunction(()=>/host/.test(document.querySelector('.say')?.textContent??''),null,{timeout:60000}); console.log('host gone:',await ps[1].textContent('.say')); await b.close();

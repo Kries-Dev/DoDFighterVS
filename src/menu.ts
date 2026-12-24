@@ -2,6 +2,7 @@ import { CHARACTERS } from './sim/moves';
 import type { Entry } from './sim/sim';
 import type { Practice } from './sim/types';
 import { Action, ACTIONS, Input } from './view/input';
+import { isCode, MAX, type Room } from './net/room';
 import noxFace from './assets/ui/darthnox.webp?inline';
 import kriesFace from './assets/ui/kries.webp?inline';
 import mathildeFace from './assets/ui/mathilde.webp?inline';
@@ -20,26 +21,51 @@ const ROSTER: Record<string, { face: string; line: string; moves: Record<string,
 };
 const ids = Object.keys(ROSTER);
 const TITLES: Record<Action, string> = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', attack: 'Attack', jump: 'Jump', defend: 'Defend' };
-export type Mode = 'duel' | 'team' | 'local' | 'practice';
+export type Mode = 'duel' | 'team' | 'local' | 'practice' | 'online';
+const WHY: Record<string, string> = { nocode: 'There is no room with that code. Ask your friend to check it.', noserver: 'No connection. Online play does not work inside Claude: open the game on its own web page.', noway: 'Your friend was found, but the two of you could not be connected. One of you could try another network, such as a phone hotspot.', version: 'One of you has an older version. Both reload the page.', busy: 'They are in the middle of a fight. Try again when it is over.', full: 'That room is full.' };
+const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const remember = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem(k) ?? ''; localStorage.setItem(k, v); } catch { /* not remembered */ } return v ?? ''; };
 /** What the dummy does and whether energy runs out; kept from one practice to the next. */
 export const drill: { does: Practice['does']; energy: boolean } = { does: 'stand', energy: true };
 
 /** Main menu, fighter choice and controls. */
 export class Menu {
   private page = 'main'; private mode: Mode = 'duel'; private picks: string[] = []; private shown = ids[0]; paused = false;
-  constructor(private input: Input, private hooks: { fight(entries: Entry[], practice: boolean): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; sound: { muted: boolean; music: boolean }; pads(): void }) {
+  constructor(private input: Input, private hooks: { fight(entries: Entry[], practice: boolean): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; sound: { muted: boolean; music: boolean }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
     input.onLabels = () => this.draw();
     $('#menu').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'); if (b) this.act(b.dataset.do!, b.dataset.v ?? ''); };
     const look = (e: Event) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do=pick]'); if (b && b.dataset.v !== this.shown) { this.shown = b.dataset.v!; this.info(); } };
     $('#menu').onpointerover = look; $('#menu').addEventListener('focusin', look);
+    $('#menu').addEventListener('input', e => { const i = e.target as HTMLInputElement; if (i.id === 'name') remember('dod-name-1', i.value); if (i.id === 'code') { i.value = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); this.code = i.value; } });
+    $('#menu').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target as HTMLElement).id === 'code') this.act('join', ''); });
     this.draw();
+  }
+  private code = /^#room-([a-z0-9]{4})$/i.exec(location.hash)?.[1].toUpperCase() ?? ''; private trouble = ''; private trying = ''; private char = Object.hasOwn(ROSTER, remember('dod-char-1')) ? remember('dod-char-1') : ids[0];
+  /** Somebody opened a friend's link. */
+  get invited() { return !!this.code; }
+  online(trouble = '') { this.trouble = trouble; this.trying = ''; this.mode = 'online'; this.go(this.hooks.online.room ? 'room' : 'online'); $('#menu').hidden = false; }
+  /** The lobby changed: draw it again without taking the focus away. */
+  lobby() { if (this.page === 'room' && this.open) { const f = (document.activeElement as HTMLElement)?.dataset?.v; this.draw(f || 'start'); } }
+  private async connect(how: 'host' | 'join') {
+    if (this.trying) return; const name = remember('dod-name-1') || 'Player'; if (how === 'join' && !isCode(this.code)) { this.trouble = 'A code has four letters or digits.'; this.draw(); return; }
+    this.trouble = ''; this.trying = how === 'host' ? 'Opening a room' : 'Looking for your friend'; this.draw();
+    try { await (how === 'host' ? this.hooks.online.host(name, this.char) : this.hooks.online.join(this.code, name, this.char)); this.online(); } catch (e) { if (this.page === 'online') this.online(WHY[(e as Error).message] ?? WHY.noway); else this.trying = ''; }
   }
   get open() { return !$('#menu').hidden; }
   show(paused: boolean) { this.paused = paused; this.go('main'); $('#menu').hidden = false; }
   hide() { this.input.cancel(); $('#menu').hidden = true; }
-  back() { if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
+  back() { if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
   private go(p: string) { this.input.cancel(); this.page = p; this.draw(); $('#menu').scrollTop = 0; }
   private act(what: string, v: string) {
+    const room = this.hooks.online.room;
+    if (what === 'online') { this.mode = 'online'; this.trouble = ''; this.go('online'); }
+    if (what === 'host' || what === 'join') { void this.connect(what); return; }
+    if (what === 'begin') { this.hooks.online.begin(); return; }
+    if (what === 'char') { this.go('pick'); return; }
+    if (what === 'team' && room) { room.choose(room.me.char, 1 - room.me.team); this.draw('team'); }
+    if (what === 'fill' && room) { room.setFill(v as 'even' | 'full'); this.draw(v); }
+    if (what === 'share') { const url = `${location.href.split(/[?#]/)[0]}#room-${room?.code}`, b = $('[data-do=share]'); if (matchMedia('(pointer:coarse)').matches && navigator.share) navigator.share({ title: 'DoD Fighter', text: `Fight me in DoD Fighter. Room ${room?.code}`, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => { b.textContent = 'Copied'; }).catch(() => { b.textContent = url; }); return; }
+    if (what === 'pick' && this.mode === 'online') { this.char = v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v; remember('dod-char-1', this.char); if (room) room.choose(this.char, room.me.team); this.go(room ? 'room' : 'online'); return; }
     if (what === 'mode') { this.mode = v as Mode; this.picks = []; this.go('pick'); }
     if (what === 'page') this.go(v);
     if (what === 'back') this.back();
@@ -74,11 +100,24 @@ export class Menu {
   }
   draw(focus = '') {
     const m = $('#menu'); m.className = 'on-' + this.page; const L = (a: Action) => `<b>${this.input.label(0, a)}</b>`, back = '<button class="back" data-do="back">Back</button>';
-    if (this.page === 'main') m.innerHTML = `<h1>DoD <span>FIGHTER</span></h1><nav>${this.paused ? '<button data-do="resume">Continue</button>' + (this.hooks.practising() ? '<button data-do="middle">Back to the middle</button><button data-do="mode" data-v="practice">Other fighters</button>' : '') + `<button data-do="page" data-v="keys">Controls</button><button data-do="quit">${this.hooks.practising() ? 'Stop practice' : 'Stop this fight'}</button>`
-      : '<button data-do="mode" data-v="duel">1 vs 1 <small>against the computer</small></button><button data-do="mode" data-v="team">3 vs 3 <small>two computer allies</small></button><button class="nokeys" data-do="mode" data-v="local">2 players <small>one keyboard or gamepads</small></button><button data-do="mode" data-v="practice">Practice <small>a dummy that never goes down</small></button><button data-do="page" data-v="keys">Controls</button>'}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
+    if (this.page === 'main') m.innerHTML = `<h1>DoD <span>FIGHTER</span></h1><nav>${this.paused ? '<button data-do="resume">Continue</button>' + (this.hooks.practising() ? '<button data-do="middle">Back to the middle</button><button data-do="mode" data-v="practice">Other fighters</button>' : '') + `<button data-do="page" data-v="keys">Controls</button><button data-do="quit">${this.hooks.online.room ? (this.hooks.online.room.host ? 'Back to the room, everybody' : 'Leave the room') : this.hooks.practising() ? 'Stop practice' : 'Stop this fight'}</button>`
+      : '<button data-do="mode" data-v="duel">1 vs 1 <small>against the computer</small></button><button data-do="mode" data-v="team">3 vs 3 <small>two computer allies</small></button><button class="nokeys" data-do="mode" data-v="local">2 players <small>one keyboard or gamepads</small></button><button data-do="online">Online <small>with friends, up to 3 vs 3</small></button><button data-do="mode" data-v="practice">Practice <small>a dummy that never goes down</small></button><button data-do="page" data-v="keys">Controls</button>'}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
       <p class="hint keys">${L('left')}${L('right')}${L('up')}${L('down')} move, tap a side twice to run. ${L('attack')} attack ${L('jump')} jump ${L('defend')} defend. Esc pauses.</p>`;
+    if (this.page === 'online') m.innerHTML = `${back}<h2>Online</h2><div class="join"><label>Your name <input id="name" maxlength="14" autocomplete="nickname" value="${esc(remember('dod-name-1'))}" placeholder="Player"></label>
+      <div class="row"><button data-do="host" ${this.trying ? 'disabled' : ''}>Open a room</button></div>
+      <label>Or enter a friend's code <input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${this.code}" placeholder="ABCD"></label>
+      <div class="row"><button data-do="join" ${this.trying ? 'disabled' : ''}>Join</button></div></div>
+      <p class="say" role="status">${this.trouble || (this.trying ? this.trying + '...' : '')}</p>`;
+    const room = this.hooks.online.room;
+    if (this.page === 'room' && room) {
+      const side = (t: number) => `<ul class="side${t}"><li class="t">${t ? 'Right' : 'Left'}</li>${room.players.filter(p => p.team === t).map(p => `<li${p.seat === room.seat ? ' class="me"' : ''}><img src="${ROSTER[p.char].face}" alt=""><span><strong>${esc(p.name)}</strong>${CHARACTERS[p.char].name}${p.seat === 0 ? ', host' : p.ping ? `, ${p.ping} ms` : ''}</span></li>`).join('')}</ul>`;
+      m.innerHTML = `${back.replace('Back', 'Leave the room')}<div class="code"><h2>Room ${room.code}</h2><div class="row"><button data-do="share" data-v="share">Send the link</button></div></div><div class="teams">${side(0)}<i>VS</i>${side(1)}</div>
+        <div class="row"><button data-do="char" data-v="char">Other fighter</button><button data-do="team" data-v="team">Other side</button></div>
+        ${room.host ? `<div class="row fill"><p>Empty places</p>${[['even', 'Make sides equal'], ['full', 'Always 3 vs 3']].map(([v, t]) => `<button data-do="fill" data-v="${v}" aria-pressed="${room.fill === v}">${t}</button>`).join('')}</div><nav><button data-do="begin" data-v="start">Fight <small>the computer fills empty places</small></button></nav>` : `<p class="say">${esc(room.players.find(p => p.seat === 0)?.name ?? 'The host')} starts the fight.</p>`}
+        <p class="hint">${room.players.length < 2 ? 'Send the link or the code to your friends.' : `${room.players.length} of ${MAX} players.`}</p>`;
+    }
     if (this.page === 'pick') {
-      const n = this.picks.length, title = this.mode === 'local' ? `Player ${n + 1}, choose your fighter` : n ? (this.mode === 'practice' ? 'Choose the dummy' : 'Choose your opponent') : 'Choose your fighter';
+      const n = this.mode === 'online' ? 0 : this.picks.length, title = this.mode === 'local' ? `Player ${n + 1}, choose your fighter` : n ? (this.mode === 'practice' ? 'Choose the dummy' : 'Choose your opponent') : 'Choose your fighter';
       m.innerHTML = `${back}<h2>${title}</h2><div class="cards">${ids.map(id => `<button data-do="pick" data-v="${id}"><img src="${ROSTER[id].face}" alt=""><span>${CHARACTERS[id].name}</span></button>`).join('')}<button data-do="pick" data-v="random"><i>?</i><span>Random</span></button></div><div id="info"></div>`; this.info();
     }
     if (this.page === 'keys') m.innerHTML = `${back}<h2>Controls</h2><div class="keys"><p>Click a key, then press the one you want. A key that is already taken trades places.</p>
@@ -86,12 +125,13 @@ export class Menu {
       <div class="touchonly"><p>Buttons on the screen</p><div class="row">${[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(([v, t]) => `<button data-do="pads" data-v="${v}" aria-pressed="${pads.size === v}">${t}</button>`).join('')}<button data-do="pads" data-v="swap" aria-pressed="${pads.swap}">Stick on the right</button></div></div>
       <div class="row"><button class="keys" data-do="reset">Standard keys</button><button data-do="sound" data-v="sound" aria-pressed="${!this.hooks.sound.muted}">Sound ${this.hooks.sound.muted ? 'off' : 'on'}</button><button data-do="music" data-v="music" aria-pressed="${this.hooks.sound.music}">Music ${this.hooks.sound.music ? 'on' : 'off'}</button></div>
       <p class="hint">Gamepad: stick or cross to move, X or square attacks, A or cross jumps, B or circle defends. The first pad is player 1.</p>`;
-    if (this.open) (focus ? m.querySelector<HTMLElement>(`[data-v="${focus}"]`) : m.querySelector<HTMLElement>('nav button, .cards button, td button, .touchonly button'))?.focus({ preventScroll: true });
+    if (this.open && !(this.page === 'online' && matchMedia('(pointer:coarse)').matches)) (focus ? m.querySelector<HTMLElement>(`[data-v="${focus}"]`) : m.querySelector<HTMLElement>('#code:placeholder-shown, .join button, nav button, .cards button, td button, .touchonly button'))?.focus({ preventScroll: true });
   }
   /** Arrow keys walk through the buttons by position. */
   key(e: KeyboardEvent) {
+    if ((e.target as HTMLElement).tagName === 'INPUT' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code]; if (!d) return;
-    e.preventDefault(); const at = document.activeElement?.getBoundingClientRect(), all = [...$('#menu').querySelectorAll<HTMLElement>('button')].filter(b => b.offsetParent); if (!at) return;
+    e.preventDefault(); const at = document.activeElement?.getBoundingClientRect(), all = [...$('#menu').querySelectorAll<HTMLElement>('button, input')].filter(b => b.offsetParent); if (!at) return;
     let best: HTMLElement | null = null, score = 1e9; const cx = at.left + at.width / 2, cy = at.top + at.height / 2;
     for (const b of all) { if (b === document.activeElement) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, along = x * d[0] + y * d[1], off = Math.abs(x * d[1]) + Math.abs(y * d[0]); if (along > 4 && along + off * 2.5 < score) { score = along + off * 2.5; best = b; } }
     best?.focus();

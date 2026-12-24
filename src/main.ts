@@ -15,13 +15,14 @@ import mfxData from './assets/hd/mfx.json';
 import gfxData from './assets/hd/gfx.json';
 import { createMatch, practice, toMiddle, Entry, step } from './sim/sim';
 import { CHARACTERS } from './sim/moves';
-import { Btn, Match, TICK_RATE } from './sim/types';
+import { Btn, GameEvent, Match, TICK_RATE } from './sim/types';
 import { Effects } from './view/fx';
 import { FighterView } from './view/fighter';
 import { Atlas, atlas, loading } from './view/atlas';
 import { Input } from './view/input';
 import { Sound } from './view/audio';
 import { Street } from './view/street';
+import { Room } from './net/room';
 import { Menu, drill, pads } from './menu';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -42,6 +43,8 @@ addEventListener('resize', resize);
 
 const sound = new Sound('music/urban_jungle.mp3'), street = new Street(); street.onThunder = () => { if (playing) sound.thunder(); };
 let fx: Effects; const art: Record<string, Atlas> = {};
+let room: Room | null = null, waitSince = 0;
+const inRoom = () => !!room?.game;
 let match: Match, views: FighterView[] = [], playing = false, paused = false, slots: number[] = [], endShown = false;
 
 // The drawings of a fighter are heavy, so only those in the ring stay in memory.
@@ -69,7 +72,8 @@ const pair = location.hash === '#test' ? ['darthnox', 'kries'] : Object.keys(PAC
 let demo: Entry[] = [{ char: pair[0], team: 0, cpu: true }, { char: pair[1], team: 1, cpu: true }];
 let lineup = demo, busy = false;
 
-async function start(entries: Entry[] | null, train = false) {
+async function start(entries: Entry[] | null, train = false, net: Room | null = null) {
+  while (busy && net) await new Promise(r => setTimeout(r, 50));
   if (busy) return; busy = true;
   // behind the menu the last two keep fighting, so nothing needs loading there
   if (entries) demo = [{ ...entries[0], cpu: true }, { ...entries.find(e => e.team === 1)!, cpu: true }];
@@ -78,12 +82,13 @@ async function start(entries: Entry[] | null, train = false) {
   busy = false; playing = !!entries; lineup = next; paused = false; endShown = false;
   input.clear();
   match = createMatch(lineup, (Math.random() * 4294967295) >>> 0);
+  if (net?.game) match = net.game.match;
   if (train) practice(match, drill.does, drill.energy);
   views = []; sync();
-  slots = match.fighters.filter(f => !f.cpu).map(f => f.id);
+  slots = net ? [net.myFighter] : match.fighters.filter(f => !f.cpu).map(f => f.id);
   accumulator = 0; combos.clear(); buildHud();
   $('#hud').hidden = !playing; $('#touch').hidden = !(playing && coarse); $('#big').className = '';
-  if (playing) { menus.hide(); say(train ? 'Practice' : 'Fight!'); (document.activeElement as HTMLElement)?.blur(); } else menus.show(false);
+  if (playing) { menus.hide(); if (!net) say(train ? 'Practice' : 'Fight!'); (document.activeElement as HTMLElement)?.blur(); } else if (room) menus.online(); else menus.show(false);
 }
 /** One view for each fighter; helpers come and go during a match. */
 function sync() {
@@ -93,16 +98,16 @@ function sync() {
 }
 const resume = () => { paused = false; input.clear(); menus.hide(); $('#touch').hidden = !coarse; };
 function say(text: string, stay = false) { const b = $('#big'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = stay ? 'stay' : 'show'; }
-function menu() { if (menus.open) { menus.back(); return; } if (match.winner !== -1) { start(null); return; } paused = true; $('#touch').hidden = true; menus.show(true); }
+function menu() { if (menus.open) { menus.back(); return; } if (inRoom()) { $('#touch').hidden = true; menus.show(true); return; } if (match.winner !== -1) { start(null); return; } paused = true; $('#touch').hidden = true; menus.show(true); }
 
 const bars = new Map<number, { el: HTMLElement; hp: HTMLElement; red: HTMLElement; mp: HTMLElement; box: HTMLElement; ammo: HTMLElement | null }>();
 function buildHud() {
   if (match.practice) { $('#sheet').innerHTML = menus.sheet(match.fighters[0].char); shownScore = ''; }
   bars.clear(); $('#left').replaceChildren(); $('#right').replaceChildren();
   for (const f of match.fighters) {
-    const n = slots.indexOf(f.id), who = match.practice?.dummy === f.id ? 'Dummy' : f.cpu ? 'CPU' : slots.length > 1 ? `Player ${n + 1}` : 'You';
+    const n = slots.indexOf(f.id), who = match.practice?.dummy === f.id ? 'Dummy' : room?.game ? (f.id === slots[0] ? `${room.nameOf(f.id)} (you)` : room.nameOf(f.id) ?? 'CPU') : f.cpu ? 'CPU' : slots.length > 1 ? `Player ${n + 1}` : 'You';
     const el = document.createElement('div'); el.className = 'bar' + (match.fighters.length > 2 && f.cpu ? ' small' : '');
-    el.innerHTML = `<div class="n">${CHARACTERS[f.char].name}<em>${who}</em></div><div class="hp"><i class="r"></i><i class="h"></i></div><div class="mp"><i></i></div>${CHARACTERS[f.char].magazine ? '<div class="ammo"></div>' : ''}`;
+    el.innerHTML = `<div class="n">${CHARACTERS[f.char].name}<em>${who.replace(/[<>&]/g, '')}</em></div><div class="hp"><i class="r"></i><i class="h"></i></div><div class="mp"><i></i></div>${CHARACTERS[f.char].magazine ? '<div class="ammo"></div>' : ''}`;
     $(f.team === 0 ? '#left' : '#right').append(el);
     bars.set(f.id, { el, hp: el.querySelector('.h')!, red: el.querySelector('.r')!, mp: el.querySelector('.mp i')!, box: el.querySelector('.hp')!, ammo: el.querySelector('.ammo') });
   }
@@ -124,14 +129,26 @@ function drawHud() {
 const input = new Input(e => {
   sound.unlock();
   if (e.code === 'Escape') menu();
+  if ((e.target as HTMLElement)?.tagName === 'INPUT' && e.code !== 'Escape' && !e.code.startsWith('Arrow')) return;
   if (e.code === 'KeyM' && !e.repeat && !input.uses('KeyM')) { sound.muted = !sound.muted; if (menus.open) menus.draw(); }
   if (menus.open) menus.key(e);
-  if ((e.code === 'Enter' || e.code === 'Space') && playing && match.winner !== -1 && match.tick > match.overAt + 60) start(lineup);
+  if ((e.code === 'Enter' || e.code === 'Space') && playing && match.winner !== -1 && match.tick > match.overAt + 60) again();
 });
+/** Once more with the same fighters; online only the host decides. */
+function again() { if (inRoom()) { if (room!.host && !menus.open) room!.begin(); } else if (!room) start(lineup); }
 input.active = () => playing && !menus.open;
 const menus = new Menu(input, { fight: (e, train) => { sound.unlock(); start(e, train); }, resume,
-  practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => start(null), sound, pads: () => {} }); pads.load();
-addEventListener('pointerdown', () => { sound.unlock(); if (playing && match.winner !== -1 && match.tick > match.overAt + 60) start(lineup); });
+  practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => { if (!room) start(null); else if (room.host) room.stop(); else leaveRoom(); }, sound, pads: () => {},
+  online: { get room() { return room; }, host: async (n, c) => { sound.unlock(); const r = newRoom(); await r.open(n, c); room = r; }, join: async (code, n, c) => { sound.unlock(); const r = newRoom(); await r.join(code, n, c); room = r; if (r.playing) return; }, begin: () => room?.begin(), leave: () => leaveRoom() } });
+function newRoom(): Room {
+  const r: Room = new Room({ changed: () => menus.lobby(), begin: async e => { await start(e, false, r); r.ready(); say('Ready?', true); }, go: () => { accumulator = 0; say('Fight!'); }, end: () => { if (playing) start(null); }, note: t => note(t),
+    lost: why => { if (room !== r) return; room = null; if (playing) start(null).then(() => menus.online(why)); else menus.online(why); } });
+  return r;
+}
+function leaveRoom() { const r = room; room = null; r?.close(); if (playing) start(null); }
+let noteTimer = 0;
+function note(t: string) { const n = $('#note'); n.textContent = t; n.hidden = false; clearTimeout(noteTimer); noteTimer = window.setTimeout(() => { n.hidden = true; }, 3500); } pads.load();
+addEventListener('pointerdown', () => { sound.unlock(); if (playing && match.winner !== -1 && match.tick > match.overAt + 60) again(); });
 $('#pause').onclick = e => { e.stopPropagation(); menu(); };
 document.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => { const bit = Btn[b.dataset.b as keyof typeof Btn]; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.press(bit); }; b.onpointerup = b.onpointercancel = () => input.release(bit); });
 {
@@ -153,13 +170,17 @@ const cam = { x: 800, h: 300 };
 // hits in a row on one fighter, shown on the side of the one who deals them
 const combos = new Map<number, number>();
 let comboText = ['', ''], comboUntil = [0, 0];
-function tick() {
-  const inputs: Record<number, number> = {}; slots.forEach((id, i) => { inputs[id] = input.read(i); });
-  step(match, inputs);
+function tick(): boolean {
+  let events: GameEvent[];
+  if (room?.game && playing) {
+    const news = room.tick(() => input.read(0));
+    if (!news) { if (room.going && !waitSince) waitSince = performance.now(); if (waitSince && performance.now() - waitSince > 700) note(`Waiting for ${room.waiting || 'the others'}`); return false; }
+    waitSince = 0; events = news; match = room.game.match;
+  } else { const inputs: Record<number, number> = {}; slots.forEach((id, i) => { inputs[id] = input.read(i); }); step(match, inputs); events = match.events; }
   if (views.length !== match.fighters.length || views.some((v, i) => v.id !== match.fighters[i].id)) sync();
   match.fighters.forEach((f, i) => views[i].snap(f));
   for (const f of match.fighters) if (['idle', 'walk', 'run', 'getup', 'defend', 'dead'].includes(f.state)) combos.delete(f.id);
-  for (const e of match.events) {
+  for (const e of events) {
     const i = match.fighters.findIndex(f => f.id === e.who);
     // a hit shows in the attacker's color
     fx.event(e, i < 0 ? 0 : match.fighters[i].team);
@@ -168,9 +189,10 @@ function tick() {
       street.excite(e.kind === 'hit' ? 0.4 : 1); const n = (combos.get(e.who) ?? 0) + (e.kind === 'wall' ? 0 : 1); combos.set(e.who, n);
       const side = 1 - match.fighters[i].team; if (playing && (n > 1 || e.kind === 'wall')) { comboText[side] = (n > 1 ? `<b>${n}</b> hits` : '') + (e.kind === 'wall' ? ' <u>Wall bounce!</u>' : ''); comboUntil[side] = time + 1.3; }
     }
-    if (e.kind === 'ko') { slow = 0.9; street.excite(1.6); }
+    if (e.kind === 'ko') { slow = room ? 0 : 0.9; street.excite(1.6); }
     if (playing) sound.play(e, match.fighters[i], (e.x - cam.x) / 400);
   }
+  return true;
 }
 function aim(dt: number) {
   const alive = match.fighters.map((f, i) => ({ f, p: views[i].pos })).filter(o => o.f.hp > 0 || match.winner !== -1);
@@ -198,14 +220,15 @@ function frame(now: number) {
 function advance(real: number, render = true) {
   if (busy) return;
   sound.mood = !playing ? 0.6 : paused ? 0.35 : 1;
-  slow = Math.max(0, slow - real); const dt = paused ? 0 : real * PACE * (slow > 0 ? 0.35 : 1); time += dt; accumulator += dt * TICK_RATE;
-  while (accumulator >= 1) { accumulator--; tick(); }
+  slow = Math.max(0, slow - real); const dt = paused ? 0 : real * PACE * (inRoom() && playing ? room!.pace : 1) * (slow > 0 ? 0.35 : 1); time += dt; accumulator += dt * TICK_RATE;
+  while (accumulator >= 1) { if (!tick()) { accumulator = 1; break; } accumulator--; }
   match.fighters.forEach((f, i) => views[i].update(f, accumulator, dt, time, street, fx.glow, f.state === 'held' ? match.fighters.find(o => o.hold === f.id) : undefined));
   fx.sync(match, accumulator, time, dt, id => views[match.fighters.findIndex(f => f.id === id)].pos); fx.update(dt);
   street.update(aim(real), time, dt, match); drawHud();
   if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) {
     endShown = true;
-    if (playing) say(match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === 0 ? 'You win' : 'You lose', true);
+    if (playing && room) note(room.host ? 'Tap or press Enter for another round' : 'The host starts another round');
+    if (playing) say(match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true);
   }
   if (!playing && match.winner !== -1 && match.tick > match.overAt + 120) restartDemo();
   if (render) composer.render(dt);
@@ -219,7 +242,7 @@ function advance(real: number, render = true) {
     const effects = await atlas(fxData, ['art/fx.webp'], 1, half), dark = await atlas(kfxData, ['art/kfx.webp'], 1, half); await street.load(scene, effects, half); fx = new Effects(effects, dark); scene.add(fx.group);
     for (const a of [effects, dark]) for (const t of a.tex) renderer.initTexture(t);
   } catch (e) { $('#load').textContent = 'The game could not start. Try another browser.'; throw e; }
-  resize(); await start(null);
-  if (location.hash === '#test') (window as unknown as Record<string, unknown>).dod = { start, menus, advance, get match() { return match; }, input, views, camera };
+  resize(); await start(null); if (menus.invited) menus.online();
+  if (location.hash === '#test') (window as unknown as Record<string, unknown>).dod = { start, get room() { return room; }, menus, advance, get match() { return match; }, input, views, camera };
   else requestAnimationFrame(t => { last = t; frame(t); });
 })();
