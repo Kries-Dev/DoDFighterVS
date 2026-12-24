@@ -30,9 +30,9 @@ describe('the chiefs of stage 1', () => {
       let felt = false; for (const gap of [40, 60, 120, 200]) { const { m, o } = act(c, move, gap), hp = o.hp; for (let i = 0; i < 90; i++) step(m, {}); if (o.hp < hp) felt = true; } expect(felt, `${c} ${move}`).toBe(true);
     }
   });
-  it('the ice ball freezes a hero for a moment, but never a chief', () => {
+  it('the ice ball freezes everybody for a moment, chiefs too', () => {
     const { m, o } = act('urrbot', 'ball', 160); let iced = 0; for (let i = 0; i < 100; i++) { step(m, {}); if (o.state === 'dizzy' && o.iced) iced++; } expect(iced).toBeGreaterThan(30); expect(iced).toBeLessThan(50); expect(o.state).toBe('idle');
-    const b = act('urrbot', 'ball', 160, 'dss'); b.o.team = 0; for (let i = 0; i < 100; i++) { step(b.m, {}); expect(b.o.state).not.toBe('dizzy'); }
+    const b = act('urrbot', 'ball', 160, 'dss'); b.o.team = 0; let cold = 0; for (let i = 0; i < 100; i++) { step(b.m, {}); if (b.o.state === 'dizzy') cold++; } expect(cold).toBeGreaterThan(30);
   });
   it('they have less health when they come together, and more against more heroes', () => {
     const m = createStage([{ char: 'kries', team: 0, cpu: false }], 1, 4), full = bossHp(m, 'urrbot'); m.stage!.wave = 4; expect(bossHp(m, 'urrbot')).toBeLessThan(full * 0.5);

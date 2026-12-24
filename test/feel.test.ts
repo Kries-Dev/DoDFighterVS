@@ -34,8 +34,8 @@ describe('stage food and boss', () => {
     const m = createStage([{ char: 'kries', team: 0, cpu: false }], 3); for (let i = 0; i < 160; i++) step(m, {}); const foe = m.fighters.find(f => f.team === 1)!; foe.hp = 40; m.stage!.food.push({ id: 900, kind: 'meat', x: foe.x, z: foe.z, t: 30 }); step(m, {}); expect(foe.hp).toBe(40); expect(m.stage!.food.length).toBe(1);
     const k = m.fighters[0]; k.state = 'idle'; k.y = 0; k.hp = 100; k.mp = 500; m.stage!.food = [{ id: 1, kind: 'meat', x: k.x, z: k.z, t: 30 }, { id: 2, kind: 'orange', x: k.x, z: k.z, t: 30 }]; step(m, {}); expect(k.hp).toBeGreaterThan(300); expect(m.stage!.food.map(f => f.kind)).toEqual(['orange']);
   });
-  it('light blows hurt Ironhide in his swing but do not stop him, and he grows with the group', () => {
-    const m = duel('kries', 50, 'ironhide'), b = m.fighters[1]; b.state = 'move'; b.move = 'waves'; b.t = 0; const hp = b.hp; play(m, 'A....A...'); expect(b.hp).toBeLessThan(hp); expect(b.move).toBe('waves');
-    const two = createStage([{ char: 'kries', team: 0, cpu: false }, { char: 'cod1eh', team: 0, cpu: false }], 3); Object.assign(two.stage!, { wave: 5, gate: 2400, start: 0, left: ['ironhide'], next: 0 }); for (let i = 0; i < 5; i++) step(two, {}); expect(two.fighters.find(f => f.char === 'ironhide')!.hp).toBeGreaterThan(700);
+  it('every blow stops Ironhide in his swing, and he grows with the group', () => {
+    const m = duel('kries', 50, 'ironhide'), b = m.fighters[1]; b.state = 'move'; b.move = 'waves'; b.t = 0; const hp = b.hp; play(m, 'A....A...'); expect(b.hp).toBeLessThan(hp); expect(b.move).not.toBe('waves');
+    const two = createStage([{ char: 'kries', team: 0, cpu: false }, { char: 'cod1eh', team: 0, cpu: false }], 3); Object.assign(two.stage!, { wave: 5, gate: 2400, start: 0, left: ['ironhide'], next: 0 }); for (let i = 0; i < 5; i++) step(two, {}); expect(two.fighters.find(f => f.char === 'ironhide')!.hp).toBeGreaterThan(800);
   });
 });

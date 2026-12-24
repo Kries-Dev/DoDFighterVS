@@ -146,7 +146,8 @@ const input = new Input(e => {
   if ((e.code === 'Enter' || e.code === 'Space') && playing && match.winner !== -1 && match.tick > match.overAt + 60) again();
 });
 /** Once more with the same fighters; online only the host decides. */
-function again() { if (inRoom()) { if (room!.host && !menus.open) { if (match.stage && match.winner === 0 && match.stage.n < STAGES.length - 1) room!.setStage(match.stage.n + 1); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n >= 0 && match.winner === 0 ? Math.min(n + 1, STAGES.length - 1) : n); } }
+const goesOn = () => !!match.stage && match.winner === 0 && match.stage.n < STAGES.length - 1; // stage 1 is one road: 1-1 leads to 1-2 by itself
+function again() { if (inRoom()) { if (room!.host && !menus.open) { if (match.stage && match.winner === 0) room!.setStage((match.stage.n + 1) % STAGES.length); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n >= 0 && match.winner === 0 ? (n + 1) % STAGES.length : n); } }
 input.active = () => playing && !menus.open;
 const menus = new Menu(input, { fight: (e, train, stage, where) => { sound.unlock(); start(e, train, null, stage, where); }, resume,
   practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => { if (!room) start(null); else if (room.host) room.stop(); else leaveRoom(); }, sound, pads: () => {},
@@ -244,10 +245,11 @@ function advance(real: number, render = true) {
   place.update(aim(real), time, dt, match); drawHud(dt);
   if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) {
     endShown = true;
-    const on = match.stage && match.winner === 0 && match.stage.n < STAGES.length - 1 ? 'for the next stage' : 'to go again', next = room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
-    if (playing) say(match.stage ? (match.winner === 0 ? (match.stage.n === STAGES.length - 1 ? 'The fortress is yours' : 'Stage clear') : 'You died') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
+    const on = !match.stage ? 'to go again' : match.winner === 0 ? 'to start over' : 'to try again', next = goesOn() ? `Next: ${STAGES[match.stage!.n + 1].name} ${STAGES[match.stage!.n + 1].title}` : room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
+    if (playing) say(match.stage ? (match.winner === 0 ? (match.stage.n === STAGES.length - 1 ? 'The fortress is yours' : `${STAGES[match.stage.n].name} clear`) : 'You died') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
   }
   if (!playing && match.winner !== -1 && match.tick > match.overAt + 120) restartDemo();
+  if (playing && !paused && goesOn() && match.tick > match.overAt + 130) again();
   if (render) composer.render(dt);
 }
 

@@ -98,7 +98,7 @@ export class Room {
   }
   private whenLoaded() { if (this.host && this.playing && !this.going && this.game && [0, ...this.links.keys()].every(s => this.loaded.has(s))) { this.going = true; this.all({ t: 'go' }); this.hooks.go(); } }
   /** Host: back to the lobby together. */
-  stop() { if (this.host) { this.all({ t: 'stop' }); this.halt(); } }
+  stop() { if (this.host) { if (this.stage > 0) this.stage = 0; this.all({ t: 'stop' }); this.halt(); this.lobby(); } }
 
   // ---------------------------------------------------------------- everybody
   private prepare(entries: Entry[], order: number[], seed: number, stage: number) {
@@ -112,7 +112,7 @@ export class Room {
   private halt() { this.playing = this.going = false; this.game = null; this.hooks.end(); this.hooks.changed(); }
   private up(m: Msg) { const c = this.links.get(0); if (c?.open) c.send(m); }
   choose(char: string, team: number) { const p = this.me; if (!p || this.playing) return; p.char = char; p.team = team; if (this.host) this.lobby(); else { this.up({ t: 'me', char, team }); this.hooks.changed(); } }
-  /** What the host wants to play: -1 a fight, otherwise the number of a stage. */
+  /** What the host wants to play: -1 a fight, 0 stage mode from the start; while playing, how far everybody has come. */
   setStage(n: number) { this.stage = n; this.lobby(); }
   setPlace(id: string) { this.place = id; this.lobby(); }
   setFill(f: 'even' | 'full') { this.fill = f; this.lobby(); }

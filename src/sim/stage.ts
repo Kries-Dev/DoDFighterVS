@@ -53,7 +53,7 @@ export const MEAT = 220, ORANGE = 220;
 const heroes = (m: Match) => m.fighters.filter(f => f.team === 0 && !f.summon);
 
 /** The boss grows with the number of heroes. */
-export const bossHp = (m: Match, char: string) => Math.round(CHARACTERS[char].hp * (m.stage ? STAGES[m.stage.n].waves[m.stage.wave].share ?? 1 : 1) * (1 + 0.55 * (heroes(m).length - 1)));
+export const bossHp = (m: Match, char: string) => Math.round(CHARACTERS[char].hp * (m.stage ? STAGES[m.stage.n].waves[m.stage.wave].share ?? 1 : 1) * (1 + 0.75 * (heroes(m).length - 1)));
 
 function line(m: Match, s: Stage) {
   const w = STAGES[s.n].waves[s.wave], extra = heroes(m).length - 1; s.left = [...w.one]; for (let i = 0; i < extra; i++) s.left.push(...w.each);
@@ -84,12 +84,12 @@ export function stageStep(m: Match, spawn: (char: string, x: number, z: number, 
   if (s.start && lead >= s.start) { s.start = 0; s.go = false; s.next = m.tick + 6; }
   if (s.start) return;
   const foes = m.fighters.filter(f => f.team === 1 && !f.summon && f.hp > 0).length;
-  const chiefs = m.fighters.filter(f => f.team === 1 && f.hp > 0 && CHARACTERS[f.char].boss).length, room = foes < (s.wave > 2 ? 3 : 2) + up.length && (chiefs < 1 + up.length || !CHARACTERS[s.left[0]]?.boss);
+  const chiefs = m.fighters.filter(f => f.team === 1 && f.hp > 0 && CHARACTERS[f.char].boss).length, room = foes < (s.wave > 2 ? 3 : 2) + up.length + (up.length > 1 ? 1 : 0) && (chiefs < 1 + up.length || !CHARACTERS[s.left[0]]?.boss);
   if (s.left.length && room && m.tick >= s.next) {
     const char = s.left.shift()!, behind = lead > 560 && random() < 0.28;
     const x = behind ? Math.max(50, lead - 430) : Math.max(lead + 380, Math.min(s.gate + 130, lead + 520)); // outside the picture
     const boss = !!CHARACTERS[char].boss, o = spawn(char, boss ? Math.max(lead + 380, s.gate - 60) : x, boss && !(STAGES[s.n].waves[s.wave].share) ? m.depth / 2 : 12 + random() * (m.depth - 24), behind && !boss ? 1 : -1);
-    if (boss) o.hp = o.redHp = bossHp(m, char); else if (STAGES[s.n].tough > 1) o.hp = o.redHp = Math.round(o.hp * STAGES[s.n].tough); s.next = m.tick + 16 + Math.floor(random() * 40);
+    if (boss) o.hp = o.redHp = bossHp(m, char); else o.hp = o.redHp = Math.round(o.hp * STAGES[s.n].tough * (1 + 0.2 * (all.length - 1))); s.next = m.tick + 16 + Math.floor(random() * 40);
   }
   if (!s.left.length && !foes) {
     const waves = STAGES[s.n].waves, w = waves[s.wave];

@@ -19,7 +19,7 @@ import hallPic from './assets/ui/hall.webp?inline';
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const ROSTER: Record<string, { line: string; moves: Record<string, string>; hint: string }> = {
   darthnox: { line: 'Musketeer. Long reach, steady pressure.', hint: '', moves: { crescent: 'Crescent wave', lunge: 'Lunge', rising: 'Rising slash', cyclone: 'Cyclone', parry: 'Parry and counter' } },
-  kries: { line: 'Fists, boots and a katana. Faster, and he leaves a shadow.', hint: 'Keep pressing attack for five hits. Hold up and press attack during them to launch, then keep pressing attack to follow. After any hit you can trade places with the shadow and go on from there. Defend while running, or Shadow rush, leaves a shadow for a moment. It repeats Void surge, Severed space and the end of Phantom flurry.', moves: { drawcut: 'Draw cut', rush: 'Shadow rush', surge: 'Void surge, hold to charge', severed: 'Severed space', flurry: 'Phantom flurry', swap: 'Trade places with the shadow' } },
+  kries: { line: 'Fists, boots and a katana. Faster, and he leaves a shadow.', hint: 'Keep pressing attack for five hits. Void surge lifts whoever lies on the floor, once per fall, so you can go on. Hold up and press attack during them to launch, then keep pressing attack to follow. After any hit you can trade places with the shadow and go on from there. Defend while running, or Shadow rush, leaves a shadow for a moment. It repeats Void surge, Severed space and the end of Phantom flurry.', moves: { drawcut: 'Draw cut', rush: 'Shadow rush', surge: 'Void surge, hold to charge', severed: 'Severed space', flurry: 'Phantom flurry', swap: 'Trade places with the shadow' } },
   mathilde: { line: 'Jester with a staff. The fastest, but she breaks easily.', hint: 'Press jump during Long staff to vault, attack in the air to launch, then jump again to follow.', moves: { extend: 'Long staff', toss: 'Staff that seeks', whirl: 'Whirling staff', twister: 'Card twister', double: 'Double that fights along', dive: 'Dive' } },
   cod1eh: { line: 'Ninja. Stars from afar, a hidden blade up close.', hint: 'Attack throws a star when nobody is near. The rope leaves its victim dizzy, so follow up.', moves: { fan: 'Three kunai', vanish: 'Smoke and gone', ropethrow: 'Rope pull', behind: 'Appear behind', izuna: 'Head-first drop' } },
   j4jc3: { line: 'Short, round and hard to stop. Slow, but every hit hurts.', hint: 'Keep pressing attack during Hammer for up to three blows. Grabs go through a block.', moves: { headbutt: 'Headbutt', thunder: 'Lightning', grab: 'Giant swing', fire: 'Fire breath', hammer: 'Hammer', guard: 'Call the bodyguard' } },
@@ -42,7 +42,7 @@ export const drill: { does: Practice['does']; energy: boolean } = { does: 'stand
 
 /** Main menu, fighter choice and controls. */
 export class Menu {
-  private chapter = 0; private together = false; private page = 'main'; private mode: Mode = 'duel'; private picks: string[] = []; private shown = ids[0]; paused = false;
+  private together = false; private page = 'main'; private mode: Mode = 'duel'; private picks: string[] = []; private shown = ids[0]; paused = false;
   constructor(private input: Input, private hooks: { fight(entries: Entry[], practice: boolean, stage: number, where?: string): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; sound: { muted: boolean; music: boolean }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
     input.onLabels = () => this.draw();
     $('#menu').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'); if (b) this.act(b.dataset.do!, b.dataset.v ?? ''); };
@@ -61,7 +61,7 @@ export class Menu {
   private async connect(how: 'host' | 'join') {
     if (this.trying) return; const name = remember('dod-name-1') || 'Player'; if (how === 'join' && !isCode(this.code)) { this.trouble = 'A code has four letters or digits.'; this.draw(); return; }
     this.trouble = ''; this.trying = how === 'host' ? 'Opening a room' : 'Looking for your friend'; this.draw();
-    try { await (how === 'host' ? this.hooks.online.host(name, this.char) : this.hooks.online.join(this.code, name, this.char)); if (how === 'host' && this.together) this.hooks.online.room?.setStage(this.chapter); this.online(); } catch (e) { if (this.page === 'online') this.online(WHY[(e as Error).message] ?? WHY.noway); else this.trying = ''; }
+    try { await (how === 'host' ? this.hooks.online.host(name, this.char) : this.hooks.online.join(this.code, name, this.char)); if (how === 'host' && this.together) this.hooks.online.room?.setStage(0); this.online(); } catch (e) { if (this.page === 'online') this.online(WHY[(e as Error).message] ?? WHY.noway); else this.trying = ''; }
   }
   get open() { return !$('#menu').hidden; }
   show(paused: boolean) { this.paused = paused; this.go('main'); $('#menu').hidden = false; }
@@ -77,7 +77,6 @@ export class Menu {
     if (what === 'team' && room) { room.choose(room.me.char, 1 - room.me.team); this.draw('team'); }
     if (what === 'play' && room) { room.setStage(Number(v.slice(1)) - 1); this.draw(v); }
     if (what === 'where' && room) { room.setPlace(v === 'random' ? anyPlace() : v); this.draw(v); }
-    if (what === 'chapter') { this.chapter = Number(v.slice(1)); this.draw(v); }
     if (what === 'place') { remember('dod-place-1', v); this.fight(v === 'random' ? anyPlace() : v); return; }
     if (what === 'fill' && room) { room.setFill(v as 'even' | 'full'); this.draw(v); }
     if (what === 'share') { const url = `${location.href.split(/[?#]/)[0]}#room-${room?.code}`, b = $('[data-do=share]'); if (matchMedia('(pointer:coarse)').matches && navigator.share) navigator.share({ title: 'DoD Fighter', text: `Fight me in DoD Fighter. Room ${room?.code}`, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => { b.textContent = 'Copied'; }).catch(() => { b.textContent = url; }); return; }
@@ -99,7 +98,7 @@ export class Menu {
   }
   private fight(where = 'street') {
     const [me, foe] = this.picks;
-    if (this.mode.startsWith('stage')) { this.hooks.fight(this.picks.map(char => ({ char, team: 0, cpu: false })), false, this.chapter); return; }
+    if (this.mode.startsWith('stage')) { this.hooks.fight(this.picks.map(char => ({ char, team: 0, cpu: false })), false, 0); return; }
     this.hooks.fight(this.mode === 'team' ? Array.from({ length: 6 }, (_, i) => ({ char: i === 0 ? me : ids[(ids.indexOf(me) + [0, 2, 4, 1, 3, 5][i]) % ids.length], team: i < 3 ? 0 : 1, cpu: i !== 0 }))
       : [{ char: me, team: 0, cpu: false }, { char: foe, team: 1, cpu: this.mode !== 'local' }], this.mode === 'practice', -1, where);
   }
@@ -107,7 +106,7 @@ export class Menu {
     const a: Record<string, Action> = { D: 'defend', F: face as Action, U: 'up', A: 'attack', J: 'jump' };
     return [...code].map((c, i) => `<b>${this.input.label(p, i === 1 && c === 'D' ? 'down' : a[c])}</b>`).join('');
   }
-  private moves(id: string, p: number) { const c = CHARACTERS[id]; return '<ul class="moves">' + Object.entries(c.specials).map(([k, m]) => `<li><span>${this.combo(p, k)}</span>${ROSTER[id].moves[m]}</li>`).join('') + '</ul>'; }
+  private moves(id: string, p: number) { const c = CHARACTERS[id]; return '<ul class="moves">' + Object.entries(c.specials).filter(([, m], i, all) => all.findIndex(([, n]) => n === m) === i).map(([k, m]) => `<li><span>${this.combo(p, k)}</span>${ROSTER[id].moves[m]}</li>`).join('') + '</ul>'; }
   private info() { const el = document.querySelector('#info'); if (!el) return; const id = ROSTER[this.shown] ? this.shown : ids[0], p = this.mode === 'local' || this.mode === 'stage2' ? this.picks.length : 0; el.innerHTML = this.shown === 'random' ? '<h3>Random</h3><p>Let fate decide.</p>' : `<h3>${CHARACTERS[id].name}</h3><p>${ROSTER[id].line}</p>${this.moves(id, p)}${ROSTER[id].hint ? `<p class="hint">${ROSTER[id].hint}</p>` : ''}`; }
   /** The move list that stays on screen in practice. */
   sheet(id: string) { return this.moves(id, 0) + (ROSTER[id].hint ? `<p>${ROSTER[id].hint}</p>` : ''); }
@@ -120,7 +119,7 @@ export class Menu {
     if (this.page === 'main') m.innerHTML = `${this.paused ? '' : '<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">' + '<i></i>'.repeat(16) + '</div>'}<h1>${this.paused ? 'Paused' : 'Deities of Death <span>FIGHTER</span>'}</h1><nav>${this.paused ? '<button data-do="resume">Continue</button>' + (this.hooks.practising() ? '<button data-do="middle">Back to the middle</button><button data-do="mode" data-v="practice">Other fighters</button>' : '') + `<button data-do="page" data-v="keys">Controls</button><button data-do="quit">${this.hooks.online.room ? (this.hooks.online.room.host ? 'Back to the room, everybody' : 'Leave the room') : this.hooks.practising() ? 'Stop practice' : 'Stop this fight'}</button>`
       : '<button data-do="page" data-v="stage">Stage mode</button><button data-do="mode" data-v="duel">1 vs 1</button><button data-do="mode" data-v="team">3 vs 3</button><button class="nokeys" data-do="mode" data-v="local">2 players</button><button data-do="online">Online</button><button data-do="mode" data-v="practice">Practice</button><button data-do="page" data-v="keys">Controls</button>'}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
       <p class="hint keys">${L('left')}${L('right')}${L('up')}${L('down')} move, tap a side twice to run. ${L('attack')} attack ${L('jump')} jump ${L('defend')} defend. Esc pauses.</p>`;
-    if (this.page === 'stage') m.innerHTML = `${back}<h2>Stage mode</h2><div class="places">${STAGES.map((s, i) => `<button data-do="chapter" data-v="c${i}" aria-pressed="${i === this.chapter}"><img src="${PICS[s.id]}" alt=""><span><small>${s.name}</small>${s.title}</span></button>`).join('')}</div>
+    if (this.page === 'stage') m.innerHTML = `${back}<h2>Stage 1</h2><ol class="road">${STAGES.map(s => `<li><img src="${PICS[s.id]}" alt=""><span><small>${s.name}</small>${s.title}</span></li>`).join('')}</ol>
       <nav><button data-do="mode" data-v="stage">Alone</button><button class="nokeys" data-do="mode" data-v="stage2">2 players</button><button data-do="online" data-v="together">With friends online</button></nav>`;
     if (this.page === 'place') m.innerHTML = `${back}<h2>Choose the place</h2><div class="places">${ARENAS.map(id => `<button data-do="place" data-v="${id}"><img src="${PICS[id]}" alt=""><span>${placeName(id)}</span></button>`).join('')}<button data-do="place" data-v="random"><i>?</i><span>Random</span></button></div>`;
     if (this.page === 'online') m.innerHTML = `${back}<h2>Online</h2><div class="join"><label>Your name <input id="name" maxlength="14" autocomplete="nickname" value="${esc(remember('dod-name-1'))}" placeholder="Player"></label>
@@ -133,7 +132,7 @@ export class Menu {
       const side = (t: number) => `<ul class="side${t}"><li class="t">${room.stage >= 0 ? 'Together' : t ? 'Right' : 'Left'}</li>${room.players.filter(p => room.stage >= 0 || p.team === t).map(p => `<li${p.seat === room.seat ? ' class="me"' : ''}><img src="${FACES[p.char]}" alt=""><span><strong>${esc(p.name)}</strong>${CHARACTERS[p.char].name}${p.seat === 0 ? ', host' : p.ping ? `, ${p.ping} ms` : ''}</span></li>`).join('')}</ul>`;
       m.innerHTML = `${back.replace('Back', 'Leave the room')}<div class="code"><h2>Room ${room.code}</h2><div class="row"><button data-do="share" data-v="share">Send the link</button></div></div><div class="teams${room.stage >= 0 ? ' together' : ''}">${side(0)}${room.stage >= 0 ? '' : `<i>vs</i>${side(1)}`}</div>
         <div class="row"><button data-do="char" data-v="char">Other fighter</button>${room.stage >= 0 ? '' : '<button data-do="team" data-v="team">Other side</button>'}</div>
-        ${room.host ? `<div class="row fill"><p>Play</p>${['Fight', ...STAGES.map(s => `Stage ${s.name}`)].map((t, i) => `<button data-do="play" data-v="g${i}" aria-pressed="${room.stage === i - 1}">${t}</button>`).join('')}</div>${room.stage >= 0 ? '' : `<div class="row fill"><p>Place</p>${[...ARENAS, 'random'].map(id => `<button data-do="where" data-v="${id}" aria-pressed="${room.place === id}">${id === 'random' ? 'Random' : placeName(id)}</button>`).join('')}</div><div class="row fill"><p>Empty seats</p>${[['even', 'Make sides equal'], ['full', 'Always 3 vs 3']].map(([v, t]) => `<button data-do="fill" data-v="${v}" aria-pressed="${room.fill === v}">${t}</button>`).join('')}</div>`}<nav><button data-do="begin" data-v="start">${room.stage >= 0 ? `Start stage ${STAGES[room.stage].name}` : 'Fight'}</button></nav>` : `<p class="say">${esc(room.players.find(p => p.seat === 0)?.name ?? 'The host')} starts ${room.stage >= 0 ? `stage ${STAGES[room.stage].name}, ${STAGES[room.stage].title}` : `the fight on the ${placeName(room.place)}`}.</p>`}
+        ${room.host ? `<div class="row fill"><p>Play</p>${['Fight', 'Stage 1'].map((t, i) => `<button data-do="play" data-v="g${i}" aria-pressed="${room.stage >= 0 === (i > 0)}">${t}</button>`).join('')}</div>${room.stage >= 0 ? '' : `<div class="row fill"><p>Place</p>${[...ARENAS, 'random'].map(id => `<button data-do="where" data-v="${id}" aria-pressed="${room.place === id}">${id === 'random' ? 'Random' : placeName(id)}</button>`).join('')}</div><div class="row fill"><p>Empty seats</p>${[['even', 'Make sides equal'], ['full', 'Always 3 vs 3']].map(([v, t]) => `<button data-do="fill" data-v="${v}" aria-pressed="${room.fill === v}">${t}</button>`).join('')}</div>`}<nav><button data-do="begin" data-v="start">${room.stage >= 0 ? 'Start stage 1' : 'Fight'}</button></nav>` : `<p class="say">${esc(room.players.find(p => p.seat === 0)?.name ?? 'The host')} starts ${room.stage >= 0 ? 'stage 1' : `the fight on the ${placeName(room.place)}`}.</p>`}
         <p class="hint">${room.players.length < 2 ? 'Send the link or the code to your friends.' : `${room.players.length} of ${MAX} players.`}</p>`;
     }
     if (this.page === 'pick') {

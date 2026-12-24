@@ -47,7 +47,8 @@ export interface Fighter {
   ammo: number; reload: number; // reload: ticks without doing anything
   shot: number; shotUntil: number; // bullets taken in this exchange, and the tick when that is forgotten
   summon: number;         // 0 = a real fighter, else ticks this helper still stays
-  ai: { until: number; buttons: number; calm: boolean }; // calm: the computer is catching its breath
+  picked: number;                         // already lifted off the floor since he last stood
+  ai: { until: number; buttons: number; calm: boolean; seen: number; seenT: number; at: number; plan: number; cover: boolean }; // calm: the computer is catching its breath
 }
 
 export interface Shot {

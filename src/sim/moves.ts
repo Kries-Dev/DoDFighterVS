@@ -74,6 +74,7 @@ export interface ShotKind {
   vy?: number; g?: number;                // flies in an arc and is gone when it lands
   homing?: number;                        // steers toward the nearest foe (or, when it heals, the ally who needs it most)
   heal?: number; slow?: boolean;
+  lifts?: number;                         // picks up whoever lies on the floor, once per fall, this high
   ice?: number;                           // whoever it hits standing is frozen this many ticks
   follow?: boolean;                       // stays with its owner and ends with his move
   grow?: number;                          // reaches full length after this many ticks
@@ -89,7 +90,7 @@ export interface Character {
   hp: number; mp: number;
   walk: number; walkZ: number; run: number; runZ: number;
   jumpV: number; jumpVx: number; jumpVz: number; dashV: number; dashVx: number;
-  boss?: boolean;                         // light blows hurt him but do not stop him
+  boss?: boolean;                         // more health and a better head, but every blow stops him like anybody else
   form?: string;                          // what this fighter turns into another one for: not chosen in the menu
   grunt?: boolean;                        // an enemy of stage mode, not a hero
   far?: { move: string; gap: number };    // attack with nobody closer than this
@@ -106,9 +107,9 @@ export const SHOTS: Record<string, ShotKind> = {
   crescent: { vx: 14, life: 20, dmg: 36, stagger: 70, push: 13, lift: 7, box: [-30, 30, 0, 82], z: 20, pierce: false, every: 99, clash: true },
   // Kries
   cut: { vx: 13, life: 36, stop: 10, dmg: 9, stagger: 9, push: 1, lift: 0, box: [-34, 34, 6, 80], z: 18, pierce: true, every: 7 },
-  burst1: { vx: 0, life: 20, dmg: 40, stagger: 90, push: 9, lift: 10, box: [-56, 56, 0, 90], z: 30, pierce: true, every: 99 },
-  burst2: { vx: 0, life: 22, dmg: 54, stagger: 90, push: 12, lift: 11, box: [-88, 88, 0, 130], z: 44, pierce: true, every: 99 },
-  burst3: { vx: 0, life: 24, dmg: 78, stagger: 90, push: 16, lift: 12, box: [-130, 130, 0, 170], z: 54, pierce: true, every: 99 },
+  burst1: { lifts: 16, vx: 0, life: 20, dmg: 40, stagger: 90, push: 9, lift: 10, box: [-56, 56, 0, 90], z: 30, pierce: true, every: 99 },
+  burst2: { lifts: 17, vx: 0, life: 22, dmg: 54, stagger: 90, push: 12, lift: 11, box: [-88, 88, 0, 130], z: 44, pierce: true, every: 99 },
+  burst3: { lifts: 18, vx: 0, life: 24, dmg: 78, stagger: 90, push: 16, lift: 12, box: [-130, 130, 0, 170], z: 54, pierce: true, every: 99 },
   sphere: { vx: 0, life: 34, from: 3, dmg: 7, stagger: 5, push: 0, lift: 0, box: [-52, 52, 0, 104], z: 28, pierce: true, every: 3, last: { at: 27, dmg: 30, push: 14, lift: 9 } },
   cross: { vx: 0, life: 16, dmg: 32, stagger: 90, push: 16, lift: 8, box: [-56, 56, 0, 100], z: 22, pierce: true, every: 99 },
   dagger: { vx: 15, life: 19, dmg: 9, stagger: 14, push: 3, lift: 0, box: [-26, 22, 38, 62], z: 14, pierce: false, every: 99, clash: true },
@@ -248,7 +249,7 @@ const kries: Character = {
     // D > A: Draw Cut
     drawcut: { ticks: 30, mp: 50, swing: [6], sounds: [[4, 'draw'], [27, 'click']], shots: [{ at: 7, kind: 'cut', x: 44, y: 0 }],
       hits: [{ from: 6, to: 8, box: [0, 86, 10, 80], dmg: 26, stagger: 14, push: 2, stop: 4 }] },
-    // D ^ A: Void Surge, hold attack to charge
+    // D ^ J or D ^ A: Void Surge, hold the last button to charge; lifts whoever lies on the floor
     surge: { ticks: 34, mp: 75, sounds: [[2, 'draw'], [31, 'click']], charge: { at: 9, levels: [14, 32] },
       shots: [{ at: 11, kind: 'burst', x: 26, y: 0, levels: true, echo: true }], hits: [] },
     // D v A: Severed Space
@@ -268,7 +269,7 @@ const kries: Character = {
     // D J A: Swap with the shadow
     swap: { ticks: 16, mp: 25, swap: 4, faces: true, invuln: [0, 11], next: { move: 'slash3', from: 7 }, hits: [] },
   },
-  specials: { DFA: 'drawcut', DUA: 'surge', DDA: 'severed', DFJ: 'rush', DDJ: 'flurry', DJA: 'swap' },
+  specials: { DFA: 'drawcut', DUJ: 'surge', DUA: 'surge', DDA: 'severed', DFJ: 'rush', DDJ: 'flurry', DJA: 'swap' },
 };
 
 // Jester with a bo staff: the fastest, fragile, lives in the air.
@@ -607,7 +608,7 @@ const evshunt: Character = {
 
 // The boss of 1-1: beard, purple EVS shirt and a sword as long as he is tall.
 const ironhide: Character = {
-  ...thug, name: 'Ironhide', boss: true, hp: 480, mp: 300, walk: 3.5, walkZ: 2.2, run: 8.6, runZ: 1.5, tall: 90, armor: 0.95,
+  ...thug, name: 'Ironhide', boss: true, hp: 480, mp: 300, walk: 3.5, walkZ: 2.2, run: 8.6, runZ: 1.5, tall: 90,
   moves: {
     slash1: { ticks: 26, swing: [8], next: { move: 'slash2', from: 15 }, drive: [{ from: 6, to: 11, vx: 5 }], hits: [{ from: 9, to: 13, box: [-10, 86, 20, 90], z: 20, dmg: 26, stagger: 34, push: 7, stop: 5 }] },
     slash2: { ticks: 40, swing: [11], drive: [{ from: 8, to: 13, vx: 6 }], hits: [{ from: 12, to: 17, box: [0, 86, 0, 120], z: 20, dmg: 39, stagger: 90, push: 13, lift: 8, stop: 11 }] },
@@ -623,7 +624,7 @@ const ironhide: Character = {
 };
 
 // 1-2: ice. A ball that freezes, and a row of icicles that ends in a big one.
-const chief = { ...thug, boss: true, armor: 0.95 };
+const chief = { ...thug, boss: true };
 const slow = { walk: 3.6, walkZ: 2.3, run: 9, runZ: 1.6 }, quick = { walk: 4.4, walkZ: 2.6, run: 10, runZ: 1.8 };
 const blows = (k: number): Record<string, Move> => ({
   slash1: { ticks: 17, swing: [4], next: { move: 'slash2', from: 9 }, drive: [{ from: 3, to: 6, vx: 4 }], hits: [{ from: 5, to: 8, box: [0, 70, 34, 86], z: 17, dmg: 18 * k, stagger: 20, push: 4, stop: 4 }] },
