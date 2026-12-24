@@ -114,7 +114,7 @@ export const SHOTS: Record<string, ShotKind> = {
   quake: { vx: 0, life: 12, dmg: 22, stagger: 90, push: 8, lift: 9, box: [-55, 55, 0, 14], z: 25, pierce: true, every: 99 },
   guard: { vx: 15, life: 70, dmg: 48, stagger: 90, push: 17, lift: 8, box: [-30, 40, 0, 90], z: 24, pierce: true, every: 99 },
   // EVS Hunter
-  arrow: { vx: 17, life: 20, dmg: 19, stagger: 26, push: 5, lift: 0, box: [-24, 24, 48, 66], z: 12, pierce: false, every: 99, clash: true },
+  arrow: { vx: 17, life: 20, dmg: 15, stagger: 26, push: 5, lift: 0, box: [-24, 24, 48, 66], z: 12, pierce: false, every: 99, clash: true },
   // Ironhide
   edge: { vx: 10, life: 34, dmg: 34, stagger: 90, push: 11, lift: 7, box: [-26, 26, 0, 70], z: 16, pierce: true, every: 99, clash: true },
   roar: { vx: 0, life: 10, dmg: 16, stagger: 90, push: 15, lift: 6, box: [-85, 85, 0, 110], z: 40, pierce: true, every: 99 },
@@ -367,24 +367,24 @@ const godschalk: Character = {
 // The enemies of stage 1. Purple bandana, black EVS shirt, white trousers: Bandit and Hunter of the mod.
 const thug = { jumpV: 16, jumpVx: 7, jumpVz: 3, dashV: 10, dashVx: 14, armor: 1, specials: {}, mp: 100, grunt: true };
 const evsfan: Character = {
-  ...thug, name: 'EVS Fanboy', hp: 110, walk: 3.6, walkZ: 2, run: 8.4, runZ: 1.4,
+  ...thug, name: 'EVS Fanboy', hp: 100, walk: 3.6, walkZ: 2, run: 8.4, runZ: 1.4,
   moves: {
-    slash1: { ticks: 18, swing: [4], next: { move: 'slash2', from: 9 }, drive: [{ from: 3, to: 5, vx: 3 }], hits: [{ from: 5, to: 7, box: [0, 62, 40, 78], dmg: 13, stagger: 16, push: 3, stop: 3 }] },
-    slash2: { ticks: 20, swing: [5], next: { move: 'slash3', from: 11 }, drive: [{ from: 3, to: 6, vx: 4 }], hits: [{ from: 6, to: 8, box: [0, 66, 40, 78], dmg: 16, stagger: 18, push: 4, stop: 4 }] },
-    slash3: { ticks: 36, swing: [13], drive: [{ from: 10, to: 16, vx: 7 }], hits: [{ from: 14, to: 18, box: [0, 74, 34, 82], dmg: 30, stagger: 90, push: 14, lift: 7, stop: 8 }] },
-    runSlash: { ticks: 32, swing: [7], drive: [{ from: 0, to: 11, vx: 9 }], hits: [{ from: 8, to: 12, box: [0, 74, 34, 82], dmg: 27, stagger: 90, push: 14, lift: 7, stop: 8 }] },
-    airSlash: { ticks: 22, air: true, swing: [5], hits: [{ from: 6, to: 13, box: [0, 70, 0, 70], dmg: 26, stagger: 50, push: 9, lift: 6, stop: 5 }] },
-    dashSlash: { ticks: 24, air: true, swing: [5], hits: [{ from: 6, to: 14, box: [0, 72, 0, 70], dmg: 32, stagger: 90, push: 13, lift: 7, stop: 7 }] },
+    slash1: { ticks: 18, swing: [4], next: { move: 'slash2', from: 9 }, drive: [{ from: 3, to: 5, vx: 3 }], hits: [{ from: 5, to: 7, box: [0, 62, 40, 78], dmg: 10, stagger: 16, push: 3, stop: 3 }] },
+    slash2: { ticks: 20, swing: [5], next: { move: 'slash3', from: 11 }, drive: [{ from: 3, to: 6, vx: 4 }], hits: [{ from: 6, to: 8, box: [0, 66, 40, 78], dmg: 12, stagger: 18, push: 4, stop: 4 }] },
+    slash3: { ticks: 36, swing: [13], drive: [{ from: 10, to: 16, vx: 7 }], hits: [{ from: 14, to: 18, box: [0, 74, 34, 82], dmg: 22, stagger: 90, push: 14, lift: 7, stop: 8 }] },
+    runSlash: { ticks: 32, swing: [7], drive: [{ from: 0, to: 11, vx: 9 }], hits: [{ from: 8, to: 12, box: [0, 74, 34, 82], dmg: 20, stagger: 90, push: 14, lift: 7, stop: 8 }] },
+    airSlash: { ticks: 22, air: true, swing: [5], hits: [{ from: 6, to: 13, box: [0, 70, 0, 70], dmg: 19, stagger: 50, push: 9, lift: 6, stop: 5 }] },
+    dashSlash: { ticks: 24, air: true, swing: [5], hits: [{ from: 6, to: 14, box: [0, 72, 0, 70], dmg: 24, stagger: 90, push: 13, lift: 7, stop: 7 }] },
   },
 };
 const evshunt: Character = {
-  ...thug, name: 'EVS Hunter', hp: 95, walk: 3.8, walkZ: 2.2, run: 9, runZ: 1.4, far: { move: 'shoot', gap: 70 }, range: [150, 270],
+  ...thug, name: 'EVS Hunter', hp: 85, walk: 3.8, walkZ: 2.2, run: 9, runZ: 1.4, far: { move: 'shoot', gap: 70 }, range: [150, 270],
   moves: {
     shoot: { ticks: 46, shots: [{ at: 28, kind: 'arrow', x: 46, y: 0 }], hits: [] },
-    slash1: { ticks: 26, swing: [6], drive: [{ from: 5, to: 8, vx: 3 }], hits: [{ from: 8, to: 12, box: [0, 74, 36, 80], dmg: 19, stagger: 40, push: 9, stop: 4 }] },
-    runSlash: { ticks: 26, swing: [5], drive: [{ from: 0, to: 8, vx: 9 }], hits: [{ from: 7, to: 12, box: [0, 76, 30, 80], dmg: 28, stagger: 90, push: 12, lift: 7, stop: 7 }] },
-    airSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 4, to: 12, box: [0, 74, 0, 70], dmg: 24, stagger: 50, push: 9, lift: 6, stop: 5 }] },
-    dashSlash: { ticks: 22, air: true, swing: [3], hits: [{ from: 4, to: 13, box: [0, 74, 0, 70], dmg: 28, stagger: 90, push: 12, lift: 7, stop: 7 }] },
+    slash1: { ticks: 26, swing: [6], drive: [{ from: 5, to: 8, vx: 3 }], hits: [{ from: 8, to: 12, box: [0, 74, 36, 80], dmg: 14, stagger: 40, push: 9, stop: 4 }] },
+    runSlash: { ticks: 26, swing: [5], drive: [{ from: 0, to: 8, vx: 9 }], hits: [{ from: 7, to: 12, box: [0, 76, 30, 80], dmg: 21, stagger: 90, push: 12, lift: 7, stop: 7 }] },
+    airSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 4, to: 12, box: [0, 74, 0, 70], dmg: 18, stagger: 50, push: 9, lift: 6, stop: 5 }] },
+    dashSlash: { ticks: 22, air: true, swing: [3], hits: [{ from: 4, to: 13, box: [0, 74, 0, 70], dmg: 21, stagger: 90, push: 12, lift: 7, stop: 7 }] },
   },
 };
 
@@ -392,14 +392,14 @@ const evshunt: Character = {
 const ironhide: Character = {
   ...thug, name: 'Ironhide', boss: true, hp: 480, mp: 300, walk: 3.5, walkZ: 2.2, run: 8.6, runZ: 1.5, tall: 90, armor: 0.95,
   moves: {
-    slash1: { ticks: 26, swing: [8], next: { move: 'slash2', from: 15 }, drive: [{ from: 6, to: 11, vx: 5 }], hits: [{ from: 9, to: 13, box: [-10, 86, 20, 90], z: 20, dmg: 30, stagger: 34, push: 7, stop: 5 }] },
-    slash2: { ticks: 40, swing: [11], drive: [{ from: 8, to: 13, vx: 6 }], hits: [{ from: 12, to: 17, box: [0, 86, 0, 120], z: 20, dmg: 46, stagger: 90, push: 13, lift: 8, stop: 11 }] },
-    runSlash: { ticks: 38, swing: [9], drive: [{ from: 0, to: 16, vx: 12 }], hits: [{ from: 9, to: 17, box: [0, 88, 40, 90], z: 16, dmg: 40, stagger: 90, push: 16, lift: 7, stop: 9 }] },
-    airSlash: { ticks: 24, air: true, swing: [5], hits: [{ from: 6, to: 14, box: [0, 84, -10, 80], dmg: 36, stagger: 90, push: 11, lift: 7, stop: 7 }] },
-    dashSlash: { ticks: 24, air: true, swing: [5], hits: [{ from: 6, to: 14, box: [0, 84, -10, 80], dmg: 40, stagger: 90, push: 13, lift: 7, stop: 7 }] },
-    waves: { ticks: 56, mp: 70, swing: [27], sounds: [[10, 'draw']], shots: [{ at: 30, kind: 'edge', x: 70, y: 0, vz: -2.7 }, { at: 30, kind: 'edge', x: 70, y: 0, vz: 2.7 }], hits: [{ from: 28, to: 32, box: [0, 80, 0, 120], z: 20, dmg: 44, stagger: 90, push: 13, lift: 8, stop: 9 }] },
-    rise: { ticks: 40, mp: 50, swing: [12], drive: [{ from: 9, to: 13, vx: 4 }], hits: [{ from: 13, to: 18, box: [-10, 80, 0, 170], z: 20, dmg: 42, stagger: 90, push: 4, lift: 14, stop: 9 }] },
-    charge: { ticks: 48, mp: 60, swing: [17], drive: [{ from: 16, to: 26, vx: 17 }], hits: [{ from: 17, to: 27, box: [0, 88, 40, 90], z: 18, dmg: 46, stagger: 90, push: 18, lift: 8, stop: 11 }] },
+    slash1: { ticks: 26, swing: [8], next: { move: 'slash2', from: 15 }, drive: [{ from: 6, to: 11, vx: 5 }], hits: [{ from: 9, to: 13, box: [-10, 86, 20, 90], z: 20, dmg: 26, stagger: 34, push: 7, stop: 5 }] },
+    slash2: { ticks: 40, swing: [11], drive: [{ from: 8, to: 13, vx: 6 }], hits: [{ from: 12, to: 17, box: [0, 86, 0, 120], z: 20, dmg: 39, stagger: 90, push: 13, lift: 8, stop: 11 }] },
+    runSlash: { ticks: 38, swing: [9], drive: [{ from: 0, to: 16, vx: 12 }], hits: [{ from: 9, to: 17, box: [0, 88, 40, 90], z: 16, dmg: 34, stagger: 90, push: 16, lift: 7, stop: 9 }] },
+    airSlash: { ticks: 24, air: true, swing: [5], hits: [{ from: 6, to: 14, box: [0, 84, -10, 80], dmg: 31, stagger: 90, push: 11, lift: 7, stop: 7 }] },
+    dashSlash: { ticks: 24, air: true, swing: [5], hits: [{ from: 6, to: 14, box: [0, 84, -10, 80], dmg: 34, stagger: 90, push: 13, lift: 7, stop: 7 }] },
+    waves: { ticks: 56, mp: 70, swing: [27], sounds: [[10, 'draw']], shots: [{ at: 30, kind: 'edge', x: 70, y: 0, vz: -2.7 }, { at: 30, kind: 'edge', x: 70, y: 0, vz: 2.7 }], hits: [{ from: 28, to: 32, box: [0, 80, 0, 120], z: 20, dmg: 37, stagger: 90, push: 13, lift: 8, stop: 9 }] },
+    rise: { ticks: 40, mp: 50, swing: [12], drive: [{ from: 9, to: 13, vx: 4 }], hits: [{ from: 13, to: 18, box: [-10, 80, 0, 170], z: 20, dmg: 36, stagger: 90, push: 4, lift: 14, stop: 9 }] },
+    charge: { ticks: 48, mp: 60, swing: [17], drive: [{ from: 16, to: 26, vx: 17 }], hits: [{ from: 17, to: 27, box: [0, 88, 40, 90], z: 18, dmg: 39, stagger: 90, push: 18, lift: 8, stop: 11 }] },
     roar: { ticks: 44, mp: 90, invuln: [0, 22], shots: [{ at: 18, kind: 'roar', x: 0, y: 0 }], hits: [] },
   },
   specials: { DFA: 'waves', DUA: 'rise', DFJ: 'charge', DDA: 'roar' },

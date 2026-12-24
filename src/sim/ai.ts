@@ -28,7 +28,7 @@ export function think(m: Match, f: Fighter): number {
     f.ai.buttons = Math.floor(queue / 128);
     return queue % 128;
   }
-  if (m.stage && f.team === 1 && f.x > m.stage.gate - 70 && (f.state === 'idle' || f.state === 'walk' || f.state === 'run')) return Btn.left; // still outside: come in
+  if (m.stage && f.team === 1 && f.x > m.stage.gate - 44 && (f.state === 'idle' || f.state === 'walk' || f.state === 'run')) return Btn.left; // still outside: come in
   let foe: Fighter | null = null, best = 1e9;
   for (const o of m.fighters) {
     if (o.team === f.team || o.hp <= 0) continue;
@@ -76,11 +76,12 @@ export function think(m: Match, f: Fighter): number {
     const k = { D: Btn.defend, F: toward, U: Btn.up, V: Btn.down, A: Btn.attack, J: Btn.jump } as Record<string, number>;
     return seq(...[...input].map(c => k[c]));
   }
+  if (m.stage && f.team === 1 && ready) return hunt(m, f, goal, waiting, down);
   const keep = f.char === 'godschalk' && !f.ammo ? undefined : CHARACTERS[f.char].range; // out of bullets: go in
   let b = 0;
   if (down) { if (ax < 110) b |= away; }
   else if (rest && f.state !== 'run') { const stay = waiting ? 170 : 95; if (ax < stay - 15) b |= away; else if (ax > stay + 40) b |= toward; else if (f.face * dx < 0) b |= toward; if (waiting) return b; }
-  else if (f.state === 'run') { if (ax < 95 && az < 18 && chance(0.4)) b |= Btn.attack; else if (ax < 60) b |= away; }
+  else if (f.state === 'run') { if (f.face * dx < 0) b |= toward; else if (ax < 95 && az < 18 && chance(0.4)) b |= Btn.attack; else if (ax < 60) b |= away; }
   else if (keep && ax < keep[0] && foe.state !== 'dizzy' && foe.state !== 'wall' && f.x > 90 && f.x < m.width - 90 && ax > 40) b |= away;
   else if (keep && ax < keep[1] + 60 && ax > keep[0]) { if (f.face * dx < 0) b |= toward; else if (az < 12 && chance(grunt ? 0.05 : f.ammo > 0 || f.char === 'cod1eh' ? 0.1 : 0.02)) b |= Btn.attack; if (ax > keep[1]) b |= toward; }
   else if (ax > 260 && az < 60 && chance(0.05)) return seq(toward, toward);
@@ -90,5 +91,21 @@ export function think(m: Match, f: Fighter): number {
     if (f.face * dx < 0) b |= toward;
     else if (chance(grunt ? 0.07 : boss ? 0.12 : 0.22)) b |= Btn.attack;
   }
+  return b;
+}
+
+/** Enemies of stage mode want one thing: the hero. They never walk off; who has to wait for his turn circles close by,
+ *  the archer looks for a free line, and everybody else goes in. */
+function hunt(m: Match, f: Fighter, foe: Fighter, waiting: boolean, down: boolean): number {
+  const c = CHARACTERS[f.char], dx = foe.x - f.x, dz = foe.z - f.z, ax = Math.abs(dx), az = Math.abs(dz), toward = dx > 0 ? Btn.right : Btn.left, ahead = f.face * dx > 0, chance = (p: number) => random(m) < p;
+  const lane = az > 6 ? (dz > 0 ? Btn.down : Btn.up) : 0;
+  if (f.state === 'run') { if (!ahead) return toward; return ax < 92 && az < 18 && !down && chance(0.35) ? Btn.attack : ax < 46 ? (toward === Btn.right ? Btn.left : Btn.right) : lane; } // the opposite button brakes
+  if (ax > 230 && chance(waiting ? 0.03 : 0.07)) { f.ai.buttons = toward * 128 + toward; return 0; }
+  const spot = c.range && !waiting ? c.range[1] - 40 : waiting ? 92 + (f.id % 3) * 22 : down ? 58 : 44; // how close he wants to be
+  let b = ax > spot ? toward : ahead ? 0 : toward;
+  if (waiting && ax < 150) { if (m.tick % 90 < 45 === (f.id % 2 === 0) && f.z > 14) b |= Btn.up; else if (f.z < m.depth - 14) b |= Btn.down; return b; } // round and round, looking for an opening
+  b |= lane; if (down) return b;
+  if (c.range && ahead && ax > 70 && ax < c.range[1] + 30 && az < 12) return chance(0.07) ? Btn.attack : b;
+  if (ahead && ax < (c.boss ? 88 : 74) && az < 15 && chance(c.boss ? 0.12 : 0.075)) return Btn.attack;
   return b;
 }

@@ -67,7 +67,7 @@ Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 uni
 
 - Buttons pressed a little early still count (`EARLY` in `src/sim/sim.ts`), also during hit-stop. A plain blow that lands can go straight into any special; its end can be left by walking, jumping or blocking.
 - A mix of Streets of Rage and Little Fighter: energy hardly comes back by waiting, but every plain blow that lands gives some. Shots fly less far, areas hurt less the more people are in them, and a blow knocks small shots out of the air (`SWAT`).
-- Kries's run kick is his own drawing (`tools/make_firzen_kick.py`). A new shadow throws two void daggers.
+- Kries's run kick follows his own six drawings over Firzen's sheet; it has to be on the same model as his other moves (an earlier redraw had another head and coat). A new shadow throws two void daggers.
 - Kries is the combo fighter: five plain hits (jab, straight, knee, cut, finisher), up + attack in between launches, attack follows into the air for three more, and D J A after a hit trades places with the shadow and goes on with the knee. Blows on the ground stop in front of an opponent instead of walking through him.
 
 ## Look

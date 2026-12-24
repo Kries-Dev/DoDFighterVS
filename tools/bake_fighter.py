@@ -56,7 +56,7 @@ KRIES={
  'cross':('punch',[24,26,28,30,34,38,40],'cell','ground'),
  'finish':('finish',[7,9,13,17,19,21,25,29,31,33,35,38],'cell','ground'),
  'cut':('flurry',[3,9,10,11,16,17,22,23,24,28,29,30,32,34,36,37,38,40],'cell','ground'),
- 'kick':('firzen',range(6),'cell','ground'),   # his own run kick, tools/make_firzen_kick.py
+ 'kick':('firzen',[8,10,11,12,14,16,18,21,28,34,44,47,49],'cell','ground'),   # his own run kick (after his six drawings), AutoSprite "firzenA"
  'round':('round',[7,10,13,16,18,19,22,25,28,31],'mid','body'),
  'drawcut':('drawcut',[19,21,22,23,24,26,30,38],'cell','ground'),
  'sheathe':('sword1',[24,34,38,39,40,42,46],'cell','ground'),
@@ -264,7 +264,7 @@ def body(f):
     m=((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
     n,l,s,_=cv2.connectedComponentsWithStats(m); return l==1+np.argmax(s[1:,4])
 items=[]; meta={}; same={}
-BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62} if WHO=='kries' else {}      # sheets in another scale: px a unit, feet where the clip says
+BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {}      # sheets in another scale: px a unit, feet where the clip says
 N0,F0=dict(NAT),dict(FOOT)
 for clip,(sh,fr,ax,ay) in C.items():
     if not os.path.exists(f'{DIR}/{sh}.png'): print('MISSING',sh); continue
