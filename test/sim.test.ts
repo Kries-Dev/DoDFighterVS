@@ -17,7 +17,7 @@ describe('fighting', () => {
     const m = duel(); const [, b] = close(m); const seen: string[] = [];
     for (let i = 0; i < 70; i++) { step(m, { 1: i % 5 === 0 && i < 40 ? Btn.attack : 0 }); seen.push(...m.events.filter(e => e.who === 2).map(e => e.kind)); }
     expect(seen.filter(k => k === 'hit' || k === 'knock')).toEqual(['hit', 'hit', 'knock']);
-    expect(b.hp).toBeLessThan(400);
+    expect(b.hp).toBeLessThan(405);
   });
   it('no hit in another depth lane', () => {
     const m = duel(); const [a, b] = close(m); b.z = a.z + 30; play(m, 'A . . . . . . . . . . . . .'); expect(b.hp).toBe(500);

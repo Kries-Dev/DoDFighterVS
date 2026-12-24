@@ -13,10 +13,11 @@ import j4jc3Data from './assets/hd/j4jc3.json';
 import godschalkData from './assets/hd/godschalk.json';
 import evsfanData from './assets/hd/evsfan.json';
 import evshuntData from './assets/hd/evshunt.json';
+import ironhideData from './assets/hd/ironhide.json';
 import mfxData from './assets/hd/mfx.json';
 import gfxData from './assets/hd/gfx.json';
 import { createMatch, createStage, practice, toMiddle, Entry, step } from './sim/sim';
-import { HEROES } from './sim/moves';
+import { CHARACTERS, HEROES } from './sim/moves';
 import { STAGES } from './sim/stage';
 import { Btn, GameEvent, Match, TICK_RATE } from './sim/types';
 import { Effects } from './view/fx';
@@ -54,7 +55,7 @@ let match: Match, views: FighterView[] = [], playing = false, paused = false, sl
 
 // The drawings of a fighter are heavy, so only those in the ring stay in memory.
 interface Pack { ppu?: number; pages: number; h: number[]; clips: unknown }
-const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData } };
+const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData } };
 const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData };
 const sizes = new Map<Atlas, number>();
 /** How large the drawings need to be on this screen: 7.4 pixels a unit is the original. */
@@ -91,6 +92,7 @@ async function start(entries: Entry[] | null, train = false, net: Room | null = 
   if (net?.game) match = net.game.match;
   if (train) practice(match, drill.does, drill.energy);
   place = stage && fort ? fort : street; street.group.visible = place === street; if (fort) fort.group.visible = place === fort; fx.wet = place.wet === 1; sound.setTrack(place.music);
+  boss = 0;
   views = []; sync();
   slots = net ? [net.myFighter] : match.fighters.filter(f => !f.cpu).map(f => f.id);
   accumulator = 0; combos.clear(); buildHud(); if (stage) { cam.x = 0; }
@@ -164,6 +166,7 @@ let accumulator = 0, last = 0, time = 0, slow = 0;
 const cam = { x: 800, h: 300 };
 // hits in a row on one fighter, shown on the side of the one who deals them
 const combos = new Map<number, number>();
+let boss = 0; // the one who has been announced
 let comboText = ['', ''], comboUntil = [0, 0];
 function tick(): boolean {
   let events: GameEvent[];
@@ -173,6 +176,7 @@ function tick(): boolean {
     waitSince = 0; events = news; match = room.game.match;
   } else { const inputs: Record<number, number> = {}; slots.forEach((id, i) => { inputs[id] = input.read(i); }); step(match, inputs); events = match.events; }
   if (views.length !== match.fighters.length || views.some((v, i) => v.id !== match.fighters[i].id)) sync();
+  if (match.stage && playing && !boss) { const b = match.fighters.find(f => CHARACTERS[f.char].boss); if (b) { boss = b.id; hud.enter(match, b); sound.setTrack('music/boss.mp3'); say(CHARACTERS[b.char].name, false, 'Boss'); } }
   match.fighters.forEach((f, i) => views[i].snap(f));
   for (const f of match.fighters) if (['idle', 'walk', 'run', 'getup', 'defend', 'dead'].includes(f.state)) combos.delete(f.id);
   for (const e of events) {

@@ -56,7 +56,7 @@ KRIES={
  'cross':('punch',[24,26,28,30,34,38,40],'cell','ground'),
  'finish':('finish',[7,9,13,17,19,21,25,29,31,33,35,38],'cell','ground'),
  'cut':('flurry',[3,9,10,11,16,17,22,23,24,28,29,30,32,34,36,37,38,40],'cell','ground'),
- 'kick':('kick',[8,10,11,12,16,24,32,36,38,40],'cell','ground'),
+ 'kick':('firzen',range(6),'cell','ground'),   # his own run kick, tools/make_firzen_kick.py
  'round':('round',[7,10,13,16,18,19,22,25,28,31],'mid','body'),
  'drawcut':('drawcut',[19,21,22,23,24,26,30,38],'cell','ground'),
  'sheathe':('sword1',[24,34,38,39,40,42,46],'cell','ground'),
@@ -224,10 +224,34 @@ EVSHUNT={
  'shoot':('shoot',[4,8,11,14,18,24,30,38,42,46,49,53],'cell','ground'),
  'kick':('kick',[17,20,22,23,24,26,29,31,33,36,39],'cell','ground'),
 }
-CFG={'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1)}
+IRON={
+ 'idle':('s1',range(4,50,4),'cell','ground'),
+ 'walk':('s3',range(0,27,2),'cell','ground'),
+ 'run':('run2',[20,21,22,24,25,26,27,28,29,31,32,33],'clip','ground'),
+ 'squat':('s1',[4,8],'cell','ground'),
+ 'rise':('s6',[34,36],'mid','body'),
+ 'apex':('s6',[34,36,38],'mid','body'),
+ 'down':('s6',[36],'mid','body'),
+ 'land':('s1',[4,8],'cell','ground'),
+ 'block':('s8',[20,24,40],'cell','ground'),
+ 'hurt':('s6',[30,33,36,40,44],'cell','ground'),
+ 'fly':('s0',[33,35,37,39],'mid','body'),
+ 'drop':('s0',[41,43,45],'mid','body'),
+ 'thud':('s0',[46,48,50,52],'mid','ground'),
+ 'lie':('s0',[55],'mid','ground'),
+ 'wall':('s0',[33,34,35,36,37,38,39],'mid','body'),
+ 'getup':('getup',[2,6,8,10,12,14,18,24,28,30,33,37],'blend','ground'),
+ 'swing':('s4',[4,7,10,12,14,16,18,20,22],'cell','ground'),
+ 'chop':('s4',[22,24,26,28,30,32,34,40,44,48],'cell','ground'),
+ 'upper':('s10',[12,15,18,20,22,24,27,32,38,41,44,48],'cell','ground'),
+ 'thrust':('thrust',[20,21,22,23,24,25,26,28,30,36,24,20],'cell','ground'),
+ 'slam':('s5',[4,7,10,14,20,26,28,30,38,40,43,47,52,55],'cell','ground'),
+ 'roar':('s7',[4,8,11,14,18,24,32,40,48,55],'cell','ground'),
+}
+CFG={'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
-EVS=WHO.startswith('evs')                                          # drawn larger: 9.07 px a unit, feet where the clip says
-if EVS: NAT={768:9.07}
+EVS=WHO.startswith('evs') or WHO=='ironhide'                                          # drawn larger: 9.07 px a unit, feet where the clip says
+if EVS: NAT={768:5.9 if WHO=='ironhide' else 9.07}
 sheets={}
 def sheet(n):
     if n not in sheets: sheets[n]=(cv2.imread(f'{DIR}/{n}.png',cv2.IMREAD_UNCHANGED),json.load(open(f'{DIR}/{n}.json'))['frames'])
@@ -271,10 +295,10 @@ for clip,(sh,fr,ax,ay) in C.items():
         if clip=='air':                                             # landing dust doesn't belong in the air
             low=(f[...,:3].min(2)>120)&(np.arange(N)[:,None]>bot-N*.09); f[low]=0
         e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/40,0,1)
-        if not EVS: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
+        if not EVS or WHO=='ironhide': f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
         bot=np.percentile(ys,99.8); foot=xs[ys>bot-N*.05]; L.append([f,N,xs.mean(),(foot.min()+foot.max())/2,bot])
     for i,(f,N,mid,feet,bot) in enumerate(L):
-        q=N/2; x={'cell':q,'mid':mid,'feet':feet,'clip':np.mean([l[2] for l in L]),'blend':L[0][2]+(q-L[0][2])*min(1,i/6)}[ax]
+        q=N/2 if WHO!='ironhide' else N*.433; x={'cell':q,'mid':mid,'feet':feet,'clip':np.mean([l[2] for l in L]),'blend':L[0][2]+(q-L[0][2])*min(1,i/6)}[ax]
         y=FOOT[N] if ay=='ground' else bot
         if clip=='rising' and fr[i]<11: y=FOOT[N]
         a=f[...,3]; ys,xs=np.where(a>8); x0,x1,y0,y1=max(0,xs.min()-4),min(N,xs.max()+5),max(0,ys.min()-4),min(N,ys.max()+5)
@@ -288,7 +312,7 @@ for clip,(sh,fr,ax,ay) in C.items():
         # colour bleeds out under the transparent edge, so nothing gets a fringe
         solid=(al>200).astype('uint8'); _,lab=cv2.distanceTransformWithLabels(1-solid,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
         yy,xx=np.where(solid>0); lut=np.zeros(lab.max()+1,int); lut[lab[yy,xx]]=np.arange(len(yy)); src=lut[lab]; rgb=c[...,:3].copy(); lo=al<=120; rgb[lo]=c[...,:3][yy[src],xx[src]][lo]
-        w,h=round((x1-x0)*s),round((y1-y0)*s); big=cv2.resize(up(rgb[...,::-1]) if N<1536 and not EVS else rgb[...,::-1],(w,h),interpolation=cv2.INTER_AREA)[...,::-1]
+        w,h=round((x1-x0)*s),round((y1-y0)*s); big=cv2.resize(up(rgb[...,::-1]) if N<1536 and (not EVS or WHO=='ironhide') else rgb[...,::-1],(w,h),interpolation=cv2.INTER_AREA)[...,::-1]
         A=cv2.resize(cv2.GaussianBlur(al,(3,3),.7).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)/255; A=np.clip((A-.5)*1.5+.46,0,1)
         out=np.dstack([big,(A*255).astype('uint8')]); cv2.imwrite(key+'.png',out); items.append((out,(sh,fr[i])))
     meta[clip]=[None]*len(L); print(clip,len(L),flush=True)
@@ -300,15 +324,18 @@ for f,k in items:
     if pg is None or X+w+4>P:
         if pg is not None: X=0; Y+=SH+4
         SH=h
-    if pg is None or Y+h>P: pg=np.zeros((P,P,4),'uint8'); pages.append(pg); X=Y=0; SH=h
+    if pg is None or Y+h>P-(250 if EVS else 0): pg=np.zeros((P,P,4),'uint8'); pages.append(pg); X=Y=0; SH=h
     pg[Y:Y+h,X:X+w]=f; 
-    t=turned(f) if EVS else None
+    t=turned(f,WHO=='ironhide') if EVS else None
     if t: turns.append((len(pages)-1,t,[(c,i) for c,i,_,_ in same[k]]))
     elif EVS: print('no letters',k)
     for c,i,ax,ay in same[k]: meta[c][i]=[len(pages)-1,X,Y,w,h,round(ax,1),round(ay,1)]
-    X+=w+4; used=Y+SH
+    X+=w+4; used=Y+SH+(250 if EVS else 0)
 for n in range(len(pages)):                                         # turned letters go into the gaps of the same page
-    full=cv2.copyMakeBorder((pages[n][...,3]>0).astype('uint8'),0,0,0,0,0)
+    full=np.zeros((P,P),'uint8')                                   # whole rectangles are taken, also their empty corners
+    for M in meta.values():
+        for m in M:
+            if m and m[0]==n: full[m[2]:m[2]+m[4],m[1]:m[1]+m[3]]=1
     if n==len(pages)-1: full[(used+3)//4*4:]=1
     for pn,(t,tx,ty),who in turns:
         if pn!=n: continue

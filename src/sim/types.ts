@@ -33,7 +33,9 @@ export interface Fighter {
   freeze: number;         // hit-stop ticks
   buttons: number;        // held last tick
   taps: number[];         // recent fresh presses: button * 1000000 + tick
-  buffer: number;         // tick until which a buffered attack stays valid
+  buffer: number;         // tick until which a buffered attack stays valid; the next four do the same for jump, defend and a special
+  jumpBuf: number; defBuf: number; want: string; wantUntil: number;
+  landed: boolean;        // the current move has hit somebody
   hurtSide: 0 | 1;
   charge: number;         // ticks a held special has been charged
   shadow: { x: number; z: number; face: 1 | -1; t: number } | null; // Kries leaves one behind; it copies some specials
@@ -57,6 +59,7 @@ export interface Shot {
   face: 1 | -1;
   t: number;
   hits: Record<number, number>;
+  power: number;          // the shadow's copies are weaker
   dead: boolean;
   done: boolean;          // the closing cut has landed
 }

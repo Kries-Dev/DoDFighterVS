@@ -6,16 +6,16 @@ export type Cue = [name: string, vol?: number, rate?: number, delay?: number];
 const WOMEN = ['mathilde'];
 const voice = (f: Fighter | undefined, what: 'effort' | 'hurt'): string => !f ? `${what}_m` : WOMEN.includes(f.char) ? `${what}_f` : `${what}_m`;
 /** J4Jc3 is a deep little barrel; everybody has his own height of voice. */
-const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, evsfan: 1.08, evshunt: 0.92 };
+const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72 };
 const FISTS = ['kries:slash1', 'kries:slash2'];
-const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow'];
+const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'dagger', 'edge'];
 const TICKING = ['flame', 'beam', 'sphere', 'cut'];
 
 /** What a blow or shot is made of. */
 export function material(how: string): 'blade' | 'wood' | 'heavy' | 'fist' {
   const [char, move] = how.split(':');
   if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' ? 'fist' : 'heavy';
-  if (char === 'darthnox' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind') return 'blade';
+  if (char === 'darthnox' || char === 'ironhide' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind') return 'blade';
   if (char === 'mathilde') return 'wood';
   return char === 'j4jc3' ? 'heavy' : 'fist';
 }

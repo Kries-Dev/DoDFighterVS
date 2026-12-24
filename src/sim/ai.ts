@@ -7,6 +7,7 @@ type Habit = [input: string, near: number, far: number, depth: number, mp: numbe
 const up = (h: number) => (_: Fighter, o: Fighter) => o.y > h, low = (_: Fighter, o: Fighter) => o.y <= 30;
 const hurt = (f: Fighter, _: Fighter, m: Match) => m.fighters.some(o => o.team === f.team && o.hp > 0 && !o.summon && o.hp < CHARACTERS[o.char].hp * 0.65);
 const HABITS: Record<string, Habit[]> = {
+  ironhide: [['DUA', 0, 82, 20, 50, 0.1, up(20)], ['DUA', 0, 82, 18, 50, 0.012, low], ['DVA', 0, 80, 34, 90, 0.012], ['DFJ', 130, 290, 16, 60, 0.035], ['DFA', 130, 340, 60, 70, 0.022]],
   darthnox: [['DVA', 0, 75, 20, 75, 0.12, up(30)], ['DVA', 0, 75, 20, 75, 0.012, low], ['DUA', 0, 65, 16, 140, 0.02], ['DFA', 140, 400, 14, 120, 0.03], ['DFJ', 90, 200, 16, 150, 0.025]],
   kries: [['DVJ', 0, 80, 16, 110, 0.09, up(20)], ['DVJ', 0, 80, 16, 110, 0.018, low], ['DUAA', 0, 90, 28, 120, 0.012], ['DFA', 60, 170, 14, 80, 0.025], ['DFJ', 90, 280, 16, 120, 0.03], ['DVA', 130, 440, 60, 220, 0.03, (f, o) => f.face * (o.x - f.x) > 0]],
   mathilde: [['DVA', 0, 80, 16, 70, 0.1, up(20)], ['DVA', 0, 80, 16, 70, 0.02, low], ['DFA', 90, 205, 12, 80, 0.045], ['DUA', 160, 520, 70, 150, 0.03], ['DUJ', 60, 200, 22, 190, 0.03], ['DVJ', 180, 700, 190, 300, 0.02, (f, _, m) => !m.fighters.some(o => o.team === f.team && o.summon)], ['DJA', 90, 210, 16, 60, 0.02]],
@@ -36,9 +37,9 @@ export function think(m: Match, f: Fighter): number {
     if (d < best) { best = d; foe = o; }
   }
   if (!foe) return 0;
-  const goal = foe, grunt = !!CHARACTERS[f.char].grunt;
+  const goal = foe, boss = !!CHARACTERS[f.char].boss, grunt = !!CHARACTERS[f.char].grunt && !boss;
   // one at a time: whoever is closest fights, the others wait their turn a few steps away
-  const waiting = !f.summon && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && !a.summon && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 120 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length > (grunt ? 1 : 0);
+  const waiting = !f.summon && !boss && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && !a.summon && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 120 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length > (grunt ? 1 : 0);
   const dx = foe.x - f.x, dz = foe.z - f.z;
   const ax = Math.abs(dx), az = Math.abs(dz);
   const toward = dx > 0 ? Btn.right : Btn.left, away = dx > 0 ? Btn.left : Btn.right;
@@ -83,7 +84,7 @@ export function think(m: Match, f: Fighter): number {
   if (az > 7 && f.state !== 'run') b |= dz > 0 ? Btn.down : Btn.up;
   if (ready && !down && !rest && ax < 78 && az < 15 && f.state !== 'run') {
     if (f.face * dx < 0) b |= toward;
-    else if (chance(grunt ? 0.07 : 0.22)) b |= Btn.attack;
+    else if (chance(grunt ? 0.07 : boss ? 0.12 : 0.22)) b |= Btn.attack;
   }
   return b;
 }

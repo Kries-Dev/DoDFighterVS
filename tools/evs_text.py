@@ -2,9 +2,10 @@
 The disc is symmetrical, so only the letters need it. turned(frame) -> (patch bgra, x, y) or None."""
 import cv2, numpy as np
 el=lambda n: cv2.getStructuringElement(2,(n,n))
-def letters(f):
+def letters(f,purple=False):
     a=f[...,3]; c=f[...,:3].astype(int); H,W=a.shape; solid=a>60; hi=c.max(2); lo=c.min(2)
     pur=((c[...,0]-c[...,1]>50)&(c[...,0]>80)&(c[...,0]>c[...,2]+12)&solid).astype('uint8'); dark=(hi<92)&solid
+    if purple: dark|=(c[...,0]<128)&(c[...,0]>c[...,1]+18)&solid; pur&=(c[...,0]>132)                 # his shirt is purple too, darker than the disc
     white=((lo>118)&(hi-lo<56)&(a>200)).astype('uint8'); n,l,s,m=cv2.connectedComponentsWithStats(white,connectivity=4)
     pn,pl,ps,_=cv2.connectedComponentsWithStats(cv2.morphologyEx(pur,cv2.MORPH_CLOSE,el(13))); disc=np.zeros((H,W),'uint8')
     for q in range(1,pn):                                                              # a disc lies on black cloth and has white in or round it
@@ -27,8 +28,8 @@ def letters(f):
     if not T.any(): return None
     n,l,s,m=cv2.connectedComponentsWithStats(cv2.dilate(T.astype('uint8'),el(13))); w=[T[l==q].sum() for q in range(1,n)]; T&=l==1+int(np.argmax(w))
     return (T,dark,disc) if T.sum()>70 else None
-def turned(f):
-    L=letters(f)
+def turned(f,purple=False):
+    L=letters(f,purple)
     if L is None: return None
     T,dark,disc=L; H,W=T.shape; yy,xx=np.mgrid[:H,:W]; ys,xs=np.where(T); o=np.array([xs.mean(),ys.mean()]); dy,dx=np.where(disc>0); u0=o-np.array([dx.mean(),dy.mean()]); u0/=np.hypot(*u0); best=None
     soft=cv2.GaussianBlur(T.astype('float32'),(0,0),2.2); base=.6*np.degrees(np.arctan2(u0[0],u0[1]))

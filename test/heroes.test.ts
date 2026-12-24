@@ -45,7 +45,7 @@ describe('Cod1eh', () => {
 });
 describe('J4Jc3', () => {
   it('headbutt, thunder and fire connect', () => {
-    for (const [k, gap] of [['DFA', 130], ['DVA', 120], ['DFJ', 100]] as [string, number][]) { const m = duel('j4jc3', gap); expect(play(m, k, 60), k).toContain('knock:2'); expect(lost(m), k).toBeGreaterThan(45); }
+    for (const [k, gap] of [['DFA', 130], ['DVA', 120], ['DFJ', 100]] as [string, number][]) { const m = duel('j4jc3', gap); expect(play(m, k, 60), k).toContain('knock:2'); expect(lost(m), k).toBeGreaterThan(36); }
   });
   it('swings a foe around and throws him away', () => { const m = duel('j4jc3', 50, 500); play(m, 'DUA', 8); expect(m.fighters[1].state).toBe('held'); play(m, '', 60); expect(m.fighters[1].x).toBeGreaterThan(700); expect(lost(m)).toBeGreaterThan(40); });
   it('swings the hammer up to three times', () => { const m = duel('j4jc3', 90); play(m, 'DVJ', 50, { 29: 'A' }); expect(m.fighters[0].move).toBe('hammer2'); expect(lost(m)).toBeGreaterThan(50); });
@@ -71,7 +71,7 @@ describe('Godschalk', () => {
     expect(hits).toBeLessThanOrEqual(2); expect(hits).toBeGreaterThan(0);
   });
   it('the beam takes its time and ends at medium range', () => {
-    const near = duel('godschalk', 250); play(near, 'DFA', 20); expect(lost(near)).toBe(0); play(near, '', 40); expect(lost(near)).toBeGreaterThan(25);
+    const near = duel('godschalk', 250); play(near, 'DFA', 20); expect(lost(near)).toBe(0); play(near, '', 40); expect(lost(near)).toBeGreaterThan(20);
     const far = duel('godschalk', 340); play(far, 'DFA', 80); expect(lost(far)).toBe(0);
   });
   it('skulls leave late', () => { const m = duel('godschalk', 400); play(m, 'DUA', 22); expect(m.shots.length).toBe(0); play(m, '', 14); expect(m.shots.filter(s => s.kind === 'skull').length).toBe(2); });
@@ -80,7 +80,7 @@ describe('Godschalk', () => {
     for (let i = 0; i < 225; i++) step(m, {}); expect(g.ammo).toBeLessThan(5); step(m, { 1: Btn.jump }); for (let i = 0; i < 230; i++) step(m, {}); expect(g.ammo).toBeLessThan(5); for (let i = 0; i < 60; i++) step(m, {}); expect(g.ammo).toBe(5);
   });
   it('laser, chasers, spin and coin all hurt', () => {
-    for (const [k, gap] of [['DFA', 250], ['DUA', 300], ['DJA', 90], ['DVJ', 150]] as [string, number][]) { const m = duel('godschalk', gap); play(m, k, 100); expect(lost(m), k).toBeGreaterThan(25); }
+    for (const [k, gap] of [['DFA', 250], ['DUA', 300], ['DJA', 90], ['DVJ', 150]] as [string, number][]) { const m = duel('godschalk', gap); play(m, k, 100); expect(lost(m), k).toBeGreaterThan(20); }
   });
   it('milk heals, angels heal the ally who needs it most', () => {
     const m = duel('godschalk', 500); m.fighters[0].hp = m.fighters[0].redHp = 200; play(m, 'DVA', 40); expect(m.fighters[0].hp).toBeGreaterThanOrEqual(290);

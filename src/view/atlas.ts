@@ -50,6 +50,7 @@ void main(){
   if (uArc > .5) { float t = smoothstep(uArc > 1.5 ? .86 : dark ? .74 : .55, uArc > 1.5 ? .97 : dark ? .92 : .85, min(col.r, min(col.g, col.b))); vec3 k2 = (uSwap > .5 && uSwap < 1.5) || (uSwap > 3.5 && uSwap < 7.5) ? vec3(1., .72, .55) : vec3(.62, .84, 1.); float q = pow(max(col.r, max(col.g, col.b)), 3.5); col = mix(col, mix(k2 * .55, vec3(1.), q * .85) , t); }
   if (uLit > .5) {
     col = pow(col, vec3(dark ? .96 : .86)) * 1.08; col *= mix(vec3(1.), uAmb, .45);
+    if (uArc < .5) col -= max(col - .74, 0.) * .55; // white trousers keep their folds
     vec2 o = uRimDir * uTexel * vec2(mix(1., -1., uFlip), 1.); float e = clamp(c.a - at(p + o).a, 0., 1.), e2 = clamp(c.a - at(p + o * vec2(-1., .4)).a, 0., 1.);
     col += uRim * e * (dark ? .42 : .62) + uRim.zxy * e2 * .12;
   }
