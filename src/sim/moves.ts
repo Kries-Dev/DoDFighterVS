@@ -26,10 +26,10 @@ export interface Move {
   shatters?: [number, number];            // breaks everything that flies at him
   leaves?: number;                        // tick at which a shadow stays behind
   swap?: number;                          // tick at which fighter and shadow trade places
-  sounds?: [number, 'mach' | 'dig' | 'pull' | 'draw' | 'click' | 'whistle' | 'fire' | 'throw'][];
+  sounds?: [number, 'mach' | 'dig' | 'pull' | 'draw' | 'click' | 'whistle' | 'fire' | 'throw' | 'roar'][];
   jump?: { move: string; from: number };  // pressing jump goes on into this
   grab?: { from: number; to: number; box: [number, number, number, number]; z?: number; then: string }; // catches through a block
-  carry?: 'swing' | 'drop' | 'lift' | 'mount';               // what happens to the one in his grip
+  carry?: 'swing' | 'drop' | 'lift' | 'mount' | 'hug';               // what happens to the one in his grip
   release?: { at: number; dmg: number; vx: number; vy: number };
   pounds?: { at: number[]; dmg: number };  // blows on the one he sits on
   slam?: { dmg: number; vy: number };     // landing drives the one in his grip into the ground
@@ -38,6 +38,11 @@ export interface Move {
   teleport?: number;                      // tick at which he appears behind the nearest foe
   heal?: { at: number; hp: number };
   summon?: { at: number; hp: number; ticks: number };
+  raises?: { at: number; x: number };     // an earth pillar comes up this far in front of him
+  shields?: { at: number; ticks: number; shots: number }; // an earth shield that swallows this many shots
+  needs?: number;                         // only with this share of his health or less
+  becomes?: { at: number; char: string; move: string }; // another fighter from here on
+  lands?: ShotSpec;                       // comes out where he lands
   invuln?: [number, number];
   slips?: [number, number];               // everything that is shot or thrown passes through him
   steer?: number;                         // can be moved while it lasts
@@ -84,6 +89,7 @@ export interface Character {
   walk: number; walkZ: number; run: number; runZ: number;
   jumpV: number; jumpVx: number; jumpVz: number; dashV: number; dashVx: number;
   boss?: boolean;                         // light blows hurt him but do not stop him
+  form?: string;                          // what this fighter turns into another one for: not chosen in the menu
   grunt?: boolean;                        // an enemy of stage mode, not a hero
   far?: { move: string; gap: number };    // attack with nobody closer than this
   magazine?: number;                      // free shots before each one costs MP
@@ -132,6 +138,15 @@ export const SHOTS: Record<string, ShotKind> = {
   vine: { vx: 0, life: 28, from: 3, dmg: 46, stagger: 90, push: 3, lift: 15, box: [-36, 44, 0, 150], z: 22, pierce: true, every: 99 },
   bug: { vx: 2.6, life: 95, ends: 'boom', creeps: true, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-20, 20, 0, 30], z: 16, pierce: true, every: 99 },
   boom: { vx: 0, life: 14, dmg: 62, stagger: 90, push: 14, lift: 10, box: [-84, 84, 0, 130], z: 42, pierce: true, every: 99 },
+  // CraggHack
+  tremor: { vx: 0, life: 10, dmg: 36, stagger: 90, push: 8, lift: 11, box: [-84, 84, 0, 14], z: 34, pierce: true, every: 99 },
+  spire: { vx: 0, life: 6, dmg: 28, stagger: 90, push: 7, lift: 12, box: [-32, 32, 0, 90], z: 22, pierce: true, every: 99 },
+  rubble: { vx: 0, life: 12, dmg: 36, stagger: 90, push: 13, lift: 9, box: [-78, 78, 0, 110], z: 34, pierce: true, every: 99 },
+  plates: { vx: 0, life: 22, dmg: 50, stagger: 90, push: 18, lift: 10, box: [-125, 125, 0, 130], z: 46, pierce: true, every: 99 },
+  // Cragg EX
+  spike: { vx: 0, life: 20, dmg: 24, stagger: 90, push: 3, lift: 10, box: [-28, 28, 0, 74], z: 20, pierce: true, every: 99 },
+  crater: { vx: 0, life: 12, dmg: 34, stagger: 90, push: 12, lift: 10, box: [-88, 88, 0, 30], z: 36, pierce: true, every: 99 },
+  boulder: { vx: 14, vy: 4.5, g: 0.75, life: 60, dmg: 52, stagger: 90, push: 16, lift: 8, box: [-30, 30, -6, 44], z: 22, pierce: true, every: 99 },
   // Godschalk
   bullet: { vx: 42, life: 7, dmg: 13, stagger: 10, push: 2, lift: 0, box: [-24, 24, 46, 68], z: 13, pierce: false, every: 99 },
   beam: { vx: 0, life: 27, follow: true, grow: 3, dmg: 9, stagger: 9, push: 4, lift: 0, box: [44, 250, 40, 74], z: 17, pierce: true, every: 4, last: { at: 23, dmg: 26, push: 17, lift: 8 } },
@@ -467,6 +482,95 @@ const jeth: Character = {
   specials: { DFA: 'carrot', DFJ: 'furrow', DUA: 'scoop', DDA: 'lariat', DDJ: 'friend' },
 };
 
+// A quarryman in a mining suit. The slowest and the hardest to bring down; the ground fights with him.
+const cragg: Character = {
+  name: 'CraggHack',
+  hp: 650, mp: 500,
+  walk: 4.7, walkZ: 2.5, run: 8.8, runZ: 1.5, step: 9, tall: 94,
+  jumpV: 15, jumpVx: 7.5, jumpVz: 2.9, dashV: 10, dashVx: 15,
+  armor: 0.9,
+  moves: {
+    slash1: { ticks: 16, swing: [3], next: { move: 'slash2', from: 8 }, drive: [{ from: 2, to: 5, vx: 4 }],
+      hits: [{ from: 4, to: 7, box: [0, 80, 34, 88], dmg: 28, stagger: 22, push: 4, stop: 5 }] },
+    slash2: { ticks: 18, swing: [4], next: { move: 'slash3', from: 9 }, drive: [{ from: 3, to: 6, vx: 5 }],
+      hits: [{ from: 5, to: 8, box: [0, 82, 34, 88], dmg: 32, stagger: 16, push: 3, stop: 5 }] },
+    slash3: { ticks: 34, swing: [9], drive: [{ from: 6, to: 11, vx: 5 }],
+      hits: [{ from: 11, to: 15, box: [0, 84, 0, 120], z: 20, dmg: 58, stagger: 90, push: 14, lift: 9, stop: 12 }] },
+    runSlash: { ticks: 30, swing: [4], drive: [{ from: 0, to: 11, vx: 11 }],
+      hits: [{ from: 5, to: 12, box: [0, 92, 20, 84], dmg: 54, stagger: 90, push: 17, lift: 8, stop: 11 }] },
+    // belly first
+    airSlash: { ticks: 30, air: true, swing: [3],
+      hits: [{ from: 4, to: 24, box: [-34, 50, -10, 60], z: 20, dmg: 46, stagger: 90, push: 8, lift: 7, stop: 8 }] },
+    dashSlash: { ticks: 32, air: true, swing: [3],
+      hits: [{ from: 4, to: 26, box: [-34, 52, -10, 60], z: 20, dmg: 62, stagger: 90, push: 16, lift: 8, stop: 11 }] },
+    // D v A
+    stomp: { ticks: 32, mp: 70, swing: [9], shots: [{ at: 13, kind: 'tremor', x: 8, y: 0 }], hits: [] },
+    // D ^ A
+    hornup: { ticks: 36, mp: 70, swing: [8], invuln: [4, 10], drive: [{ from: 6, to: 11, vx: 6 }],
+      hits: [{ from: 9, to: 14, box: [-10, 84, 0, 142], z: 20, dmg: 48, stagger: 90, push: 4, lift: 17, stop: 11 }] },
+    // D > A: not far, but whoever stands in the way goes into the wall
+    ram: { ticks: 40, mp: 90, swing: [8], drive: [{ from: 8, to: 13, vx: 13 }],
+      hits: [{ from: 9, to: 16, box: [0, 92, 10, 90], z: 20, dmg: 60, stagger: 90, push: 23, lift: 8, stop: 13 }] },
+    // D ^ J: up with him, and down on top of him
+    skygrab: { ticks: 32, mp: 110, swing: [4], drive: [{ from: 3, to: 9, vx: 7 }], grab: { from: 5, to: 11, box: [0, 60, 0, 95], z: 17, then: 'skydrop' }, hits: [] },
+    skydrop: { ticks: 90, air: true, carry: 'hug', leap: { at: 7, vy: 20, vx: 4 }, invuln: [0, 70], slam: { dmg: 80, vy: 9 }, hits: [] },
+    // D v J
+    pillar: { ticks: 30, mp: 80, sounds: [[5, 'dig']], raises: { at: 11, x: 84 }, hits: [] },
+    // D > J
+    shield: { ticks: 26, mp: 70, sounds: [[4, 'dig']], shields: { at: 9, ticks: 150, shots: 4 },
+      hits: [{ from: 9, to: 12, box: [0, 72, 0, 90], dmg: 14, stagger: 30, push: 9, stop: 4 }] },
+    // D J A, with half his health or less
+    shed: { ticks: 40, needs: 0.5, invuln: [0, 40], sounds: [[2, 'roar']], shots: [{ at: 23, kind: 'plates', x: 0, y: 0 }], becomes: { at: 24, char: 'craggex', move: 'awake' }, hits: [] },
+  },
+  specials: { DFA: 'ram', DDA: 'stomp', DUA: 'hornup', DUJ: 'skygrab', DDJ: 'pillar', DFJ: 'shield', DJA: 'shed' },
+};
+
+// The same man without the suit: fast, furious, and nothing left that softens a blow.
+const craggex: Character = {
+  name: 'Cragg EX', form: 'cragg',
+  hp: 650, mp: 500,
+  walk: 6.5, walkZ: 3.3, run: 12.5, runZ: 2.1, step: 13, tall: 84,
+  jumpV: 17, jumpVx: 10, jumpVz: 3.7, dashV: 11, dashVx: 19,
+  armor: 1.04,
+  moves: {
+    awake: { ticks: 30, invuln: [0, 26], sounds: [[3, 'roar']], hits: [] },
+    slash1: { ticks: 11, swing: [2], next: { move: 'slash2', from: 5 }, drive: [{ from: 1, to: 3, vx: 5 }],
+      hits: [{ from: 3, to: 5, box: [0, 76, 34, 80], dmg: 23, stagger: 16, push: 3, stop: 3 }] },
+    slash2: { ticks: 12, swing: [2], next: { move: 'slash3', from: 6 }, drive: [{ from: 1, to: 4, vx: 5 }],
+      hits: [{ from: 3, to: 6, box: [0, 80, 34, 80], dmg: 25, stagger: 13, push: 3, stop: 3 }] },
+    slash3: { ticks: 15, swing: [2], next: { move: 'slash4', from: 8 }, drive: [{ from: 2, to: 5, vx: 5 }],
+      hits: [{ from: 4, to: 7, box: [0, 76, 30, 86], dmg: 27, stagger: 12, push: 3, stop: 4 }] },
+    slash4: { ticks: 25, swing: [5], drive: [{ from: 4, to: 8, vx: 6 }],
+      hits: [{ from: 6, to: 10, box: [0, 72, 20, 92], dmg: 46, stagger: 90, push: 15, lift: 8, stop: 11 }] },
+    runSlash: { ticks: 25, swing: [3], drive: [{ from: 0, to: 10, vx: 14 }],
+      hits: [{ from: 4, to: 11, box: [0, 84, 20, 84], dmg: 52, stagger: 90, push: 18, lift: 8, stop: 10 }] },
+    airSlash: { ticks: 20, air: true, swing: [3],
+      hits: [{ from: 3, to: 11, box: [-8, 72, -14, 80], dmg: 40, stagger: 60, push: 8, lift: 6, stop: 5 }] },
+    dashSlash: { ticks: 22, air: true, swing: [3],
+      hits: [{ from: 3, to: 13, box: [-8, 76, -14, 80], dmg: 58, stagger: 90, push: 17, lift: 8, stop: 10 }] },
+    // D > A: head down, straight through
+    rush: { ticks: 36, mp: 80, swing: [4, 10, 16], drive: [{ from: 3, to: 18, vx: 15 }],
+      hits: [{ from: 4, to: 15, box: [0, 80, 10, 86], z: 20, dmg: 13, stagger: 14, push: 13, every: 4, stop: 2 },
+             { from: 17, to: 21, box: [0, 92, 10, 86], z: 20, dmg: 36, stagger: 90, push: 20, lift: 8, stop: 11 }] },
+    // D v A: a crack runs away from his fist
+    fault: { ticks: 32, mp: 80, swing: [7], shots: [0, 1, 2, 3].map(i => ({ at: 11 + i * 3, kind: 'spike', x: 58 + i * 46, y: 0 })), hits: [] },
+    // D ^ A
+    landslide: { ticks: 40, mp: 80, air: true, swing: [5], invuln: [2, 9], leap: { at: 6, vy: 14.5, vx: 4 },
+      hits: [{ from: 5, to: 9, box: [-8, 74, -6, 124], z: 20, dmg: 36, stagger: 90, push: 4, lift: 16, stop: 7 },
+             { from: 12, to: 16, box: [-10, 78, -6, 124], z: 20, dmg: 24, stagger: 90, push: 6, lift: 9, stop: 5 }] },
+    // D > J
+    meteor: { ticks: 60, mp: 90, air: true, swing: [12], leap: { at: 3, vy: 16, vx: 7 }, plunge: { at: 13, vy: -17, vx: 11 }, lands: { at: 0, kind: 'crater', x: 14, y: 0 },
+      hits: [{ from: 13, to: 60, box: [0, 58, -20, 60], z: 18, dmg: 26, stagger: 90, push: 5, lift: 5, stop: 4 }] },
+    // D v J: tears a piece out of the street
+    boulder: { ticks: 38, mp: 90, sounds: [[6, 'dig']], swing: [19], shots: [{ at: 21, kind: 'boulder', x: 34, y: 78 }], hits: [] },
+    // D ^ J
+    avalanche: { ticks: 46, mp: 130, swing: [4, 8, 12, 16, 20, 27], drive: [{ from: 3, to: 24, vx: 4 }, { from: 25, to: 30, vx: 9 }],
+      hits: [{ from: 4, to: 23, box: [0, 80, 20, 86], z: 19, dmg: 13, stagger: 11, push: 4, every: 4, stop: 2 },
+             { from: 28, to: 32, box: [0, 90, 10, 90], z: 20, dmg: 44, stagger: 90, push: 21, lift: 9, stop: 13 }] },
+  },
+  specials: { DFA: 'rush', DDA: 'fault', DUA: 'landslide', DFJ: 'meteor', DDJ: 'boulder', DUJ: 'avalanche' },
+};
+
 // The enemies of stage 1. Purple bandana, black EVS shirt, white trousers: Bandit and Hunter of the mod.
 const thug = { jumpV: 16, jumpVx: 7, jumpVz: 3, dashV: 10, dashVx: 14, armor: 1, specials: {}, mp: 100, grunt: true };
 const evsfan: Character = {
@@ -508,5 +612,5 @@ const ironhide: Character = {
   specials: { DFA: 'waves', DUA: 'rise', DFJ: 'charge', DDA: 'roar' },
 };
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, evsfan, evshunt, ironhide };
-export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt);
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, cragg, craggex, evsfan, evshunt, ironhide };
+export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt && !CHARACTERS[c].form);

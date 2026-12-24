@@ -17,6 +17,7 @@ C={'fx':{'wave':('raw/fx/wave_sheet',range(0,30,3),1.25,True),'burst':('raw/fx/h
    'fire':('raw/e/fire_sheet',[0,3,7,10,14,18,22,26],1.5,True),'guard':('raw/e/bouncer_sheet',GUARD,1.55,False)},
  # Jeth
  'jfx':{'vine':('raw/t/vine_sheet',[28,27,26,25,24,8,10,12,13,14,15,16,17,18,20,26,27,28],1.0,False),'bug':('raw/t/bug_sheet',range(5,17),.62,False)},
+ 'cfx':{},                                                                     # CraggHack
  'gfx':{'smoke':('raw/e/smoke_sheet',[0,4,8,28],1.6,False),'laser':('raw/e/laser_sheet',[6,8,11,13,15,19,21,23],1.3,True),'skull':('raw/e/skull_sheet',[0,3,6,11,14,18,22,26],1.1,True),
    'angel':('raw/e/angel_sheet',range(0,14,2),.95,True)}}[WHO]
 items=[]; meta={}
@@ -62,6 +63,20 @@ if WHO=='jfx':
             if st[q,4]>30: g|=l==q
         al=cv2.GaussianBlur(cv2.erode((~g).astype('uint8'),np.ones((3,3),'uint8'))*255,(3,3),0); ys,xs=np.where(al>60); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1; h=round(w*(y1-y0)/(x1-x0))
         f=cv2.copyMakeBorder(cv2.resize(np.dstack([i,al])[y0:y1,x0:x1],(w,h),interpolation=cv2.INTER_AREA),3,3,3,3,cv2.BORDER_CONSTANT); f[...,:3][f[...,3]==0]=30; items.append((f,n,0,(w+6)/2,(h+6)/2 if n=='carrot' else h+3)); meta[n]=[None]; print(n,w,h)
+if WHO=='cfx':                                                                # stone and scrap: each drawing cut from its white paper, a sheet of pieces into its parts
+    def cut(i,holes=30):
+        S,T=i.shape[:2]; m=np.zeros((S+2,T+2),'uint8'); cv2.floodFill(i.copy(),m,(3,3),0,(14,)*3,(14,)*3,4|(255<<8)|cv2.FLOODFILL_MASK_ONLY|cv2.FLOODFILL_FIXED_RANGE); g=m[1:-1,1:-1]>0
+        k2,l,st,_=cv2.connectedComponentsWithStats(((i.min(2)>240)&~g).astype('uint8'))
+        for q in range(1,k2):
+            if st[q,4]>holes: g|=l==q
+        return cv2.GaussianBlur(cv2.erode((~g).astype('uint8'),np.ones((3,3),'uint8'))*255,(3,3),0)
+    def add(n,i,al,w,foot):
+        ys,xs=np.where(al>60); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1; h=round(w*(y1-y0)/(x1-x0)); f=cv2.copyMakeBorder(cv2.resize(np.dstack([i,al])[y0:y1,x0:x1],(w,h),interpolation=cv2.INTER_AREA if w<x1-x0 else cv2.INTER_CUBIC),3,3,3,3,cv2.BORDER_CONSTANT)
+        f[...,:3][f[...,3]==0]=30; items.append((f,n,0,(w+6)/2,h-6 if foot else (h+6)/2)); meta[n]=[None]; print(n,w,h)
+    for n,p,w,foot in (('pillar','cr/fx_pillar',455,1),('shield','cr/fx_shield',560,0),('horn','ch/fx_horn',360,0)): i=cv2.imread(f'raw/{p}.png'); add(n,i,cut(i),w,foot)
+    i=cv2.imread('raw/cr/pieces.png'); al=cut(i); W3=i.shape[1]//3; H2=i.shape[0]//2
+    for n,c,r,w,foot in (('slab',0,0,190,0),('plate',1,0,250,0),('piston',2,0,210,0),('fist',0,1,215,0),('boulder',1,1,430,0),('spikes',2,1,360,1)):
+        m=np.zeros_like(al); x0=[0,round(i.shape[1]*.345),round(i.shape[1]*.683)][c]; x1=[round(i.shape[1]*.345),round(i.shape[1]*.683),i.shape[1]][c]; m[r*H2:(r+1)*H2,x0:x1]=al[r*H2:(r+1)*H2,x0:x1]; add(n,i,m,w,foot)
 P=4096; items.sort(key=lambda t:-t[0].shape[0]); pg=np.zeros((P*2,P,4),'uint8'); X=Y=0; SH=items[0][0].shape[0]
 for f,n,i,ax,ay in items:
     h,w=f.shape[:2]

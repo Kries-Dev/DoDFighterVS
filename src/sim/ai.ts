@@ -15,12 +15,22 @@ const HABITS: Record<string, Habit[]> = {
   j4jc3: [['DUA', 0, 72, 18, 90, 0.04], ['DVJ', 30, 100, 18, 120, 0.02], ['DFA', 90, 210, 16, 70, 0.04], ['DVA', 80, 170, 34, 120, 0.03], ['DFJ', 60, 180, 20, 120, 0.025], ['DJA', 120, 600, 22, 200, 0.02]],
   sjo: [['DVA', 0, 70, 16, 90, 0.12, up(20)], ['DVA', 0, 62, 14, 180, 0.014, low], ['DUA', 0, 62, 16, 90, 0.035, low], ['DFJ', 50, 150, 14, 110, 0.03, low], ['DFA', 100, 250, 14, 130, 0.035], ['DVJ', 50, 130, 16, 130, 0.02]],
   jeth: [['DUA', 0, 82, 18, 80, 0.12, up(20)], ['DUA', 0, 78, 16, 160, 0.015, low], ['DVA', 0, 84, 24, 90, 0.018], ['DFA', 130, 330, 14, 60, 0.03], ['DFJ', 90, 250, 14, 120, 0.03, low], ['DVJ', 80, 420, 150, 220, 0.018, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind === 'bug')]],
+  cragg: [['DJA', 0, 420, 190, 0, 0.1, f => f.hp <= CHARACTERS.cragg.hp / 2], ['DUA', 0, 82, 18, 80, 0.14, up(20)], ['DUA', 0, 76, 16, 160, 0.012, low], ['DVA', 0, 84, 30, 80, 0.02, low], ['DUJ', 0, 66, 15, 120, 0.035, low], ['DFA', 60, 150, 16, 100, 0.03], ['DVJ', 64, 112, 18, 150, 0.02, (f, _, m) => !m.pillars.some(p => p.owner === f.id)]],
+  craggex: [['DUA', 0, 76, 18, 90, 0.12, up(20)], ['DUA', 0, 70, 16, 180, 0.012, low], ['DUJ', 0, 78, 15, 150, 0.025, low], ['DFA', 90, 230, 16, 90, 0.03], ['DVA', 60, 210, 16, 90, 0.025, low], ['DFJ', 110, 240, 18, 100, 0.02], ['DVJ', 180, 420, 16, 100, 0.025]],
   godschalk: [['DFA', 130, 285, 13, 190, 0.04], ['DUA', 220, 600, 120, 220, 0.02], ['DUJ', 150, 900, 190, 260, 0.05, hurt], ['DVA', 220, 900, 190, 160, 0.02, f => f.hp < 330], ['DVJ', 100, 230, 24, 80, 0.025], ['DJA', 0, 110, 40, 170, 0.025]],
 };
 
 // The computer plays by pressing buttons, like a person. It uses the match's own random
 // numbers, so a replay or a rolled-back match makes it decide the same things again.
 export function think(m: Match, f: Fighter): number {
+  const b = decide(m, f), sides = b & (Btn.left | Btn.right); if (!sides || !m.pillars.length || f.ai.buttons || !['idle', 'walk', 'run'].includes(f.state)) return b;
+  // a pillar in the way: smash it from a distance if it is theirs, or walk round it
+  const dir = sides === Btn.right ? 1 : -1, p = m.pillars.find(q => (q.x - f.x) * dir > 0 && Math.abs(q.x - f.x) < 80 && Math.abs(q.z - f.z) < 19); if (!p) return b;
+  if (p.team !== f.team && f.face === dir && random(m) < 0.03) return Btn.attack;
+  const front = f.z === p.z ? p.z < m.depth / 2 : f.z > p.z, room = front ? p.z + 20 <= m.depth : p.z - 20 < 0;
+  return (b & ~(Btn.up | Btn.down)) | (room ? Btn.down : Btn.up);
+}
+function decide(m: Match, f: Fighter): number {
   if (f.hp <= 0) return 0;
   if (m.tick < 40 || m.winner !== -1) return 0;
   // finish a queued special: each step held one tick, one tick apart
@@ -56,6 +66,7 @@ export function think(m: Match, f: Fighter): number {
     if (f.mp >= 100 && (f.char === 'darthnox' || f.shadow) && chance(0.05)) return seq(Btn.defend, Btn.jump, Btn.attack);
     if (f.char === 'jeth' && incoming && !threat && f.mp >= 100 && chance(0.06)) return seq(Btn.defend, Btn.down, Btn.attack);
     if (f.char === 'sjo' && threat && f.mp >= 90 && chance(0.08)) return seq(Btn.defend, Btn.jump, Btn.attack);
+    if (f.char === 'cragg' && incoming && !threat && !f.shield && f.mp >= 80 && chance(0.12)) return seq(Btn.defend, toward, Btn.jump);
     if (chance(grunt ? 0.03 : 0.16)) return Btn.defend | (f.face * dx < 0 ? toward : 0);
   }
   if (f.state === 'move' && f.move === 'surge') return f.charge < 40 && ax > 40 && chance(0.93) ? Btn.attack : 0;

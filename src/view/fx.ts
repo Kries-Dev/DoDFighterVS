@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import foodPic from '../assets/ui/food.webp?inline';
 import { SHOTS } from '../sim/moves';
+import { PILLAR } from '../sim/sim';
 import type { GameEvent, Match, Shot } from '../sim/types';
 import { Atlas, BLEND, depthScale, ground, quad, Sprite, VERT } from './atlas';
 
@@ -24,6 +25,7 @@ const BURST = [0, 0, 1, 2, 3, 3, 9, 10, 11]; // the frames with the big black mi
 const HERO: Record<string, [page: string, clip: string, light: [number, number, number] | null]> = {
   pole: ['mfx', 'staff', null], staff: ['mfx', 'staff', null], tornado: ['mfx', 'tornado', [1, 0.25, 0.4]], bolt: ['mfx', 'bolt', [0.75, 0.45, 1]], flame: ['mfx', 'fire', [1, 0.5, 0.15]], guard: ['mfx', 'guard', null], quake: ['mfx', '', null],
   carrot: ['jfx', 'carrot', null], bigcarrot: ['jfx', 'carrot', null], soil: ['jfx', '', null], vine: ['jfx', 'vine', null], bug: ['jfx', 'bug', null], boom: ['jfx', '', [1, 0.6, 0.2]],
+  tremor: ['cfx', '', null], spire: ['cfx', '', null], rubble: ['cfx', '', null], crater: ['cfx', '', null], plates: ['cfx', '', [1, 0.6, 0.2]], spike: ['cfx', 'spikes', [1, 0.55, 0.15]], boulder: ['cfx', 'boulder', null],
   star: ['gfx', 'star', null], kunai: ['gfx', 'kunai', null], smoke: ['gfx', 'smoke', null], rope: ['gfx', 'kunai', null], bullet: ['gfx', '', null], beam: ['gfx', '', [1, 0.75, 0.25]], skull: ['gfx', 'skull', [0.45, 0.95, 0.25]], angel: ['gfx', 'angel', [1, 0.85, 0.4]], coin: ['gfx', 'coin', null], safe: ['gfx', 'safe', null],
 };
 
@@ -66,6 +68,22 @@ export class Effects {
     g.shadowColor = '#6f9bff'; g.shadowBlur = 14; poly('#0a0714', '#bcd4ff', 7, 368, 292, 392, 274, 440, 279, 502, 292, 440, 305, 392, 310); g.shadowBlur = 0; poly('#0a0714', '#e8f1ff', 2.5, 368, 292, 392, 274, 440, 279, 502, 292, 440, 305, 392, 310); line(3, '#5a3fd0', 392, 292, 478, 292);
     const t = new THREE.CanvasTexture(c); t.premultiplyAlpha = true; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; const im = new Image(); im.onload = () => { g.drawImage(im, 0, 0); t.needsUpdate = true; }; im.src = foodPic; const k = 8;
     return { ppu: 1, h: [4096], tex: [t], clips: { arrow: [[0, 0, 260 * k, 256 * k, 60 * k, 128 * k, 30 * k]], dagger: [[0, 256 * k, 262 * k, 256 * k, 60 * k, 150 * k, 30 * k]], meat: [[0, 0, 0, 256 * k, 256 * k, 128 * k, 248 * k]], orange: [[0, 256 * k, 0, 256 * k, 256 * k, 128 * k, 248 * k]] } as Atlas['clips'] }; })();
+  private rocks: { s: Sprite; g: THREE.Mesh }[] = []; private absorbed = new Map<number, number>();
+  /** Earth pillars, and the shields that stand in front of somebody. */
+  private stone(m: Match, part: number, time: number, at: (id: number) => { x: number; y: number; z: number }) {
+    const a = this.art.cfx, held = m.fighters.filter(f => f.shield > 0), n = a ? m.pillars.length + held.length : 0;
+    while (this.rocks.length < n) { const s = new Sprite(this.dark, 100, true), g = this.shape(1, 45); s.u.uArc.value = -1; (g.material as THREE.ShaderMaterial).uniforms.uC.value.set(0.01, 0.01, 0.03); this.group.add(s.mesh); this.rocks.push({ s, g }); }
+    this.rocks.forEach((o, i) => {
+      const u = o.s.u; o.s.mesh.visible = o.g.visible = i < n; if (i >= n) return; o.s.a = a; o.s.mesh.rotation.z = 0; u.uAlpha.value = 1; u.uFlash.value = 0; u.uRimDir.value.set(0.6, 0.6); (o.g.material as THREE.ShaderMaterial).uniforms.uK.value = 0.8;
+      if (i < m.pillars.length) {
+        const p = m.pillars[i], t = p.t + part, d = depthScale(p.z), f = ground(p.z), up = Math.min(1, t / 6), k = up < 1 ? 1.12 * Math.sin(up * 1.9) : 1, old = PILLAR.life - t < 40 ? Math.sin(time * 60) * 1.2 : 0, worn = p.hp < PILLAR.hp;
+        o.s.set('pillar', 0, p.x + old, f - 3, p.face, (110 / 800) * d, k); u.uSwap.value = p.team ? 11 : 0; o.s.mesh.rotation.z = worn ? 0.045 * p.face : 0; u.uFlash.value = Math.max(0, 0.6 - t * 0.1); o.s.mesh.renderOrder = 100 + p.z; o.g.position.set(p.x, f, 0); o.g.scale.set(104 * d, 24, 1);
+      } else {
+        const q = held[i - m.pillars.length], p = at(q.id), d = depthScale(p.z), f = ground(p.z), age = 150 - q.shield, k = Math.min(1, 0.3 + age * 0.14), hit = Math.max(0, 1 - (time - (this.absorbed.get(q.id) ?? -9)) * 5), out = q.shield < 24 && Math.floor(time * 16) % 2 === 0;
+        o.s.set('shield', 0, p.x + q.face * (39 - 5 * hit), f + (p.y + 50 + 1.6 * Math.sin(time * 4)) * d, q.face, (98 / 707) * d * k); o.s.mesh.scale.x *= 0.5; u.uSwap.value = q.team ? 11 : 0; u.uAlpha.value = out ? 0.45 : 0.95; u.uFlash.value = hit * 0.55; o.s.mesh.renderOrder = 101 + p.z; o.g.visible = false;
+      }
+    });
+  }
   private bottles: { s: Sprite; g: THREE.Mesh }[] = [];
   /** Rain on the ground, or dust. */
   wet = true;
@@ -76,7 +94,7 @@ export class Effects {
     switch (e.kind) {
       case 'hit': this.pop(e.x, y, 0.2 + e.power * 0.06, 0.16); this.spray(6, e.x, y, f, e.face, 240, gold); this.shake = Math.max(this.shake, 0.9); break;
       case 'knock': this.pop(e.x, y, 0.34 + e.power * 0.07, 0.22); this.put(2, e.x, y, 96, 96, 0.26, new THREE.Vector3(1, 0.8, 0.4)); this.spray(13, e.x, y, f, e.face, 400, gold, 13); this.shake = Math.max(this.shake, 3); this.zoom = 1; break;
-      case 'wall': { const edge = e.x < 800 ? 12 : 1588; this.put(3, edge, y + 6, 250, 250, 0.9, new THREE.Vector3(0.85, 0.92, 1)); this.pop(edge, y + 6, 0.8, 0.26); this.put(2, edge, y + 6, 230, 230, 0.4, new THREE.Vector3(0.8, 0.9, 1)); this.spray(34, edge, y, f, e.face, 460, [0.75, 0.78, 0.9], 12, 0.7); this.shake = 9; this.zoom = 1; break; }
+      case 'wall': { const edge = e.x - e.face * 16; this.put(3, edge, y + 6, 250, 250, 0.9, new THREE.Vector3(0.85, 0.92, 1)); this.pop(edge, y + 6, 0.8, 0.26); this.put(2, edge, y + 6, 230, 230, 0.4, new THREE.Vector3(0.8, 0.9, 1)); this.spray(34, edge, y, f, e.face, 460, [0.75, 0.78, 0.9], 12, 0.7); this.shake = 9; this.zoom = 1; break; }
       case 'block': this.pop(e.x, y, 0.22, 0.14, true); this.spray(6, e.x, y, f, -e.face, 240, [0.5, 0.75, 1], 7); break;
       case 'break': this.pop(e.x, y, 0.5, 0.24, true); this.put(2, e.x, y, 110, 110, 0.3, foe); this.spray(26, e.x, y, f, e.face, 380, [0.6, 0.8, 1], 12); this.shake = Math.max(this.shake, 4); break;
       case 'parry': this.put(2, e.x, y, 130, 130, 0.35, new THREE.Vector3(1, 0.85, 0.4)); this.pop(e.x, y, 0.34, 0.18); this.spray(22, e.x, y, f, 1, 360, [1, 0.9, 0.5], 12); this.zoom = 1; break;
@@ -100,6 +118,12 @@ export class Effects {
       case 'dig': case 'pull': this.splash(e.x + e.face * 34, f, 16, 200, [0.36, 0.23, 0.13]); this.shake = Math.max(this.shake, 1.2); break;
       case 'vine': this.shake = Math.max(this.shake, 3); this.splash(e.x, f, 26, 280, [0.36, 0.23, 0.13]); this.put(2, e.x, f, 120, 34, 0.3, new THREE.Vector3(0.5, 0.85, 0.35)); break;
       case 'boom': this.shake = 8; this.zoom = 1; this.pop(e.x, f + 40 * s, 1.25, 0.42); this.pop(e.x - 34, f + 22 * s, 0.6, 0.3); this.pop(e.x + 38, f + 58 * s, 0.7, 0.34); this.put(2, e.x, f + 30 * s, 300, 300, 0.45, new THREE.Vector3(1, 0.6, 0.2)); this.put(2, e.x, f, 320, 90, 0.5, new THREE.Vector3(1, 0.8, 0.4)); this.spray(26, e.x, f + 20, f, 1, 460, [1, 0.55, 0.12], 14, 1.1); this.spray(26, e.x, f + 20, f, -1, 460, [0.45, 0.9, 0.2], 9, 1.1); break;
+      case 'rise': this.shake = Math.max(this.shake, 5 * e.power); this.put(3, e.x, f, 190 * e.power, 56 * e.power, 0.8, new THREE.Vector3(1, 0.62, 0.2)); this.splash(e.x, f, 24, 300, [0.3, 0.3, 0.35]); this.splash(e.x, f, 8, 260, [1, 0.6, 0.15]); break;
+      case 'rock': this.spray(9, e.x, y, f, 1, 240, [0.3, 0.3, 0.35], 8, 0.8); this.spray(9, e.x, y, f, -1, 240, [0.3, 0.3, 0.35], 8, 0.8); this.spray(5, e.x, y, f, 1, 200, [1, 0.6, 0.15], 6, 0.8); this.shake = Math.max(this.shake, 1.6); break;
+      case 'crumble': { const n = Math.round(26 * e.power); for (let i = 0; i < 4; i++) { this.spray(n / 2, e.x, f + 20 + i * 22, f, i % 2 ? 1 : -1, 160 + 260 * e.power, [0.3, 0.3, 0.35], 13, 0.5); } this.spray(n, e.x, y, f, 1, 300 * e.power, [1, 0.6, 0.15], 8, 0.8); if (e.power >= 1) { this.shake = Math.max(this.shake, 7); this.zoom = Math.max(this.zoom, 0.8); this.put(2, e.x, f + 34, 240, 240, 0.35, new THREE.Vector3(1, 0.68, 0.3)); this.put(2, e.x, f, 260, 74, 0.4, new THREE.Vector3(0.9, 0.75, 0.5)); } break; }
+      case 'absorb': this.put(2, e.x, y, 84, 100, 0.25, new THREE.Vector3(1, 0.68, 0.2)); this.spray(8, e.x, y, f, e.face, 190, [1, 0.6, 0.15], 7); this.spray(5, e.x, y, f, e.face, 160, [0.3, 0.3, 0.35], 6); this.absorbed.set(e.who, this.now); break;
+      case 'roar': this.put(2, e.x + e.face * 8, ground(e.z) + 78 * s, 170, 170, 0.45, new THREE.Vector3(1, 0.6, 0.2)); this.shake = Math.max(this.shake, 4); break;
+      case 'shed': this.shake = 10; this.zoom = 1.3; this.pop(e.x, y, 0.95, 0.3); this.put(2, e.x, y, 320, 320, 0.45, new THREE.Vector3(1, 0.65, 0.2)); this.put(3, e.x, f, 280, 84, 0.9, new THREE.Vector3(1, 0.65, 0.25)); this.spray(26, e.x, y, f, 1, 480, [1, 0.6, 0.15], 14, 0.7); this.spray(26, e.x, y, f, -1, 480, [1, 0.6, 0.15], 14, 0.7); break;
       case 'grab': this.pop(e.x, y, 0.26, 0.14, true); break;
       case 'whistle': this.put(2, e.x + e.face * 14, ground(e.z) + 50 * s, 60, 60, 0.25, new THREE.Vector3(1, 1, 1)); break;
       case 'ko': this.pop(e.x, y, 1.15, 0.5); this.put(2, e.x, y, 330, 330, 0.6, new THREE.Vector3(1, 0.7, 0.35)); this.spray(40, e.x, y, f, e.face, 520, gold, 18); this.shake = 9; this.zoom = 1.6; break;
@@ -125,7 +149,7 @@ export class Effects {
     this.shadows.forEach((q, i) => { const f = m.fighters[i]; q.visible = !!f && !(f.state === 'dead' && f.t > 75); if (!f) return; const p = at(f.id), k = 1 / (1 + p.y / 90), flat = f.state === 'lie' || f.state === 'dead' ? 1.5 : 1; q.position.set(p.x, ground(p.z) + 1, 0); q.scale.set(66 * k * flat, 15 * k, 1); (q.material as THREE.ShaderMaterial).uniforms.uK.value = 0.75 * k; });
     const waves = m.shots.filter(s => s.kind === 'crescent' || s.kind === 'edge'), odd = m.shots.filter(s => s.kind !== 'crescent' && s.kind !== 'edge');
     while (this.waves.length < waves.length) { const s = new Sprite({ ...this.a, ppu: 6.4 }, 300), r = new Sprite({ ...this.a, ppu: 6.4 }, 41); r.u.uMirror.value = 1; r.u.uAlpha.value = 0.8; this.group.add(s.mesh, r.mesh); this.waves.push({ s, m: r, g: this.shape(0, 46) }); }
-    this.glow = null; this.emit += dt;
+    this.glow = null; this.emit += dt; this.stone(m, part, time, at);
     const food = m.stage?.food ?? []; while (this.bottles.length < food.length) { const s = new Sprite(this.drawn, 90); this.group.add(s.mesh); this.bottles.push({ s, g: this.shape(0, 46) }); }
     this.bottles.forEach((o, i) => { const b = food[i]; o.s.mesh.visible = o.g.visible = !!b; if (!b) return; const f = ground(b.z), fall = Math.max(0, 1 - (b.t + part) / 14), y = f + 260 * fall * fall + (fall ? 0 : 2 + 2 * Math.sin(time * 4 + i)); o.s.set(b.kind, 0, b.x, y, 1, 30 / 2048); o.s.mesh.renderOrder = 100 + b.z; const u = (o.g.material as THREE.ShaderMaterial).uniforms; u.uC.value.set(1, 0.95, 0.8); u.uK.value = 0.5 + 0.2 * Math.sin(time * 5); o.g.position.set(b.x, f + 14, 0); o.g.scale.set(90, 80, 1); });
     // sparks gather at the muzzle before the beam and the skulls, so the other side sees them coming
@@ -172,21 +196,27 @@ export class Effects {
       case 'guard': p.set('guard', (t * 0.5) % 8, x, y - 1, s.face, (112 / 794) * d); break;
       case 'bullet': this.stretch(x - s.face * 62, y + 69 * d, x + s.face * 6, y + 69 * d, 4.2 * d, order, true); break;
       case 'beam': { const len = (K.box[1] - K.box[0] + 24) * reach, n = Math.max(1, Math.round(len / 230)), step = len / n, w = d * (0.55 + 0.45 * end) * Math.min(1, 0.4 + t * 0.2);
-        for (let i = 0; i < n; i++) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = a; q.mesh.visible = true; q.set('laser', (t * 0.7 + i * 3) % 8, x + s.face * (K.box[0] - 2 + step * (i + 0.5)), y + 69 * d, s.face, (step + 0.6) / 666, w * 212 * d / step); q.u.uTail.value = i === n - 1 ? 0.3 : 0; q.mesh.renderOrder = order; q.u.uAlpha.value = end; }
+        for (let i = 0; i < n; i++) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = a; q.mesh.visible = true; q.mesh.rotation.z = 0; q.u.uSwap.value = 0; q.set('laser', (t * 0.7 + i * 3) % 8, x + s.face * (K.box[0] - 2 + step * (i + 0.5)), y + 69 * d, s.face, (step + 0.6) / 666, w * 212 * d / step); q.u.uTail.value = i === n - 1 ? 0.3 : 0; q.mesh.renderOrder = order; q.u.uAlpha.value = end; }
         gx = x + s.face * 170; wide = 460; high = 230; power = 0.6 * end; if (this.emit > 0.018) { this.pop(x + s.face * 46, y + 69 * d, 0.2 + 0.05 * Math.random(), 0.07); this.spray(2, x + s.face * (60 + Math.random() * 220), y + 69 * d, f, s.face, 200, [1, 0.75, 0.2], 7); } break; }
       case 'skull': p.set('skull', (t * 0.6) % 8, x, y + (44 + 3 * Math.sin(time * 9 + s.id)) * d, s.face, 0.175 * d); wide = 230; break;
       case 'angel': p.set('angel', (t * 0.4) % 7, x, y + (18 + 4 * Math.sin(time * 5 + s.id)) * d, 1, 0.115 * d); wide = 150; break;
+      case 'spike': { const k = Math.min(1, t / 3) * Math.min(1, (K.life - t) / 5); p.set('spikes', 0, x, y - 3, s.face, (78 / 571) * d, Math.max(0.03, k)); p.u.uSwap.value = s.team ? 11 : 0; if (s.team) this.tint(g, 0.2, 0.55, 1); wide = 120; high = 110; power = 0.4 * k; break; }
+      case 'boulder': p.set('boulder', 0, x, y + 20 * d, s.face, (58 / 504) * d); p.mesh.rotation.z = -s.face * t * 0.16; if (this.emit > 0.018) this.spray(1, x, y + 20, f, -s.face, 90, [0.36, 0.25, 0.16], 6, 0.3); break;
+      case 'plates': { // the suit in pieces, thrown out all around
+        const P: [string, number, number, number, number][] = [['horn', 6.4, 13.5, 0.3, 0.17], ['plate', -5.8, 10.5, 0.24, 0.14], ['plate', 7.4, 7.5, -0.3, 0.14], ['fist', 4, 9, 0.35, 0.13], ['fist', -7.2, 6.5, -0.32, 0.13], ['slab', -3, 13, 0.26, 0.13], ['slab', 2, 6, -0.2, 0.13], ['piston', -4.6, 8.6, 0.4, 0.12]];
+        for (const [name, vx, vy, spin, size] of P) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } const h = 48 + vy * t - 0.68 * t * t; q.a = a; q.mesh.visible = true; q.set(name, 0, x + vx * t, f + Math.max(8, h) * d, vx > 0 ? 1 : -1, size * d); q.mesh.rotation.z = -spin * Math.min(t, 19); q.u.uTail.value = 0; q.u.uSwap.value = s.team ? 11 : 0; q.u.uAlpha.value = end; q.mesh.renderOrder = order + 1; }
+        wide = 420; high = 260; power = 0.6 * end; break; }
       case 'coin': p.set('coin', 0, x, y + 6 * d, s.face, 0.085 * d); p.mesh.scale.x *= Math.max(0.12, Math.abs(Math.cos(t * 0.7))); break;
       case 'safe': { p.set('safe', 0, x, y + 38 * d, 1, 0.135 * d); p.mesh.rotation.z = 0.06 * Math.sin(s.id * 7); p.mesh.renderOrder = order + 20; const u = (g.material as THREE.ShaderMaterial).uniforms; g.visible = true; u.uKind.value = 1; u.uC.value.set(0, 0, 0.02); u.uK.value = Math.max(0.2, 0.8 - s.y / 330); g.position.set(x, f, 0); g.scale.set(110, 26, 1); return; }
     }
     if (!light) return;
-    const u = (g.material as THREE.ShaderMaterial).uniforms; if (s.kind !== 'tornado' || !s.team) u.uC.value.set(...light); u.uK.value = power; g.position.set(gx, f + 20, 0); g.scale.set(wide, high, 1); this.glow = { x: gx, c: u.uC.value };
+    const u = (g.material as THREE.ShaderMaterial).uniforms; if ((s.kind !== 'tornado' && s.kind !== 'spike') || !s.team) u.uC.value.set(...light); u.uK.value = power; g.position.set(gx, f + 20, 0); g.scale.set(wide, high, 1); this.glow = { x: gx, c: u.uC.value };
     if (this.emit > 0.018 && s.kind !== 'beam') this.spray(1, gx + (Math.random() - 0.5) * wide * 0.4, y + Math.random() * 80, f, Math.random() < 0.5 ? -1 : 1, 90, [u.uC.value.x, u.uC.value.y, u.uC.value.z], 6, 0.9, 80);
   }
   /** A row of dug-up earth between two points. */
   private soil(a: Atlas, x0: number, x1: number, f: number, d: number, order: number, alpha: number) {
     const len = Math.abs(x1 - x0), n = Math.max(1, Math.round(len / 62)), step = len / n;
-    for (let i = 0; i < n; i++) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = a; q.mesh.visible = true; q.set('soil', 0, Math.min(x0, x1) + step * (i + 0.5), f - 4, i % 2 ? 1 : -1, (step * 1.3) / 900 * d, 1.5); q.u.uTail.value = 0; q.mesh.renderOrder = order; q.u.uAlpha.value = alpha; q.u.uFlash.value = 0; q.u.uSwap.value = 0; }
+    for (let i = 0; i < n; i++) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = a; q.mesh.visible = true; q.mesh.rotation.z = 0; q.u.uSwap.value = 0; q.set('soil', 0, Math.min(x0, x1) + step * (i + 0.5), f - 4, i % 2 ? 1 : -1, (step * 1.3) / 900 * d, 1.5); q.u.uTail.value = 0; q.mesh.renderOrder = order; q.u.uAlpha.value = alpha; q.u.uFlash.value = 0; q.u.uSwap.value = 0; }
   }
   private tint(g: THREE.Mesh, r: number, gr: number, b: number) { (g.material as THREE.ShaderMaterial).uniforms.uC.value.set(r, gr, b); }
   /** Kries: hanging cut, void burst, sphere of cuts, cross cut, rift. t in ticks. */

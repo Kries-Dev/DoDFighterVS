@@ -148,3 +148,43 @@ describe('Jeth', () => {
     expect((boom - start) / 27).toBeGreaterThan(3); expect((boom - start) / 27).toBeLessThan(4); expect(500 - b.hp).toBeGreaterThan(40); expect(m.fighters[0].hp).toBe(500);
   });
 });
+
+describe('CraggHack', () => {
+  const run = (m: Match, n: number, each?: () => void) => { const seen: string[] = []; for (let i = 0; i < n; i++) { step(m, {}); for (const e of m.events) seen.push(e.kind + (e.with ? '/' + e.with : '') + ':' + e.who); each?.(); } return seen; };
+  it('takes more than anybody else, and only he is on the menu', () => { for (const h of HEROES) if (h !== 'cragg') expect(CHARACTERS.cragg.hp / CHARACTERS.cragg.armor).toBeGreaterThan(CHARACTERS[h].hp / CHARACTERS[h].armor); expect(HEROES).toContain('cragg'); expect(HEROES).not.toContain('craggex'); });
+  it('the shockwave knocks down whoever stands close, not who jumps over it or stands off', () => {
+    const near = duel('cragg', 80); expect(play(near, 'DVA', 30)).toContain('knock:2');
+    const far = duel('cragg', 140); play(far, 'DVA', 40); expect(lost(far)).toBe(0);
+    const air = duel('cragg', 60); for (const k of 'D.V.A.') step(air, { 1: K[k] }); const b = air.fighters[1]; for (let i = 0; i < 40; i++) { if (i < 24) { b.y = 40; b.vy = 0; b.state = 'air'; } step(air, {}); } expect(lost(air)).toBe(0);
+  });
+  it('the horn throws up, and the ram sends into the wall', () => {
+    const m = duel('cragg', 60); let top = 0; for (const k of 'D.U.A.') step(m, { 1: K[k] }); run(m, 40, () => { top = Math.max(top, m.fighters[1].y); }); expect(top).toBeGreaterThan(60);
+    const w = duel('cragg', 70, 1300); expect(play(w, 'DFA', 60)).toContain('wall:2');
+    const off = duel('cragg', 230); play(off, 'DFA', 50); expect(lost(off)).toBe(0);
+  });
+  it('sky slam catches through a block and lands on him', () => { const m = duel('cragg', 50); m.fighters[1].face = -1; const seen = []; for (const k of 'D.U.J.') step(m, { 1: K[k], 2: Btn.defend }); for (let i = 0; i < 80; i++) { step(m, { 2: Btn.defend }); for (const e of m.events) seen.push(e.kind); } expect(seen).toContain('grab'); expect(seen).toContain('slam'); expect(lost(m)).toBeGreaterThan(60); });
+  it('a pillar stops walkers and shots, and hurts its enemies when it breaks', () => {
+    const m = duel('cragg', 400); const [a, b] = m.fighters; play(m, 'DVJ', 30); expect(m.pillars.length).toBe(1); const p = m.pillars[0];
+    b.x = p.x + 100; for (let i = 0; i < 40; i++) step(m, { 2: Btn.left }); expect(b.x).toBeGreaterThan(p.x + 30);
+    for (let i = 0; i < 40; i++) step(m, { 1: Btn.right }); expect(a.x).toBeLessThan(p.x - 30);
+    a.x -= 150; b.x = p.x + 50; b.face = -1; const seen: string[] = []; for (let i = 0; i < 30; i++) { step(m, { 2: i === 1 ? Btn.attack : 0 }); for (const e of m.events) seen.push(e.kind + ':' + e.who); }
+    expect(m.pillars.length).toBe(0); expect(seen).toContain('crumble:1'); expect(seen).toContain('knock:2'); expect(a.hp).toBe(650);
+  });
+  it('somebody who flies into a pillar bounces off it', () => {
+    const m = duel('cragg', 60); const [a, b] = m.fighters; m.pillars.push({ id: 99, owner: 1, team: 0, x: a.x + 190, z: 90, face: 1, hp: 20, t: 10 }); expect(play(m, 'DFA', 60).filter(e => e === 'wall:2').length).toBe(1); expect(m.pillars[0].hp).toBe(10); expect(b.x).toBeLessThan(a.x + 190);
+  });
+  it('old pillars crumble by themselves, never more than two stand', () => { const m = duel('cragg', 700, 300); const a = m.fighters[0]; for (let i = 0; i < 3; i++) { a.mp = 500; a.x = 300 + i * 120; play(m, 'DVJ', 34); } expect(m.pillars.length).toBe(2); run(m, 330); expect(m.pillars.length).toBe(0); expect(lost(m)).toBe(0); });
+  it('the shield swallows four shots from the front and lets fists through', () => {
+    const m = duel('cragg', 260, 700, 'cod1eh'); const [a, b] = m.fighters; play(m, 'DFJ', 30); expect(a.shield).toBeGreaterThan(0); b.face = -1;
+    let eaten = 0; for (let i = 0; i < 90; i++) { a.shield = Math.max(a.shield, a.shieldLeft > 0.1 ? 50 : 0); step(m, { 2: i % 12 === 0 ? Btn.attack : 0 }); eaten += m.events.filter(e => e.kind === 'absorb').length; } expect(eaten).toBe(4); expect(a.hp).toBeLessThan(650);
+    const close = duel('cragg', 50); play(close, 'DFJ', 26); close.fighters[1].x = close.fighters[0].x + 50; close.fighters[1].state = 'idle'; close.fighters[1].y = 0; close.fighters[1].face = -1; for (let i = 0; i < 14; i++) step(close, { 2: i === 0 ? Btn.attack : 0 }); expect(close.fighters[0].hp).toBeLessThan(650);
+  });
+  it('sheds his armor at half health and not before', () => {
+    const m = duel('cragg', 90); const a = m.fighters[0]; const no = play(m, 'DJA', 50); expect(no).toContain('nomp:1'); expect(a.char).toBe('cragg');
+    const n = duel('cragg', 90); n.fighters[0].hp = n.fighters[0].redHp = 300; const s = play(n, 'DJA', 90); expect(s).toContain('shed:1'); expect(s).toContain('knock:2'); expect(n.fighters[0].char).toBe('craggex'); expect(n.fighters[0].hp).toBe(300);
+  });
+  it('Cragg EX has six moves of his own that all land', () => {
+    for (const [keys, gap, after] of [['DFA', 130, 60], ['DVA', 150, 50], ['DUA', 50, 60], ['DFJ', 150, 60], ['DVJ', 230, 70], ['DUJ', 60, 60]] as [string, number, number][]) { const m = duel('craggex', gap); play(m, keys, after); expect(lost(m), keys).toBeGreaterThan(25); }
+  });
+  it('a copy of a match with pillars and shields plays on the same', () => { const m = duel('cragg', 120); m.fighters.forEach(f => { f.cpu = true; }); play(m, 'DVJ', 60); const c = cloneMatch(m); for (let i = 0; i < 500; i++) { step(m, {}); step(c, {}); } expect(c).toEqual(m); });
+});

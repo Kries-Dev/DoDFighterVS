@@ -36,6 +36,8 @@ export class Hud {
   }
   /** The boss has his own bar on top for the whole fight. */
   enter(m: Match, f: Fighter) { this.bars = this.bars.filter(b => b.id !== f.id && b.id !== this.target); this.target = 0; this.boss = f.id; const b = this.make(f, false, bossHp(m, f.char)); this.bars.push(b); $('#right').replaceChildren(b.el); }
+  /** He has become somebody else: new face, new name. */
+  turn(f: Fighter) { const b = this.bars.find(o => o.id === f.id); if (!b) return; b.el.querySelector<HTMLElement>('.face i')!.style.backgroundImage = `url(${FACES[f.char]})`; b.el.querySelector('.n strong')!.textContent = CHARACTERS[f.char].name; }
   draw(m: Match, time: number, dt: number) {
     for (const b of this.bars) {
       const f = m.fighters.find(o => o.id === b.id), c = f && CHARACTERS[f.char]; if (b.id === this.target) b.el.classList.toggle('away', time - this.since > 3.5); if (!f || !c) continue;

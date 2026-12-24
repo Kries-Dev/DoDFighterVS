@@ -39,7 +39,8 @@ void main(){
   vec4 c = at(p); if (uFlip * uQ.z > 0.) { vec2 q = (vec2(p.x, 1. - p.y) - uQ.xy) / uQ.zw; if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 t = texture2D(map, vec2(uP.x + q.x * uP.z, uP.y - q.y * uP.w)); c.rgb = c.rgb * (1. - t.a) + t.rgb * c.a; } }
   if (c.a < .004) discard; vec3 col = c.rgb / c.a;
   bool dark = uSwap > 2.5 && uSwap < 4.5; float hi = max(col.r, max(col.g, col.b)), lo2 = min(col.r, min(col.g, col.b));
-  if (uSwap > 9.5) { float q = smoothstep(.12, .3, col.r - max(col.g, col.b)) * smoothstep(.55, .35, col.g); col = mix(col, vec3(col.g * .8, col.g * .75 + .02, col.r * .72), q); }                                                // rust trousers -> indigo
+  if (uSwap > 10.5) { float q = uSwap > 11.5 ? smoothstep(.34, .5, col.g - col.b) * smoothstep(.5, .7, col.r) : smoothstep(.14, .26, col.g - col.b); col = mix(col, vec3(col.b * .7 + .02, col.g * .86, col.r * 1.02), q); }                       // yellow suit and amber -> ice blue; without the suit only what glows
+  else if (uSwap > 9.5) { float q = smoothstep(.12, .3, col.r - max(col.g, col.b)) * smoothstep(.55, .35, col.g); col = mix(col, vec3(col.g * .8, col.g * .75 + .02, col.r * .72), q); }                                                // rust trousers -> indigo
   else if (uSwap > 8.5) { float d = smoothstep(.02, .08, col.b - col.r) * step(col.r, .5); col = mix(col, vec3(col.b * 1.25, col.g * .3, col.r * .9 + col.g * .16), d); float w = smoothstep(.34, .5, min(col.r, col.b)) * (1. - smoothstep(.13, .2, col.r - col.b)); col = mix(col, col * vec3(.36, .33, .36), w); }                             // teal -> burgundy, cream -> charcoal
   else if (uSwap > 7.5) { float d = smoothstep(.015, .07, col.b - col.r) * step(col.r, .62); col = mix(col, col * vec3(.52, .66, .98), d); }                                                             // deeper navy
   else if (uSwap > 6.5) { float d = smoothstep(.04, .16, min(col.r, col.b) - col.g); col = mix(col, vec3(col.g * .8, (col.r + col.b) * .46, col.g * 1.5 + .04), d); }                       // purple -> green
@@ -50,6 +51,7 @@ void main(){
   else if (uSwap > .5) { float d = smoothstep(.02, .16, col.b - max(col.r, col.g)); col = mix(col, vec3(col.b * 1.12, col.g * .42, col.r * .9), d); }
   // sword arcs keep their drawn streaks and take the fighter's colour
   if (uArc > .5) { float t = smoothstep(uArc > 1.5 ? .86 : dark ? .74 : .55, uArc > 1.5 ? .97 : dark ? .92 : .85, min(col.r, min(col.g, col.b))); vec3 k2 = (uSwap > .5 && uSwap < 1.5) || (uSwap > 3.5 && uSwap < 7.5) ? vec3(1., .72, .55) : vec3(.62, .84, 1.); float q = pow(max(col.r, max(col.g, col.b)), 3.5); col = mix(col, mix(k2 * .55, vec3(1.), q * .85) , t); }
+  if (uArc < -.5) col = pow(col, vec3(1. - uArc * .4)) * 1.05; // black stone stays black in the street light
   if (uLit > .5) {
     col = pow(col, vec3(dark ? .96 : .86)) * 1.08; col *= mix(vec3(1.), uAmb, .45);
     if (uArc < .5) col -= max(col - .74, 0.) * .55; // white trousers keep their folds

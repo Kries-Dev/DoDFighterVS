@@ -6,7 +6,7 @@ export type Cue = [name: string, vol?: number, rate?: number, delay?: number];
 const WOMEN = ['mathilde'];
 const voice = (f: Fighter | undefined, what: 'effort' | 'hurt'): string => !f ? `${what}_m` : WOMEN.includes(f.char) ? `${what}_f` : `${what}_m`;
 /** J4Jc3 is a deep little barrel; everybody has his own height of voice. */
-const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72 };
+const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, cragg: 0.78, craggex: 0.76, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72 };
 const FISTS = ['slash1', 'slash2', 'slash3', 'launch', 'air1', 'air2', 'air3', 'runSlash', 'airSlash', 'dashSlash'].map(m => `kries:${m}`);
 const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'dagger', 'edge'];
 const TICKING = ['flame', 'beam', 'sphere', 'cut'];
@@ -17,7 +17,7 @@ export function material(how: string): 'blade' | 'wood' | 'heavy' | 'fist' {
   if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' || char === 'carrot' || char === 'vine' ? 'fist' : 'heavy';
   if (char === 'darthnox' || char === 'ironhide' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind') return 'blade';
   if (char === 'mathilde' || char === 'jeth') return move === 'slash3' || move === 'scoop' ? 'heavy' : 'wood';
-  return char === 'j4jc3' || how === 'sjo:mach' || how === 'sjo:turn' || how === 'sjo:runSlash' ? 'heavy' : 'fist';
+  return char === 'j4jc3' || char === 'cragg' || how === 'craggex:slash4' || how === 'craggex:runSlash' || how === 'craggex:landslide' || how === 'craggex:avalanche' || how === 'sjo:mach' || how === 'sjo:turn' || how === 'sjo:runSlash' ? 'heavy' : 'fist';
 }
 const swish = (f?: Fighter): Cue => {
   const m = material(`${f?.char}:${f?.move}`);
@@ -30,7 +30,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
   const pitch = f ? PITCH[f.char] ?? 1 : 1, how = e.with ?? '', m = material(how);
   const big = Math.min(1.25, 0.8 + e.power * 0.12);
   switch (e.kind) {
-    case 'swing': { if (f?.move === 'crescent') return [['wave', 0.9]]; const third = (f?.move === 'slash3' && f.char !== 'sjo') || f?.move === 'slash4' && f.char === 'sjo' || f?.move === 'slash5' || f?.move === 'launch' || f?.move === 'air3' || f?.move === 'runSlash' || f?.move === 'dashSlash'; return third ? [swish(f), [voice(f, 'effort'), 0.4, pitch]] : [swish(f)]; }
+    case 'swing': { if (f?.move === 'crescent') return [['wave', 0.9]]; const third = (f?.move === 'slash3' && f.char !== 'sjo' && f.char !== 'craggex') || f?.move === 'slash4' && (f.char === 'sjo' || f.char === 'craggex') || f?.move === 'slash5' || f?.move === 'launch' || f?.move === 'air3' || f?.move === 'runSlash' || f?.move === 'dashSlash'; return third ? [swish(f), [voice(f, 'effort'), 0.4, pitch]] : [swish(f)]; }
     case 'hit': return TICKING.includes(how) ? [[BLOW[m], 0.35, 1.2]] : [[BLOW[m], 0.8]];
     case 'knock': return [[BLOW[m], big], ['hit_heavy', 0.7, 0.9], [voice(f, 'hurt'), 0.5, pitch, 0.05]];
     case 'block': return m === 'blade' ? [['guard_blade', 0.55]] : [['guard', 0.6]];
@@ -67,6 +67,12 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'pull': return [['grab', 0.7, 1.2], ['step', 0.7, 0.8]];
     case 'vine': return [['whip', 0.9, 0.85], ['fall', 0.7, 1.1]];
     case 'boom': return [['thunder', 0.7, 1.25], ['slam', 1, 0.9], ['fire', 0.7]];
+    case 'rise': return [['slam', 0.7 * e.power, 0.8], ['fall', 0.8, 0.7]];
+    case 'rock': return [['hit_wood', 0.6, 0.6], ['fall', 0.4, 1.3]];
+    case 'crumble': return [['fall', 0.5 + e.power * 0.5, 0.75], ['guard_break', 0.35 * e.power, 0.6], ...(e.power >= 1 ? [['slam', 0.9, 1.1] as Cue] : [])];
+    case 'absorb': return [['guard', 0.7, 0.7], ['hit_wood', 0.4, 0.7]];
+    case 'roar': return [['ko', 0.8, 0.62], ['fire', 0.35, 0.7]];
+    case 'shed': return [['guard_break', 1, 0.75], ['slam', 1, 0.85], ['guard_blade', 0.6, 0.6, 0.12]];
     case 'nomp': return [['empty', 0.3, 0.7]];
   }
 }

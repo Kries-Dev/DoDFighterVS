@@ -247,6 +247,66 @@ JETH={
  'lariat':('lariat',[10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50],'cell','ground'),
  'plop':('release',[8,10,11,12,14,20,24,28,46,48],'cell','ground'),
 }
+CRAGG={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',range(8,50,3),'cell','ground'),
+ 'run':('run',range(5,20),'clip','ground'),
+ 'roll':('roll',[14,16,18,20,22,24,26,28,30,32,34,36],'cell','ground'),
+ 'squat':('jump',[8,12],'cell','ground'),
+ 'rise':('jump',[14,15],'mid','body'),
+ 'apex':('jump',[17,20,24],'mid','body'),
+ 'down':('jump',[26],'mid','body'),
+ 'land':('jump',[28,31],'mid','ground'),
+ 'block':('block',[14,17,26],'cell','ground'),
+ 'hurt':('hurt',[22,24,27,30,36],'cell','ground'),
+ 'fly':('knock',[14,15,17,20],'mid','body'),
+ 'drop':('knock',[25,30,32],'mid','body'),
+ 'thud':('knock',[34,36,37,39],'mid','ground'),
+ 'lie':('knock',[46],'mid','ground'),
+ 'wall':('wall',[24,25,26,28,30,34,38],'mid','body'),
+ 'getup':('getup',[4,8,11,13,15,18,21,25,29,32,35],'blend','ground'),
+ 'jab':('punch',[8,11,12,13,14,20,38],'cell','ground'),
+ 'cross':('punch',[39,40,41,42,46],'cell','ground'),
+ 'smash':('smash',[10,12,14,16,22,27,29,30,31,33,40],'cell','ground'),
+ 'stomp':('stomp',[8,12,14,16,18,24,29,30,31,35,42],'cell','ground'),
+ 'hornup':('hornup',[12,14,15,17,24,29,30,31,32,33,34,36,38,46],'cell','ground'),
+ 'hornram':('hornram',[18,21,22,23,24,25,26,30,44],'cell','ground'),
+ 'splash':('splash',[10,12,14,16,24,39],'mid','body'),
+ 'grab':('grab',[14,16,18,22,25,26,27,28,32],'cell','ground'),
+ 'hug':('hugjump',[18,20,22,24,30,42,43],'mid','body'),
+ 'raise':('raise',[8,10,11,12,14,26,42,45,47,50],'cell','ground'),
+ 'strain':('strain',[8,16,26,34,37,39,40,41,42,43,45],'cell','ground'),
+}
+CRAGGEX={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',range(8,50,3),'cell','ground'),
+ 'run':('run',range(4,18),'clip','ground'),
+ 'roll':('roll',[14,16,18,20,22,24,28,30,32,34,36,38],'cell','ground'),
+ 'squat':('jump',[8,12],'cell','ground'),
+ 'rise':('jump',[14,15],'mid','body'),
+ 'apex':('jump',[17,20,25],'mid','body'),
+ 'down':('jump',[28],'mid','body'),
+ 'land':('jump',[30,36],'mid','ground'),
+ 'block':('block',[18,20,28],'cell','ground'),
+ 'hurt':('hurt',[18,20,24,30,36],'cell','ground'),
+ 'fly':('knock',[16,20,23,26],'mid','body'),
+ 'drop':('knock',[29,31,33],'mid','body'),
+ 'thud':('knock',[34,35,36,38],'mid','ground'),
+ 'lie':('knock',[48],'mid','ground'),
+ 'wall':('wall',[28,30,31,32,34,37,42],'mid','body'),
+ 'getup':('getup',[4,8,10,12,15,19,23,27,29,31,34],'blend','ground'),
+ 'jab':('combo',[6,7,8,9,10,14,36,38],'cell','ground'),
+ 'cross':('combo',[39,40,41,42,43,48],'cell','ground'),
+ 'hook':('hook',[19,22,23,24,25,26,27],'cell','ground'),
+ 'butt':('hook',[18,20,28,30,36,44],'cell','ground'),
+ 'upper':('upper',[16,18,20,22,23,24,26,32],'cell','ground'),
+ 'flurry':('flurry',[14,17,19,20,21,22,24,26,27,28,30,32,33,34,36,38,39,40,41,44,46,47,48,49,53],'cell','ground'),
+ 'dive':('dive',[14,16,18,24,32,38,41,42,43,44,45,49],'cell','body'),
+ 'rip':('rip',[14,18,20,24,30,33,34,35,37,38,40,44,49,50,51,52,54,55],'cell','ground'),
+ 'quake':('quake',[8,10,12,16,18,20,21,22,24,30],'cell','ground'),
+ 'air':('airs',[20,22,24,30,37,39],'mid','body'),
+ 'roar':('roar',[7,11,15,17,19,21,23,27,35,47],'cell','ground'),
+}
 EVSFAN={
  'idle':('guardk',[4,8,12,16,19,22,25,30,35,40,44,48],'cell','ground'),
  'walk':('walk',[17,19,21,22,24,26,28,30,31,33,35,37,38,40],'cell','ground'),
@@ -312,8 +372,9 @@ IRON={
  'slam':('s5',[4,7,10,14,20,26,28,30,38,40,43,47,52,55],'cell','ground'),
  'roar':('s7',[4,8,11,14,18,24,32,40,48,55],'cell','ground'),
 }
-CFG={'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1)}
+CFG={'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
+if WHO.startswith('cragg'): PPU=6.3                                                      # two sets of drawings for one fighter: a little less sharp, a lot less memory
 EVS=WHO.startswith('evs') or WHO=='ironhide'                                          # drawn larger: 9.07 px a unit, feet where the clip says
 if EVS: NAT={768:5.9 if WHO=='ironhide' else 9.07}
 sheets={}
@@ -354,7 +415,7 @@ for clip,(sh,fr,ax,ay) in C.items():
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8'))
             for q in range(1,n):
                 if s[q,4]<2500: f[l==q]=0
-        if WHO=='cod1eh' and sh in('run','roll','flip','izuna','jump') or WHO=='jeth' and sh in('roll','airs','scoop','run','run','roll','flip','izuna','jump'):                           # white holes left by the background removal
+        if WHO=='cod1eh' and sh in('run','roll','flip','izuna','jump') or WHO=='jeth' and sh in('roll','airs','scoop','run','run','roll','flip','izuna','jump') or WHO=='cragg' and sh!='strain' or WHO=='craggex':                           # white holes left by the background removal
             n,l,s,_=cv2.connectedComponentsWithStats(((f[...,:3].min(2)>225)&(f[...,3]>150)).astype('uint8'))
             for q in range(1,n):
                 if s[q,4]>45: f[cv2.dilate((l==q).astype('uint8'),np.ones((5,5),'uint8'))>0,3]=0
@@ -362,9 +423,11 @@ for clip,(sh,fr,ax,ay) in C.items():
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=l[ys[len(ys)//2],xs[len(xs)//2]]]=0
         if WHO in('sjo','jeth'):                                                                             # specks left of flashes that were drawn in
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
-        if clip=='air' and WHO not in('sjo','jeth'):                                             # landing dust doesn't belong in the air
+        if WHO=='craggex' and (sh!='rip' or k>51) or WHO=='cragg' and sh!='strain':
+            n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
+        if clip=='air' and WHO not in('sjo','jeth','craggex'):                                             # landing dust doesn't belong in the air
             low=(f[...,:3].min(2)>120)&(np.arange(N)[:,None]>bot-N*.09); f[low]=0
-        e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/40,0,1)
+        e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/(8 if WHO.startswith('cragg') else 40),0,1)
         if (not EVS or WHO=='ironhide') and sh not in BIG: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
         bot=np.percentile(ys,99.8); foot=xs[ys>bot-N*.05]; L.append([f,N,xs.mean(),(foot.min()+foot.max())/2,bot])
     for i,(f,N,mid,feet,bot) in enumerate(L):

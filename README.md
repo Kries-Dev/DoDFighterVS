@@ -69,6 +69,11 @@ D>A Mach Punch (100 MP, `shatters` breaks everything that flies), DvA Tiger Knee
 Tall hobo gardener, rasta style, shovel; Kries's brief. AutoSprite "Jeth" `cmy1f86d000m042147cqy0d7k`, poses "Guard HD" `cmy1f8d80005x8vc10xn8bqw1`, "Lying low" `cmy1f9v42000ekiuoyhnfebqr`; originals in `art/source/t`, bakers read `raw/t` (`bake_fighter.py jeth`, `bake_fx.py jfx`). `tools/fetch_clips.py` downloads finished clips.
 D>A carrot (`third`: every third is a giant with double damage), D>J furrow (`soil` `ends` in `vine`, under the first enemy or after 220 units), D^A shovel uppercut, DvA lariat (`slips`: shots pass through him; `steer`), DvJ caterpillar (`creeps`, goes off after 3.5 s). No D J A: he gave five.
 
+## CraggHack and Cragg EX (2026-12-24)
+
+Quarryman in a mining suit with a drill for a horn; moves after Kries's brief, the look is our own (his picture was of somebody else's character, so nothing was taken from it). Two fighters in `CHARACTERS`: `cragg` and `craggex` (`form: 'cragg'`, not in the menu; `becomes` turns one into the other, `gather()` loads both). AutoSprite "Cragg Horn" `cmy1iwpdq01p48vc19cgxhidy` (guard `cmy1iww2s01py8vc11lpoqaz8`, lying `cmy1iy3d0000ehwr2hdhmxs0o`) and "Cragg EX" `cmy1i4wen00ia139swj8foxa5` (guard `cmy1i52wy001ple4z6hpdjsl2`, lying `cmy1i631000mt139samuxupbr`); originals in `art/source/ch` and `cx`, bakers read `raw/ch`, `raw/cx`, `raw/cr` (`bake_fighter.py cragg|craggex` at 6.3 px a unit to save memory, `bake_fx.py cfx`).
+650 health, armor .9. DvA shockwave (only who stands on the ground), D^A horn upper, D>A horn ram (short, wall), D^J sky slam (`carry: 'hug'`), DvJ pillar (`Match.pillars`: 20 hp, 10 s, two at most; blocks walkers and enemy shots, a flying victim bounces off for 10 of its hp, `rubble` hurts the owner's enemies when it breaks), D>J shield (`absorbs()`: four shots from the front, 5.5 s, 10 MP back for each), DJA `needs: 0.5` sheds the armor (always allowed in practice). EX's moves are ours: rush, fault line, landslide, meteor (`lands`), boulder, avalanche.
+
 ## Stage mode
 
 Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 units. Rules in `src/sim/stage.ts`, picture in `src/view/fort.ts` (baked by `tools/bake_fort.py`). Alone, two on one keyboard, or in an online room (the host picks Fight or Stage 1-1). More players bring more enemies; fallen friends get up at the next wave. `tools/evs_text.py` turns the letters EVS round for enemies who face left. The last wave brings the boss Ironhide (`tools/bake_fighter.py ironhide`, AutoSprite `cmy14y8gw00gawcrejdqmqyr2`): light blows hurt but never stop him in a swing, and his health grows with the number of players. Drumsticks give health, oranges energy, for heroes only.
@@ -84,7 +89,7 @@ Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 uni
 
 Black, bone and blood. Menu in `src/menu.ts`, life bars in `src/hud.ts`, all styling in `src/style.css`. Fonts (OFL): UnifrakturCook, Anton, Barlow Condensed.
 
-The fight against Ironhide keeps the stage's own track, as in the mod. `music/boss.mp3` is "Boss 1", for the end of stage 1-5; nothing plays it yet.
+"Boss Appears" (`music/boss_appears.mp3`) starts when Ironhide walks in; "SFA MAX" (`music/sfa_max.mp3`) plays on the title screen.
 
 ## Practice
 Menu > Practice. `practice(m, does, energy)` in `sim.ts` marks a match: no one drops below 1 health and everybody refills on recovery; the dummy stands, blocks, jumps or fights. `Match.practice` also counts last hit, combo and best combo. On screen: move list left, damage right; settings in the pause menu.

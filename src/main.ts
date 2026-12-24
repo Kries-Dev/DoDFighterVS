@@ -13,11 +13,14 @@ import j4jc3Data from './assets/hd/j4jc3.json';
 import godschalkData from './assets/hd/godschalk.json';
 import sjoData from './assets/hd/sjo.json';
 import jethData from './assets/hd/jeth.json';
+import craggData from './assets/hd/cragg.json';
+import craggexData from './assets/hd/craggex.json';
 import evsfanData from './assets/hd/evsfan.json';
 import evshuntData from './assets/hd/evshunt.json';
 import ironhideData from './assets/hd/ironhide.json';
 import mfxData from './assets/hd/mfx.json';
 import jfxData from './assets/hd/jfx.json';
+import cfxData from './assets/hd/cfx.json';
 import gfxData from './assets/hd/gfx.json';
 import { createMatch, createStage, practice, toMiddle, Entry, step } from './sim/sim';
 import { CHARACTERS, HEROES } from './sim/moves';
@@ -50,7 +53,8 @@ let quality = Math.min(devicePixelRatio, coarse ? 1.5 : 2);
 function resize() { composer.setPixelRatio(quality); renderer.setPixelRatio(quality); renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); }
 addEventListener('resize', resize);
 
-const sound = new Sound('music/urban_jungle.mp3'), street = new Street(), hud = new Hud(); let fort: Fort | null = null, place: Place = street; street.onThunder = () => { if (playing) sound.thunder(); };
+const TITLE = 'music/sfa_max.mp3', BOSS = 'music/boss_appears.mp3';
+const sound = new Sound(TITLE), street = new Street(), hud = new Hud(); let fort: Fort | null = null, place: Place = street; street.onThunder = () => { if (playing) sound.thunder(); };
 let fx: Effects; const art: Record<string, Atlas> = {};
 let room: Room | null = null, waitSince = 0;
 const inRoom = () => !!room?.game;
@@ -58,15 +62,15 @@ let match: Match, views: FighterView[] = [], playing = false, paused = false, sl
 
 // The drawings of a fighter are heavy, so only those in the ring stay in memory.
 interface Pack { ppu?: number; pages: number; h: number[]; clips: unknown }
-const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, sjo: { file: 'sjo', data: sjoData }, jeth: { file: 'jeth', data: jethData, fx: 'jfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData } };
-const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData, jfx: jfxData };
+const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, sjo: { file: 'sjo', data: sjoData }, jeth: { file: 'jeth', data: jethData, fx: 'jfx' }, cragg: { file: 'cragg', data: craggData, fx: 'cfx' }, craggex: { file: 'craggex', data: craggexData, fx: 'cfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData } };
+const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData, jfx: jfxData, cfx: cfxData };
 const sizes = new Map<Atlas, number>();
 /** How large the drawings need to be on this screen: 7.4 pixels a unit is the original. */
 const sharp = (crowd: number) => Math.min(1, Math.max(0.3, (Math.min(innerWidth, innerHeight, 1600) * quality * 1.25) / 290 / 7.4) * (crowd > 2 ? 0.72 : 1));
 const drop = (a: Atlas) => { for (const t of a.tex) t.dispose(); sizes.delete(a); };
 async function gather(chars: string[], stage: boolean) {
-  const ids = [...new Set(chars)], size = sharp(ids.length), pages = new Set(ids.map(c => PACK[c].fx).filter(q => q) as string[]);
-  const old = (a?: Atlas) => !a || sizes.get(a)! < size * 0.9 || (ids.length > 2 && sizes.get(a)! > size * 1.1);
+  const crowd = new Set(chars).size, ids = [...new Set(chars.flatMap(c => [c, ...Object.keys(CHARACTERS).filter(o => CHARACTERS[o].form === c)]))], size = sharp(crowd), pages = new Set(ids.map(c => PACK[c].fx).filter(q => q) as string[]);
+  const old = (a?: Atlas) => !a || sizes.get(a)! < size * 0.9 || (crowd > 2 && sizes.get(a)! > size * 1.1);
   for (const c in art) if (!ids.includes(c) || old(art[c])) { drop(art[c]); delete art[c]; }
   for (const p in fx.art) if (!pages.has(p) || old(fx.art[p])) { drop(fx.art[p]); delete fx.art[p]; }
   const todo = ids.filter(c => !art[c]), more = [...pages].filter(p => !fx.art[p]); const dig = stage && !fort; if (!todo.length && !more.length && !dig) return;
@@ -94,7 +98,8 @@ async function start(entries: Entry[] | null, train = false, net: Room | null = 
   match = (stage ? createStage : createMatch)(lineup, (Math.random() * 4294967295) >>> 0);
   if (net?.game) match = net.game.match;
   if (train) practice(match, drill.does, drill.energy);
-  place = stage && fort ? fort : street; street.group.visible = place === street; if (fort) fort.group.visible = place === fort; fx.wet = place.wet === 1; sound.setTrack(place.music);
+  place = stage && fort ? fort : street; street.group.visible = place === street; if (fort) fort.group.visible = place === fort; fx.wet = place.wet === 1; sound.setTrack(playing ? place.music : TITLE); if (playing && stage) void fetch(BOSS).catch(() => {}); // at hand when he walks in
+ 
   boss = 0;
   views = []; sync();
   slots = net ? [net.myFighter] : match.fighters.filter(f => !f.cpu).map(f => f.id);
@@ -105,7 +110,7 @@ async function start(entries: Entry[] | null, train = false, net: Room | null = 
 /** One view for each fighter; helpers come and go during a match. */
 function sync() {
   const old = new Map(views.map(v => [v.id, v]));
-  views = match.fighters.map(f => { const v = old.get(f.id); old.delete(f.id); return v ?? new FighterView(scene, art[f.char], f.team, f); });
+  views = match.fighters.map(f => { const v = old.get(f.id); if (v && v.char !== f.char) { if (playing) { hud.turn(f); if (match.practice && f.id === slots[0]) $('#sheet').innerHTML = menus.sheet(f.char); } } else { old.delete(f.id); if (v) return v; } return new FighterView(scene, art[f.char], f.team, f); });
   for (const v of old.values()) v.dispose();
 }
 const resume = () => { paused = false; input.clear(); menus.hide(); $('#touch').hidden = !coarse; };
@@ -178,8 +183,8 @@ function tick(): boolean {
     if (!news) { if (room.going && !waitSince) waitSince = performance.now(); if (waitSince && performance.now() - waitSince > 700) note(`Waiting for ${room.waiting || 'the others'}`); return false; }
     waitSince = 0; events = news; match = room.game.match;
   } else { const inputs: Record<number, number> = {}; slots.forEach((id, i) => { inputs[id] = input.read(i); }); step(match, inputs); events = match.events; }
-  if (views.length !== match.fighters.length || views.some((v, i) => v.id !== match.fighters[i].id)) sync();
-  if (match.stage && playing && !boss) { const b = match.fighters.find(f => CHARACTERS[f.char].boss); if (b) { boss = b.id; hud.enter(match, b); say(CHARACTERS[b.char].name, false, 'Boss'); } }
+  if (views.length !== match.fighters.length || views.some((v, i) => v.id !== match.fighters[i].id || v.char !== match.fighters[i].char)) sync();
+  if (match.stage && playing && !boss) { const b = match.fighters.find(f => CHARACTERS[f.char].boss); if (b) { boss = b.id; sound.setTrack(BOSS); hud.enter(match, b); say(CHARACTERS[b.char].name, false, 'Boss'); } }
   match.fighters.forEach((f, i) => views[i].snap(f));
   for (const f of match.fighters) if (['idle', 'walk', 'run', 'getup', 'defend', 'dead'].includes(f.state)) combos.delete(f.id);
   for (const e of events) {

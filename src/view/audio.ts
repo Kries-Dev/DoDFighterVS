@@ -2,7 +2,7 @@ import type { Fighter, GameEvent } from '../sim/types';
 import { cues } from './cues';
 import LIST from './sfx.json';
 
-// The music is Kries's own: "Urban Jungle" in the street, "Fortress Gate" on stage 1-1. The effects are mixed from public-domain (CC0) recordings (public/sfx, see tools/mix_sfx.py);
+// The music is Kries's own: "SFA MAX" on the title screen, "Urban Jungle" in the street, "Fortress Gate" on stage 1-1 and "Boss Appears" for its boss. The effects are mixed from public-domain (CC0) recordings (public/sfx, see tools/mix_sfx.py);
 // the tones made in code below only fill in while those load.
 export class Sound {
   private ctx: AudioContext | null = null;
