@@ -206,7 +206,7 @@ function tick(): boolean {
   } else { const inputs: Record<number, number> = {}; slots.forEach((id, i) => { inputs[id] = input.read(i); }); step(match, inputs); events = match.events; }
   if (views.length !== match.fighters.length || views.some((v, i) => v.id !== match.fighters[i].id || v.char !== match.fighters[i].char)) sync();
   if (match.stage && playing) {
-    for (const b of match.fighters) if (CHARACTERS[b.char].boss && !bosses.has(b.id)) { bosses.add(b.id); sound.setTrack(bossSong(match.stage.n)); hud.enter(match, b); if (!STAGES[match.stage.n].waves[match.stage.wave].together) say(CHARACTERS[b.char].name, false, 'Boss'); else if (match.stage.left.length === 4) say('EVS', false, 'All five bosses'); }
+    for (const b of match.fighters) if (CHARACTERS[b.char].boss && !bosses.has(b.id)) { bosses.add(b.id); sound.setTrack(bossSong(match.stage.n)); hud.enter(match, b); if (!STAGES[match.stage.n].waves[match.stage.wave].together) say(CHARACTERS[b.char].name, false, 'Boss'); else if (match.stage.left.filter(c => CHARACTERS[c].boss).length === 4) say('EVS', false, 'All five bosses'); }
     if (bosses.size && match.winner === -1 && match.stage.go && !match.fighters.some(f => bosses.has(f.id) && f.hp > 0)) sound.setTrack(place.music); // he came too early and is beaten: the stage goes on
   }
   if (playing) recorder.tick(match, events); if (playing && match.practice) coach.tick(match, slots[0]);

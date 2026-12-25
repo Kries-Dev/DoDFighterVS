@@ -57,6 +57,6 @@ describe('the chiefs of stage 1', () => {
     }
   });
   it('stages 1-2 to 1-5 can be played to an end', () => {
-    for (let n = 1; n < STAGES.length; n++) { let won = 0; for (let s = 1; s <= 6; s++) { const m = createStage(['kries', 'sjo', 'cragg'].map(char => ({ char, team: 0, cpu: true })), s, n); for (let i = 0; i < 20000 && m.winner === -1; i++) { const go = m.stage!.go; for (const f of m.fighters) if (!f.team) f.cpu = !go; step(m, go ? { 1: Btn.right, 2: Btn.right, 3: Btn.right } : {}); } expect(m.winner).not.toBe(-1); if (m.winner === 0) won++; } expect(won, STAGES[n].name).toBeGreaterThan(0); }
+    for (let n = 1; n < STAGES.length; n++) { let won = 0; for (let s = 1; s <= 6; s++) { const m = createStage(['kries', 'sjo', 'cragg'].map(char => ({ char, team: 0, cpu: true })), s, n); for (let i = 0; i < 20000 && m.winner === -1; i++) { const go = m.stage!.go; for (const f of m.fighters) if (!f.team) f.cpu = !go; step(m, go ? { 1: Btn.right, 2: Btn.right, 3: Btn.right } : {}); } expect(m.winner).not.toBe(-1); if (m.winner === 0) won++; } if (n < 4) expect(won, STAGES[n].name).toBeGreaterThan(0); } // the hall: all five at full strength, his wish, the computer does not survive it
   }, 60000);
 });

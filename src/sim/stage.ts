@@ -47,19 +47,17 @@ export const STAGES: { id: string; name: string; title: string; width: number; t
     { gate: 960, one: [E, F, H], each: [F, H], food: ['meat', 'orange'], health: 350 }, // he comes early, and comes back at the end
     { gate: 1680, one: mix(5, H), each: [F, H], food: ['meat'] },
     { gate: 1680, one: mix(6), each: [H, F], food: ['meat', 'meat', 'orange'] },
-    { gate: 2400, one: [E, I, U, D, B], each: [], health: 500, together: true },
+    { gate: 2400, one: [E, I, U, D, B], each: [F, H], health: 500, together: true },
   ] },
 ];
 export const MEAT = 220, ORANGE = 220;
 const heroes = (m: Match) => m.fighters.filter(f => f.team === 0 && !f.summon);
 
-/** Five chiefs at once each hit half as hard, and harder again with every one of them who falls; the last one hits in full. */
-export const crowd = (m: Match) => m.stage && STAGES[m.stage.n].waves[m.stage.wave].together ? 1 - 0.125 * Math.max(0, m.fighters.filter(f => f.team === 1 && f.hp > 0 && CHARACTERS[f.char].boss).length - 1) : 1;
 /** The boss grows with the number of heroes. */
 export const bossHp = (m: Match, char: string) => Math.round(((m.stage && STAGES[m.stage.n].waves[m.stage.wave].health) || CHARACTERS[char].hp) * (1 + (m.stage && STAGES[m.stage.n].waves[m.stage.wave].together ? 0.2 : 0.75) * (heroes(m).length - 1)));
 
 function line(m: Match, s: Stage) {
-  const w = STAGES[s.n].waves[s.wave], extra = heroes(m).length - 1; s.left = [...w.one]; for (let i = 0; i < extra; i++) s.left.push(...w.each);
+  const w = STAGES[s.n].waves[s.wave], extra = heroes(m).length - 1; s.left = [...w.one]; for (let i = 0; i < extra; i++) s.left.push(...w.each, i % 2 ? H : F, ...(s.wave > 1 ? [i % 2 ? F : H] : [])); // every friend brings a good deal more of them
   s.start = w.gate === s.gate ? 0 : s.gate + 30; s.go = s.start > 0; s.gate = w.gate; s.next = m.tick + 50;
 }
 export function enterStage(m: Match, n: number) {
@@ -88,12 +86,12 @@ export function stageStep(m: Match, spawn: (char: string, x: number, z: number, 
   if (s.start) return;
   const foes = m.fighters.filter(f => f.team === 1 && !f.summon && f.hp > 0).length;
   for (const f of m.fighters) if (!f.rage && f.team === 1 && f.hp > 0 && CHARACTERS[f.char].boss && f.hp <= bossHp(m, f.char) * RAGE.at) f.rage = 1;
-  const now = STAGES[s.n].waves[s.wave], room = now.together || foes < (s.wave > 2 ? 3 : 2) + up.length + (up.length > 1 ? 1 : 0);
+  const now = STAGES[s.n].waves[s.wave], room = (now.together && !!CHARACTERS[s.left[0]]?.boss) || foes < (s.wave > 2 ? 4 : 3) + (up.length > 1 ? 2 * up.length - 1 : 0);
   if (s.left.length && room && m.tick >= s.next) {
     const char = s.left.shift()!, behind = lead > 560 && random() < 0.28;
     const x = behind ? Math.max(50, lead - 430) : Math.max(lead + 380, Math.min(s.gate + 130, lead + 520)); // outside the picture
-    const boss = !!CHARACTERS[char].boss, o = spawn(char, now.together ? Math.max(lead + 380, s.gate + 30) : boss ? Math.max(lead + 380, s.gate - 60) : x, now.together ? 20 + ((s.left.length * 2) % 5) * ((m.depth - 40) / 4) : boss ? m.depth / 2 : 12 + random() * (m.depth - 24), behind && !boss ? 1 : -1);
-    if (boss) o.hp = o.redHp = bossHp(m, char); else o.hp = o.redHp = Math.round(o.hp * STAGES[s.n].tough * (1 + 0.2 * (all.length - 1))); s.next = m.tick + (now.together ? 14 : 16 + Math.floor(random() * 40));
+    const boss = !!CHARACTERS[char].boss, o = spawn(char, now.together && boss ? Math.max(lead + 380, s.gate + 30) : boss ? Math.max(lead + 380, s.gate - 60) : x, now.together && boss ? 20 + ((s.left.length * 2) % 5) * ((m.depth - 40) / 4) : boss ? m.depth / 2 : 12 + random() * (m.depth - 24), behind && !boss ? 1 : -1);
+    if (boss) o.hp = o.redHp = bossHp(m, char); else o.hp = o.redHp = Math.round(o.hp * STAGES[s.n].tough * (1 + 0.2 * (all.length - 1))); s.next = m.tick + (now.together && boss ? 14 : 16 + Math.floor(random() * 40));
     return; // he is not in the count above yet
   }
   if (!s.left.length && !foes) {

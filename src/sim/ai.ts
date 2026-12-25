@@ -83,8 +83,7 @@ function decide(m: Match, f: Fighter): number {
   if (!foe) return 0;
   const goal = foe, boss = !!CHARACTERS[f.char].boss, grunt = !!CHARACTERS[f.char].grunt && !boss;
   // one at a time: whoever is closest fights, the others wait their turn a few steps away
-  const waiting = !f.summon && !boss && (grunt || (Math.floor(m.tick / 50) + f.id) % 4 > 0) && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && !a.summon && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 120 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length > (grunt ? 1 : 0)
-    || boss && !!m.stage && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && CHARACTERS[a.char].boss && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 130 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length >= 1; // one chief at a time up close per hero, the others from a distance
+  const waiting = !f.summon && !boss && (grunt || (Math.floor(m.tick / 50) + f.id) % 4 > 0) && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && !a.summon && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 120 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length > (grunt ? 1 : 0);
   const dx = foe.x - f.x, dz = foe.z - f.z;
   const ax = Math.abs(dx), az = Math.abs(dz);
   const toward = dx > 0 ? Btn.right : Btn.left, away = dx > 0 ? Btn.left : Btn.right;
@@ -178,7 +177,7 @@ function decide(m: Match, f: Fighter): number {
   if (m.tick >= f.ai.until) { f.ai.calm = !f.ai.calm && random(m) < 0.4; f.ai.until = m.tick + (f.ai.calm ? 14 : 24) + Math.floor(random(m) * 26); }
   const down = foe.state === 'lie' || foe.state === 'getup' || foe.invuln > 0, rest = (f.ai.calm || waiting) && !f.summon;
   if (ready && f.char === 'kries' && foe.state === 'lie' && !foe.picked && f.mp >= 75 && ax < 62 && az < 24 && chance(0.12)) return seq(Btn.defend, Btn.up, Btn.jump); // up again
-  const pace = boss && m.stage ? (f.rage > 1 ? 2 : 1.35) * (waiting ? 0.15 : 1) : 1;
+  const pace = boss && m.stage ? (f.rage > 1 ? 2 : 1.35) : 1;
   if (ready && !down && !f.summon && (!rest || foe.y > 20 || (boss && m.stage))) for (const [input, lo, hi, reach, mp, p, when] of HABITS[f.char] ?? []) {
     if (ax < lo || ax > hi || az > reach || f.mp < mp || (when && !when(f, foe, m)) || !chance(p * pace * (open ? (lo >= 80 ? 1.3 : 3) : foe.state === 'defend' ? (GRABS[f.char] === input ? 3 : 0.4) : foe.y > 20 ? 1.3 : 0.9))) continue;
     return seq(...keys(input, toward));

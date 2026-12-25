@@ -2,7 +2,7 @@ import { Btn, Fighter, GameEvent, Match, Money, Pillar, Practice, Shot } from '.
 import { CHARACTERS, Hit, Move, SHOTS, ShotSpec } from './moves';
 import { think } from './ai';
 import { RAGE } from './rage';
-import { crowd, enterStage, stageStep, wallAt } from './stage';
+import { enterStage, stageStep, wallAt } from './stage';
 
 const GRAVITY = 1.7;
 const body = (f: Fighter): [number, number, number, number] => { const k = sizeOf(f); return [-17 * k, 17 * k, 0, (CHARACTERS[f.char].tall ?? 78) * k]; };
@@ -13,7 +13,7 @@ const might = (f: Fighter) => (1 + f.cash * 0.015) * (f.giftT > 0 && f.gift === 
 export const KAOS = { bubble: 190, gift: 270, shock: 0.3, frost: 0.9, wide: 130, deep: 62, shots: 0.4, calm: 0.75, ache: 15 };
 const inBubble = (b: Fighter, x: number, z: number) => b.bubble > 0 && b.hp > 0 && ((x - b.x) / KAOS.wide) ** 2 + ((z - b.z) / KAOS.deep) ** 2 < 1;
 /** The share of a blow that gets through to him: frost armor, and a friend's bubble round him. */
-const soft = (m: Match, o: Fighter) => (m.stage && o.team === 0 ? crowd(m) : 1) * (o.giftT > 0 && o.gift === 1 ? KAOS.frost : 1) * (m.fighters.some(b => b.team === o.team && inBubble(b, o.x, o.z)) ? KAOS.calm : 1);
+const soft = (m: Match, o: Fighter) => (o.giftT > 0 && o.gift === 1 ? KAOS.frost : 1) * (m.fighters.some(b => b.team === o.team && inBubble(b, o.x, o.z)) ? KAOS.calm : 1);
 /** Damage that comes bit by bit over about four seconds. It never beats anybody by itself. */
 function hurts(o: Fighter, dmg: number, is: number) { if (dmg <= 0 || o.hp <= 0) return; o.ache = Math.min(60, o.ache + dmg); o.acheBy = Math.max(1, Math.round(o.ache / 8)); o.acheIs = is; }
 const GRIT = 180; // ticks without a blow until the armour is whole again
