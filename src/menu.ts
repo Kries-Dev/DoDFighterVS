@@ -221,13 +221,13 @@ export class Menu {
       <p class="hint">Gamepad: stick or cross to move, X or square attacks, A or cross jumps, B or circle defends. The first pad is player 1.</p>`;
     if (this.open && !(['online', 'account', 'ranked'].includes(this.page) && matchMedia('(pointer:coarse)').matches)) (focus ? m.querySelector<HTMLElement>(`[data-v="${focus}"]`) : m.querySelector<HTMLElement>('#code:placeholder-shown, .join button, [aria-pressed=true], .places button, nav button, .cards button, td button, .touchonly button'))?.focus({ preventScroll: true });
   }
-  /** Arrow keys walk through the buttons by position. */
+  /** Arrow keys walk through the buttons by position; sideways counts from edge to edge, so a short word under a long one is straight below it. */
   key(e: KeyboardEvent) {
     if ((e.target as HTMLElement).tagName === 'INPUT' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code]; if (!d) return;
     e.preventDefault(); const at = document.activeElement?.getBoundingClientRect(), all = [...$('#menu').querySelectorAll<HTMLElement>('button, input')].filter(b => b.offsetParent); if (!at) return;
     let best: HTMLElement | null = null, score = 1e9; const cx = at.left + at.width / 2, cy = at.top + at.height / 2;
-    for (const b of all) { if (b === document.activeElement) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, along = x * d[0] + y * d[1], off = Math.abs(x * d[1]) + Math.abs(y * d[0]); if (along > 4 && along + off * 2.5 < score) { score = along + off * 2.5; best = b; } }
+    for (const b of all) { if (b === document.activeElement) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, along = x * d[0] + y * d[1], mid = Math.abs(x * d[1]) + Math.abs(y * d[0]), off = Math.max(0, mid - (d[1] ? r.width + at.width : r.height + at.height) / 2), cost = along + off * 2.5 + mid * .15; if (along > 4 && cost < score) { score = cost; best = b; } }
     if (best) { best.focus(); this.hooks.sound.ui('move'); }
   }
 }
