@@ -4,11 +4,15 @@ import LIST from './sfx.json';
 
 // The music is Kries's own: "SFA MAX" on the title screen, "Urban Jungle" in the street, "Fortress Gate" on stage 1-1 and "Boss Appears" for its boss. The effects are mixed from public-domain (CC0) recordings (public/sfx, see tools/mix_sfx.py);
 // the tones made in code below only fill in while those load.
+interface Song { gain: GainNode; from: number; parts: AudioBufferSourceNode[] }
+/** Bytes that are enough for the first 20 seconds of a song (128 kbit/s). */
+const OPENING = 320_000;
+
 export class Sound {
   private ctx: AudioContext | null = null;
   private out!: GainNode;
   private noise!: AudioBuffer;
-  private off = false; private song: GainNode | null = null; private level = 1; private tune = true;
+  private off = false; private song: Song | null = null; private level = 1; private tune = true;
   get muted() { return this.off; }
   set muted(v: boolean) { this.off = v; this.mix(); }
   /** Music on or off, remembered in this browser. */
@@ -20,31 +24,50 @@ export class Sound {
     try { this.tune = localStorage.getItem('dod-music-1') !== '0'; } catch { /* on */ }
     document.addEventListener('visibilitychange', () => { if (this.ctx) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()); });
   }
-  private mix() { if (this.song && this.ctx) this.song.gain.setTargetAtTime(this.off || !this.tune ? 0 : 0.5 * this.level, this.ctx.currentTime, 0.25); }
+  private mix() { if (this.song && this.ctx) this.song.gain.gain.setTargetAtTime(this.off || !this.tune ? 0 : 0.5 * this.level, this.ctx.currentTime, 0.25); }
   /** Another place, another song. */
-  setTrack(track: string) { if (track === this.track) return; this.track = track; this.loading = false; const old = this.song, c = this.ctx; this.song = null; if (old && c) { old.gain.setTargetAtTime(0, c.currentTime, 0.3); const s = this.source; setTimeout(() => { s?.stop(); old.disconnect(); }, 1500); } void this.startSong(); }
-  private source: AudioBufferSourceNode | null = null;
-  private loading = false;
-  /** The song is fetched only when it will be heard; the game goes on without it if that fails. */
+  setTrack(track: string) {
+    if (track === this.track) return; this.track = track; this.loading = false; const old = this.song, c = this.ctx; this.song = null;
+    if (old && c) { old.gain.gain.setTargetAtTime(0, c.currentTime, 0.3); setTimeout(() => { for (const p of old.parts) p.stop(); old.gain.disconnect(); }, 1500); }
+    void this.startSong();
+  }
+  private loading = false; private calm!: () => void; private quiet = new Promise<void>(r => { this.calm = r; });
+  /** The game has loaded: the rest of the title song may use the connection now. */
+  settled() { this.calm(); }
+  /** The song is fetched only when it will be heard; the game goes on without it if that fails. Its opening plays as soon as that much is in, the whole song takes over unnoticed later. */
   private async startSong() {
-    if (this.loading || !this.ctx || !this.tune) return; this.loading = true;
+    if (this.loading || !this.ctx || !this.tune) return; this.loading = true; const track = this.track, now = () => track === this.track;
     try {
-      const c = this.ctx, track = this.track, r = await fetch(track); if (!r.ok) throw new Error(String(r.status));
-      const s = c.createBufferSource(); s.buffer = await c.decodeAudioData(await r.arrayBuffer()); s.loop = true; if (track !== this.track) return; this.source = s;
-      this.song = c.createGain(); this.song.gain.value = 0; s.connect(this.song).connect(c.destination); s.start(); this.mix();
-    } catch { this.loading = false; }
+      const r = await fetch(track); if (!r.ok) throw new Error(String(r.status));
+      const decode = (b: ArrayBuffer) => new OfflineAudioContext(2, 1, 48000).decodeAudioData(b), got: Uint8Array[] = []; let size = 0, early = false; const all = () => new Blob(got as BlobPart[]).arrayBuffer();
+      for (const reader = r.body!.getReader(); ;) {
+        const { done, value } = await reader.read(); if (!now()) { void reader.cancel(); return; } if (done) break;
+        got.push(value); size += value.length;
+        if (!early && size >= OPENING) { early = true; try { const b = await decode(await all()); if (now()) this.sound(b, false); } catch { /* the whole song will do */ } await this.quiet; }
+      }
+      const whole = await decode(await all()); if (now()) this.sound(whole, true);
+    } catch { if (now()) this.loading = false; }
+  }
+  /** Plays the opening, or the whole song from the point the opening has reached. */
+  private sound(buffer: AudioBuffer, whole: boolean) {
+    const c = this.ctx!, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.05, before = this.song?.parts[0]; s.buffer = buffer; s.loop = whole;
+    if (!this.song) { const gain = c.createGain(); gain.gain.value = 0; gain.connect(c.destination); this.song = { gain, from: t, parts: [] }; this.mix(); }
+    s.connect(g).connect(this.song.gain); this.song.parts.push(s);
+    if (before) { s.start(t, Math.min(t - this.song.from, before.buffer!.duration - 0.1)); before.stop(t); } else s.start(t);
   }
 
-  /** Browsers only allow sound after a click or key press. */
-  unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+  /** Gets the sound ready while the game loads. It stays silent until the first click or key press, unless the browser trusts this page already. */
+  prepare() {
+    if (this.ctx) return;
     try { this.ctx = new AudioContext(); } catch { return; }
     const c = this.ctx, comp = c.createDynamicsCompressor();
     this.out = c.createGain(); this.out.gain.value = 0.5; this.out.connect(comp).connect(c.destination);
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    void this.startSong(); void this.fetchAll();
+    void this.startSong(); void this.quiet.then(() => this.fetchAll());
   }
+  /** Browsers only allow sound after a click or key press. */
+  unlock() { this.prepare(); if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume(); }
 
   private clips: Record<string, AudioBuffer[]> = {}; private last: Record<string, number> = {}; private when: Record<string, number> = {};
   private async fetchAll() {

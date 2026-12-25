@@ -64,7 +64,7 @@ function resize() { composer.setPixelRatio(quality); renderer.setPixelRatio(qual
 addEventListener('resize', resize);
 
 const TITLE = 'music/sfa_max.mp3', BOSS = 'music/boss_appears.mp3', LAST = 'music/boss_1.mp3'; const bossSong = (n: number) => STAGES[n].id === 'hall' ? LAST : BOSS;
-const sound = new Sound(TITLE), street = new Street(), hud = new Hud(); let other: { id: string; place: Fort | Scene } | null = null, arena = 'street', place: Place = street; street.onThunder = () => { if (playing) sound.thunder(); };
+const sound = new Sound(TITLE), street = new Street(), hud = new Hud(); sound.prepare(); let other: { id: string; place: Fort | Scene } | null = null, arena = 'street', place: Place = street; street.onThunder = () => { if (playing) sound.thunder(); };
 let fx: Effects; const art: Record<string, Atlas> = {};
 let room: Room | null = null, waitSince = 0;
 const inRoom = () => !!room?.game;
@@ -164,6 +164,7 @@ function newRoom(): Room {
 function leaveRoom() { const r = room; room = null; r?.close(); if (playing) start(null); }
 let noteTimer = 0;
 function note(t: string) { const n = $('#note'); n.textContent = t; n.hidden = false; clearTimeout(noteTimer); noteTimer = window.setTimeout(() => { n.hidden = true; }, 3500); } pads.load();
+for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, () => sound.unlock(), true); // on a phone only the end of a touch counts as permission
 addEventListener('pointerdown', () => { sound.unlock(); if (playing && match.winner !== -1 && match.tick > match.overAt + 60) again(); });
 $('#pause').onpointerdown = e => { e.stopPropagation(); sound.unlock(); }; $('#pause').onclick = e => { e.stopPropagation(); menu(); };
 document.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => { const bit = Btn[b.dataset.b as keyof typeof Btn]; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.press(bit); }; b.onpointerup = b.onpointercancel = () => input.release(bit); });
@@ -266,7 +267,7 @@ function advance(real: number, render = true) {
     const effects = await atlas(fxData, ['art/fx.webp'], 1, half), dark = await atlas(kfxData, ['art/kfx.webp'], 1, half); await street.load(effects, half); scene.add(street.group); fx = new Effects(effects, dark); scene.add(fx.group);
     for (const a of [effects, dark]) for (const t of a.tex) renderer.initTexture(t);
   } catch (e) { $('#load').textContent = 'The game could not start. Try another browser.'; throw e; }
-  resize(); await start(null); if (menus.invited) menus.online();
+  resize(); await start(null); sound.settled(); if (menus.invited) menus.online();
   if (location.hash === '#test') (window as unknown as Record<string, unknown>).dod = { start, get room() { return room; }, menus, advance, get match() { return match; }, input, views, camera };
   else requestAnimationFrame(t => { last = t; frame(t); });
 })();

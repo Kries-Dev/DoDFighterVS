@@ -135,7 +135,7 @@ Menu > Practice. `practice(m, does, energy)` in `sim.ts` marks a match: no one d
 ## Music
 By place: Arctic "Artic Rhymes", mine "Gold Rush" (the liked one), café "Miyako ZRT - Panema", stages 1-2 to 1-5 the mod's own tracks, "Boss 1" for the chiefs in the hall and "Boss Appears" for the others. All Kries's own Suno songs, his choice.
 
-`public/music/urban_jungle.mp3` is Kries's own track "Urban Jungle" (Suno, from the mod's Sunset Rooftop stage), fetched after the first click, looped whole. Its on/off is in Controls and remembered.
+`public/music/urban_jungle.mp3` is Kries's own track "Urban Jungle" (Suno, from the mod's Sunset Rooftop stage), looped whole. Songs start as soon as their first 20 seconds are in and the whole song takes over at the same spot; the title song is fetched while the game loads, so it plays right at the first tap. Its on/off is in Controls and remembered.
 
 ## Godschalk after his first playtest (2026-12-23)
 A bullets: the second in a row knocks down; at most 2 bullets hit one fighter until he is back up (`Fighter.shot`). Beam starts at tick 24 and reaches 300 (was 11 and 640). Skulls at 25 and 34 (was 11 and 16). Reload after 240 ticks (8 s) without attacking, jumping, blocking or being hit. J4Jc3's hammer shock: 55 to each side (was 110).
