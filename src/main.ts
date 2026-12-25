@@ -131,7 +131,7 @@ const resume = () => { paused = false; input.clear(); menus.hide(); $('#touch').
 function say(text: string, stay = false, over = '', under = '') { const b = $('#big'); b.innerHTML = `<div>${over ? `<small>${over}</small>` : ''}<p>${text}</p>${under ? `<em>${under}</em>` : ''}</div>`; b.className = ''; void b.offsetWidth; b.className = stay ? 'stay' : 'show'; }
 /** The words at the start. */
 function opening(train = false) { if (match.stage) say(STAGES[match.stage.n].title, false, `Stage ${STAGES[match.stage.n].name}`); else say(train ? 'Practice' : 'Fight!'); }
-function menu() { if (menus.open) { menus.back(); return; } if (inRoom()) { $('#touch').hidden = true; menus.show(true); return; } if (match.winner !== -1) { start(null); return; } paused = true; $('#touch').hidden = true; menus.show(true); }
+function menu() { if (menus.open) { menus.back(); return; } sound.ui('confirm'); if (inRoom()) { $('#touch').hidden = true; menus.show(true); return; } if (match.winner !== -1) { start(null); return; } paused = true; $('#touch').hidden = true; menus.show(true); }
 
 function buildHud() {
   if (match.practice) { $('#sheet').innerHTML = menus.sheet(match.fighters[0].char); shownScore = shownSteps = ''; coach.reset(match.fighters[0].char); }

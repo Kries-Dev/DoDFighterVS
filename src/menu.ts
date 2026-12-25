@@ -50,9 +50,12 @@ export const drill: { does: Practice['does']; energy: boolean } = { does: 'stand
 export class Menu {
   private armed = ''; private listed = 0;
   private together = false; private page = 'main'; private mode: Mode = 'duel'; private picks: string[] = []; private shown = ids[0]; paused = false;
-  constructor(private input: Input, private hooks: { account: Account; ranked: { find(mode: 'duel' | 'team', char: string, party: string): Promise<void>; stop(): void }; fight(entries: Entry[], practice: boolean, stage: number, where?: string): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; mine(): string[]; sound: { muted: boolean; music: boolean; unlock(): void }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
+  constructor(private input: Input, private hooks: { account: Account; ranked: { find(mode: 'duel' | 'team', char: string, party: string): Promise<void>; stop(): void }; fight(entries: Entry[], practice: boolean, stage: number, where?: string): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; mine(): string[]; sound: { muted: boolean; music: boolean; unlock(): void; ui(what: 'move' | 'confirm' | 'back', click?: boolean): void }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
     input.onLabels = () => this.draw();
-    $('#menu').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'); if (b) this.act(b.dataset.do!, b.dataset.v ?? ''); };
+    $('#menu').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'); if (!b) return; const d = b.dataset.do!, v = b.dataset.v ?? '';
+      const look = b.hasAttribute('aria-pressed') || (d === 'pick' && v !== 'random' && this.armed !== v && matchMedia('(pointer:coarse)').matches);
+      if (d !== 'back') hooks.sound.ui(look ? 'move' : d === 'quit' || v === 'stop' || v === 'leave' ? 'back' : 'confirm', true); this.act(d, v); };
+    let over = ''; $('#menu').addEventListener('pointerover', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'), id = b ? `${b.dataset.do}.${b.dataset.v ?? ''}` : ''; if (id && id !== over && e.pointerType === 'mouse') hooks.sound.ui('move'); over = id; });
     const look = (e: Event) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do=pick]'); if (b && b.dataset.v !== this.shown && !(e.type === 'pointerover' && (e as PointerEvent).pointerType === 'touch')) { this.shown = b.dataset.v!; this.info(); } };
     $('#menu').onpointerover = look; $('#menu').addEventListener('focusin', look);
     $('#menu').addEventListener('input', e => { const i = e.target as HTMLInputElement; if (i.id === 'party') this.party = i.value = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (i.id === 'name') remember('dod-name-1', i.value); if (i.id === 'code') { i.value = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); this.code = i.value; } });
@@ -64,7 +67,7 @@ export class Menu {
   title(then: () => void) {
     this.go('title'); const on = (e: Event) => {
       const k = e as KeyboardEvent; if (e.type === 'keydown' && (['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(k.key) || k.ctrlKey || k.altKey || k.metaKey || /^F\d/.test(k.key))) { e.stopImmediatePropagation(); return; } // these do not count for the browser
-      e.preventDefault(); e.stopImmediatePropagation(); removeEventListener('keydown', on, true); removeEventListener('click', on, true); this.hooks.sound.unlock(); then();
+      e.preventDefault(); e.stopImmediatePropagation(); removeEventListener('keydown', on, true); removeEventListener('click', on, true); this.hooks.sound.unlock(); this.hooks.sound.ui('confirm'); then();
     };
     addEventListener('keydown', on, true); addEventListener('click', on, true);
   }
@@ -106,7 +109,7 @@ export class Menu {
   get open() { return !$('#menu').hidden; }
   show(paused: boolean) { this.paused = paused; this.go('main'); $('#menu').hidden = false; }
   hide() { this.input.cancel(); $('#menu').hidden = true; }
-  back() { if (this.page === 'place') { this.picks.pop(); this.go('pick'); return; } if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'pick' && this.mode === 'ranked') { this.go('ranked'); return; } if (this.page === 'ranked') { if (this.finding) { this.finding = false; this.hooks.ranked.stop(); } this.trouble = ''; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('stage')) { this.go('stage'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('team')) { this.go('teams'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
+  back() { if (this.page !== 'main' || this.paused) this.hooks.sound.ui('back'); if (this.page === 'place') { this.picks.pop(); this.go('pick'); return; } if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'pick' && this.mode === 'ranked') { this.go('ranked'); return; } if (this.page === 'ranked') { if (this.finding) { this.finding = false; this.hooks.ranked.stop(); } this.trouble = ''; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('stage')) { this.go('stage'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('team')) { this.go('teams'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
   private go(p: string) { this.input.cancel(); this.armed = ''; this.page = p; this.draw(); $('#menu').scrollTop = 0; }
   private act(what: string, v: string) {
     const room = this.hooks.online.room;
@@ -224,7 +227,7 @@ export class Menu {
     e.preventDefault(); const at = document.activeElement?.getBoundingClientRect(), all = [...$('#menu').querySelectorAll<HTMLElement>('button, input')].filter(b => b.offsetParent); if (!at) return;
     let best: HTMLElement | null = null, score = 1e9; const cx = at.left + at.width / 2, cy = at.top + at.height / 2;
     for (const b of all) { if (b === document.activeElement) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, along = x * d[0] + y * d[1], off = Math.abs(x * d[1]) + Math.abs(y * d[0]); if (along > 4 && along + off * 2.5 < score) { score = along + off * 2.5; best = b; } }
-    best?.focus();
+    if (best) { best.focus(); this.hooks.sound.ui('move'); }
   }
 }
 

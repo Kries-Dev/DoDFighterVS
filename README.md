@@ -11,6 +11,7 @@ Browser brawler with a depth lane, 3D toon graphics, 1v1 to 3v3. A separate proj
 - `src/view/`: three.js. Reads the match, never changes it. `poses.ts` maps states and moves to animation clips.
   `cues.ts` says which recording belongs to which move, `audio.ts` plays them (tones made in code fill in where one is missing).
   Recordings: `tools/mix_sfx.py` layers CC0 sounds from github.com/Robj1925/free-sfx-library (Kenney, Warfork, Ben Burnes, rubberduck, Wyzowl and others) into `public/sfx`.
+  The menu sounds (`public/sfx/ui_*.wav`: move, confirm, back) are Kries's own files, 2026-12-25; `Sound.ui` plays them.
   Pixabay picks are listed in `tools/sfx.json`; if downloaded, `python3 tools/import_sfx.py FOLDER` puts them in instead.
 - `tools/`: `poses.html` (clips as contact sheets), `shoot.mjs`, `play.mjs` (photographs the real game move by move;
   needs `npm run dev` and Chrome). `#test` in the address gives `window.dod` for stepping by hand.

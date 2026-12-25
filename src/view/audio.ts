@@ -64,8 +64,15 @@ export class Sound {
     this.out = c.createGain(); this.out.gain.value = 0.5; this.out.connect(comp).connect(c.destination);
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    void this.startSong(); void this.quiet.then(() => this.fetchAll());
+    void this.fetchKeys(); void this.startSong(); void this.quiet.then(() => this.fetchAll());
   }
+  /** The sounds of the menu, Kries's own choice: moving through it, choosing, going back. */
+  private keys: Record<string, AudioBuffer> = {}; private pressed = 0;
+  ui(what: 'move' | 'confirm' | 'back', click = what !== 'move') {
+    const c = this.ctx, b = this.keys[what], now = performance.now(); if (!c || !b || this.muted || (!click && now - this.pressed < 220)) return; if (click) this.pressed = now; // the button that turns up under the mouse stays quiet
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = { move: 0.28, confirm: 0.6, back: 0.55 }[what]; s.connect(g).connect(c.destination); s.start();
+  }
+  private async fetchKeys() { await Promise.all(['move', 'confirm', 'back'].map(async k => { try { const r = await fetch(`sfx/ui_${k}.wav`); if (r.ok) this.keys[k] = await this.ctx!.decodeAudioData(await r.arrayBuffer()); } catch { /* the menu works without */ } })); }
   /** The browser lets us be heard. */
   get awake() { return !this.ctx || this.ctx.state === 'running'; }
   /** Browsers only allow sound after a click or key press. */
