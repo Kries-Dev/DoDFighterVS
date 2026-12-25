@@ -7,6 +7,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "peerjs": "^1.5.5",
     "three": "^0.188.0"
   },

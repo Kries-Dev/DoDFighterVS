@@ -1,0 +1,35 @@
+rules_version = '2';
+// Paste this in the Firebase console: Firestore, Rules, Publish.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // somebody with a confirmed address, or who came in through our own server (Discord)
+    function real() { return request.auth != null && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'custom'); }
+    function user(id) { return /databases/$(db)/documents/users/$(id); }
+    function nameDoc(n) { return /databases/$(db)/documents/names/$(n.lower()); }
+
+    match /users/{uid} {
+      function mine() { return real() && request.auth.uid == uid; }
+      function good() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'made', 'stats']) && d.keys().hasAll(['name', 'made', 'stats'])
+          && d.name is string && d.name.matches('^[A-Za-z0-9][A-Za-z0-9_-]{1,12}[A-Za-z0-9]$')
+          && getAfter(nameDoc(d.name)).data.uid == uid
+          && d.stats is map && d.stats.size() <= 24 && d.stats.games is int && d.stats.wins is int && d.stats.wins <= d.stats.games
+          && d.stats.f is map && d.stats.f.size() <= 40;
+      }
+      allow get: if true;
+      allow create: if mine() && good() && request.resource.data.made == request.time;
+      allow update: if mine() && good() && request.resource.data.made == resource.data.made;
+      allow delete: if mine() && !existsAfter(nameDoc(resource.data.name));
+    }
+    // one document for each name, so that nobody can have a name twice
+    match /names/{key} {
+      allow get: if true;
+      allow create: if real() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && getAfter(user(request.auth.uid)).data.name.lower() == key;
+      allow delete: if real() && resource.data.uid == request.auth.uid
+        && (!existsAfter(user(request.auth.uid)) || getAfter(user(request.auth.uid)).data.name.lower() != key);
+    }
+    // everything else, the ladder too, is closed: only our own server writes there
+  }
+}

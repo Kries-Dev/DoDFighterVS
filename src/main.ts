@@ -46,6 +46,8 @@ import { ARENAS, Scene } from './view/scenes';
 import { Hud } from './hud';
 import { Room } from './net/room';
 import { Menu, drill, pads } from './menu';
+import { Account } from './account/account';
+import { Recorder } from './account/record';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -63,6 +65,7 @@ let quality = Math.min(devicePixelRatio, coarse ? 1.5 : 2);
 function resize() { composer.setPixelRatio(quality); renderer.setPixelRatio(quality); renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); }
 addEventListener('resize', resize);
 
+const PACE = 0.9, account = new Account(() => menus.account()), recorder = new Recorder(TICK_RATE * PACE);
 const TITLE = 'music/sfa_max.mp3', BOSS = 'music/boss_appears.mp3', LAST = 'music/boss_1.mp3'; const bossSong = (n: number) => STAGES[n].id === 'hall' ? LAST : BOSS;
 const sound = new Sound(TITLE), street = new Street(), hud = new Hud(); sound.prepare(); let other: { id: string; place: Fort | Scene } | null = null, arena = 'street', place: Place = street; street.onThunder = () => { if (playing) sound.thunder(); };
 let fx: Effects; const art: Record<string, Atlas> = {};
@@ -113,7 +116,7 @@ async function start(entries: Entry[] | null, train = false, net: Room | null = 
   bosses.clear();
   views = []; sync();
   slots = net ? [net.myFighter] : match.fighters.filter(f => !f.cpu).map(f => f.id);
-  accumulator = 0; combos.clear(); buildHud(); if (stage >= 0) { cam.x = 0; }
+  recorder.begin(match, playing && slots.length === 1 ? slots[0] : -1); accumulator = 0; combos.clear(); buildHud(); if (stage >= 0) { cam.x = 0; }
   $('#hud').hidden = $('#pause').hidden = !playing; $('#touch').hidden = !(playing && coarse); $('#big').className = '';
   if (playing) { menus.hide(); if (!net) opening(train); (document.activeElement as HTMLElement)?.blur(); } else if (room) menus.online(); else menus.show(false);
 }
@@ -153,7 +156,7 @@ const input = new Input(e => {
 const goesOn = () => !!match.stage && match.winner === 0 && match.stage.n < STAGES.length - 1; // stage 1 is one road: 1-1 leads to 1-2 by itself
 function again() { if (inRoom()) { if (room!.host && !menus.open) { if (match.stage) room!.setStage(match.winner === 0 ? (match.stage.n + 1) % STAGES.length : 0); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n < 0 ? n : match.winner === 0 ? (n + 1) % STAGES.length : 0); } }
 input.active = () => playing && !menus.open;
-const menus = new Menu(input, { fight: (e, train, stage, where) => { sound.unlock(); start(e, train, null, stage, where); }, resume,
+const menus = new Menu(input, { account, fight: (e, train, stage, where) => { sound.unlock(); start(e, train, null, stage, where); }, resume,
   mine: () => slots.map(id => match.fighters.find(f => f.id === id)?.char ?? '').filter(c => c), practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => { if (!room) start(null); else if (room.host) room.stop(); else leaveRoom(); }, sound, pads: () => {},
   online: { get room() { return room; }, host: async (n, c) => { sound.unlock(); const r = newRoom(); await r.open(n, c); room = r; }, join: async (code, n, c) => { sound.unlock(); const r = newRoom(); await r.join(code, n, c); room = r; if (r.playing) return; }, begin: () => room?.begin(), leave: () => leaveRoom() } });
 function newRoom(): Room {
@@ -181,7 +184,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => { const bi
   stick.onpointerup = stick.onpointercancel = () => { input.release(dirs); knob.style.transform = ''; };
 }
 
-const PACE = 0.9; // the whole fight runs at 90%: Kries found full speed too hectic
+// the whole fight runs at 90%: Kries found full speed too hectic
 let accumulator = 0, last = 0, time = 0, slow = 0;
 const cam = { x: 800, h: 300 };
 // hits in a row on one fighter, shown on the side of the one who deals them
@@ -200,6 +203,7 @@ function tick(): boolean {
     for (const b of match.fighters) if (CHARACTERS[b.char].boss && !bosses.has(b.id)) { bosses.add(b.id); sound.setTrack(bossSong(match.stage.n)); hud.enter(match, b); say(CHARACTERS[b.char].name, false, 'Boss'); }
     if (bosses.size && match.winner === -1 && match.stage.go && !match.fighters.some(f => bosses.has(f.id) && f.hp > 0)) sound.setTrack(place.music); // he came too early and is beaten: the stage goes on
   }
+  if (playing) recorder.tick(match, events);
   match.fighters.forEach((f, i) => views[i].snap(f));
   for (const f of match.fighters) if (['idle', 'walk', 'run', 'getup', 'defend', 'dead'].includes(f.state)) combos.delete(f.id);
   for (const e of events) {
@@ -250,7 +254,7 @@ function advance(real: number, render = true) {
   fx.sync(match, accumulator, time, dt, id => views[match.fighters.findIndex(f => f.id === id)].pos); fx.update(dt);
   place.update(aim(real), time, dt, match); drawHud(dt);
   if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) {
-    endShown = true;
+    endShown = true; const done = playing && recorder.end(match); if (done) account.add(done);
     const on = !match.stage ? 'to go again' : match.winner === 0 ? 'to start over' : 'to start again at 1-1', next = goesOn() ? `Next: ${STAGES[match.stage!.n + 1].name} ${STAGES[match.stage!.n + 1].title}` : room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
     if (playing) say(match.stage ? (match.winner === 0 ? (match.stage.n === STAGES.length - 1 ? 'The fortress is yours' : `${STAGES[match.stage.n].name} clear`) : 'Game over') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
   }
@@ -267,7 +271,7 @@ function advance(real: number, render = true) {
     const effects = await atlas(fxData, ['art/fx.webp'], 1, half), dark = await atlas(kfxData, ['art/kfx.webp'], 1, half); await street.load(effects, half); scene.add(street.group); fx = new Effects(effects, dark); scene.add(fx.group);
     for (const a of [effects, dark]) for (const t of a.tex) renderer.initTexture(t);
   } catch (e) { $('#load').textContent = 'The game could not start. Try another browser.'; throw e; }
-  resize(); await start(null); sound.settled(); if (menus.invited) menus.online();
-  if (location.hash === '#test') (window as unknown as Record<string, unknown>).dod = { start, get room() { return room; }, menus, advance, get match() { return match; }, input, views, camera };
+  resize(); await start(null); sound.settled(); account.open(); if (menus.invited) menus.online();
+  if (location.hash === '#test') (window as unknown as Record<string, unknown>).dod = { account, start, get room() { return room; }, menus, advance, get match() { return match; }, input, views, camera };
   else requestAnimationFrame(t => { last = t; frame(t); });
 })();
