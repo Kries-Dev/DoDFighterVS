@@ -574,11 +574,11 @@ const cragg: Character = {
   moves: {
     // slow to start and slow to end the string, but whoever is hit stays in it, and he is free again in time to go on
     slash1: { ticks: 18, swing: [6], next: { move: 'slash2', from: 10 }, drive: [{ from: 4, to: 8, vx: 5 }],
-      hits: [{ from: 7, to: 10, box: [0, 80, 34, 88], dmg: 28, stagger: 22, push: 4, stun: 3, stop: 4 }] },
+      hits: [{ from: 7, to: 10, box: [0, 80, 34, 88], dmg: 24, stagger: 22, push: 4, stun: 3, stop: 4 }] },
     slash2: { ticks: 16, swing: [4], next: { move: 'slash3', from: 7 }, drive: [{ from: 3, to: 6, vx: 5 }],
-      hits: [{ from: 5, to: 8, box: [0, 82, 34, 88], dmg: 32, stagger: 16, push: 3, stun: 7, stop: 4 }] },
+      hits: [{ from: 5, to: 8, box: [0, 82, 34, 88], dmg: 27, stagger: 16, push: 3, stun: 7, stop: 4 }] },
     slash3: { ticks: 21, swing: [9], drive: [{ from: 6, to: 11, vx: 5 }],
-      hits: [{ from: 11, to: 14, box: [0, 84, 0, 120], z: 20, dmg: 58, stagger: 90, push: 5, lift: 13, stop: 7 }] },
+      hits: [{ from: 11, to: 14, box: [0, 84, 0, 120], z: 20, dmg: 49, stagger: 90, push: 5, lift: 13, stop: 7 }] },
     runSlash: { ticks: 30, swing: [4], drive: [{ from: 0, to: 11, vx: 11 }],
       hits: [{ from: 5, to: 12, box: [0, 92, 20, 84], dmg: 54, stagger: 90, push: 17, lift: 8, stop: 11 }] },
     // belly first
@@ -590,7 +590,7 @@ const cragg: Character = {
     stomp: { ticks: 32, mp: 70, swing: [9], shots: [{ at: 13, kind: 'tremor', x: 8, y: 0 }], hits: [] },
     // D ^ A
     hornup: { ticks: 21, mp: 70, swing: [11], invuln: [6, 13], drive: [{ from: 8, to: 13, vx: 6 }],
-      hits: [{ from: 12, to: 16, box: [-10, 84, 0, 142], z: 20, dmg: 48, stagger: 90, push: 4, lift: 17, stop: 6 }] },
+      hits: [{ from: 12, to: 16, box: [-10, 84, 0, 142], z: 20, dmg: 41, stagger: 90, push: 4, lift: 17, stop: 6 }] },
     // D > A: not far, but whoever stands in the way goes into the wall
     ram: { ticks: 40, mp: 90, swing: [8], drive: [{ from: 8, to: 13, vx: 13 }],
       hits: [{ from: 9, to: 16, box: [0, 92, 10, 90], z: 20, dmg: 60, stagger: 90, push: 23, lift: 8, stop: 13 }] },

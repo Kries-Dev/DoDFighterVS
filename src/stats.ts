@@ -26,9 +26,9 @@ export const raw = (id: string) => {
   const c = CHARACTERS[id], m = c.moves, plain: Move[] = []; for (let q: Move | undefined = m.slash1; q && !plain.includes(q); q = q.next && m[q.next.move]) plain.push(q);
   const string = plain.reduce((a, v) => a + harm(id, v), 0), specials = Object.values(c.specials).map(n => m[n]).filter((v, i, a) => a.indexOf(v) === i), best = specials.map(v => harm(id, v)).filter(d => d > 0), // all that hurt, not only the biggest
      far = specials.map(v => reach(id, v)).sort((a, b) => b - a).slice(0, 2);
-  return { power: string * 0.24 + (best.reduce((a, b) => a + b, 0) / best.length) * 0.85 + Math.max(harm(id, m.runSlash), harm(id, m.dashSlash)) * 0.3, vitality: c.hp / c.armor, speed: c.walk * 6 + c.run * 4 + (c.step ?? 9) * 1.2 - plain[0].ticks * 0.6, range: Math.max(reach(id, plain[0]), c.far ? reach(id, m[c.far.move]) : 0) * 0.5 + (far.reduce((a, b) => a + b, 0) / Math.max(1, far.length)) * 0.5 };
+  return { power: string * 0.24 + (best.reduce((a, b) => a + b, 0) / best.length) * 0.85 + Math.max(harm(id, m.runSlash), harm(id, m.dashSlash)) * 0.3, vitality: c.hp / c.armor + (c.grit ?? 0) * 3, /* his armour comes back several times in a fight */  speed: c.walk * 6 + c.run * 4 + (c.step ?? 9) * 1.2 - plain[0].ticks * 0.6, range: Math.max(reach(id, plain[0]), c.far ? reach(id, m[c.far.move]) : 0) * 0.5 + (far.reduce((a, b) => a + b, 0) / Math.max(1, far.length)) * 0.5 };
 };
-const SCALE: Record<keyof Stats, [number, number, number, number]> = { power: [70, 58, 107, 94], vitality: [400, 42, 725, 98], speed: [50, 38, 106, 96], range: [105, 28, 455, 96] }; // a raw value and what it shows as, twice
+const SCALE: Record<keyof Stats, [number, number, number, number]> = { power: [70, 58, 107, 94], vitality: [400, 42, 840, 99], speed: [50, 38, 106, 96], range: [105, 28, 455, 96] }; // a raw value and what it shows as, twice
 export function stats(id: string): Stats {
   const r = raw(id), on = (k: keyof Stats) => { const [a, x, b, y] = SCALE[k]; return Math.max(1, Math.min(100, Math.round(x + ((r[k] - a) / (b - a)) * (y - x)))); };
   return { power: on('power'), vitality: on('vitality'), speed: on('speed'), range: on('range') };
