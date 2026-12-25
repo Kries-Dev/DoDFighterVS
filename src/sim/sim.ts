@@ -705,7 +705,8 @@ function shotHits(m: Match, s: Shot) {
     if (o.team === s.team || !(canBeHit(o) || (k.lifts && o.state === 'lie' && o.hp > 0 && !o.picked)) || (s.hits[o.id] ?? -1) > m.tick || ((k.vx || k.follow) && slips(o))) continue;
     if (Math.abs(o.z - s.z) > k.z || !overlap(s.x, s.y, s.face, box, o.x, o.y, body(o))) continue;
     if (k.most) { if (!REELING.includes(o.state)) o.rep = {}; if ((o.rep[s.kind] ?? 0) >= k.most) { s.dead = true; m.events.push({ kind: 'break', x: s.x, y: s.y + 50, z: s.z, face: s.face, power: 1, who: s.owner }); return; } if (o.state !== 'defend') o.rep[s.kind] = (o.rep[s.kind] ?? 0) + 1; }
-    const lifts = !!k.lifts && o.state === 'lie'; if (lifts) { o.picked = 1; o.juggle = 3; o.wall = 1; const w = m.fighters.find(f => f.id === s.owner); if (w?.move === 'surge') w.t = Math.max(w.t, 25); } // he is free again while the other one is still up
+    const lifts = !!k.lifts && o.state === 'lie'; if (lifts) { o.picked = 1; if (s.kind === 'bolt') { o.juggle = Math.max(o.juggle, 5); o.wall = Math.max(o.wall, 1); } else { o.juggle = 3; o.wall = 1; } // only Void Surge gives the combo new room
+      const w = m.fighters.find(f => f.id === s.owner); if (w?.move === 'surge') w.t = Math.max(w.t, 25); } // he is free again while the other one is still up
     const bullet = s.kind === 'bullet', flying = o.state === 'fall' || o.state === 'wall' || o.y > 0;
     if (bullet && flying && o.shot >= BULLETS) continue; // it flies past
     const star = s.kind === 'star'; if (star && (o.state === 'fall' || o.state === 'wall')) continue;

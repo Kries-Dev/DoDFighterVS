@@ -192,4 +192,11 @@ describe('CraggHack', () => {
 describe('J4Jc3, slower string (his wish, 2026-12-25)', () => {
   it('the third blow sends them straight up, and jump follows with a kick', () => { const m = duel('j4jc3', 60); const x = m.fighters[1].x; play(m, 'A', 90, Object.fromEntries(Array.from({ length: 16 }, (_, i) => [3 + i * 3, 'A']))); expect(Math.abs(m.fighters[1].x - x)).toBeLessThan(90); expect(CHARACTERS.j4jc3.moves.slash3.chase?.move).toBe('follow'); });
   it('fire breath sets them ablaze and does not blow them away', () => { const m = duel('j4jc3', 100), x = m.fighters[1].x; play(m, 'DFJ', 45); expect(m.fighters[1].ache).toBeGreaterThan(15); expect(m.fighters[1].acheIs).toBe(0); expect(Math.abs(m.fighters[1].x - x)).toBeLessThan(70); });
+  it('lightning picks up whoever lies on the floor, once per fall, and reaches less far', () => {
+    const m = duel('j4jc3', 125, 500), o = m.fighters[1]; o.state = 'lie'; o.t = 0; let top = 0, hits = 0; const keys: number[] = [Btn.defend, 0, Btn.down, 0, Btn.attack];
+    for (let i = 0; i < 60; i++) { step(m, { 1: keys[i] ?? 0 }); top = Math.max(top, o.y); hits += m.events.filter(e => e.kind === 'knock' && e.who === 2).length; } expect(hits).toBe(1); expect(top).toBeGreaterThan(35); expect(o.picked).toBe(1);
+    // after his own string the enemy lies within reach
+    const s = duel('j4jc3', 60, 500), v = s.fighters[1]; for (let i = 0; i < 200 && v.state !== 'lie'; i++) step(s, { 1: i < 45 && i % 3 === 0 ? Btn.attack : 0 }); const before = v.hp; for (let i = 0; i < 40; i++) step(s, { 1: keys[i] ?? 0 }); expect(before - v.hp).toBeGreaterThan(10); expect(v.picked).toBe(1);
+    const far = duel('j4jc3', 180, 500); play(far, 'DVA', 45); expect(lost(far)).toBe(0); const near = duel('j4jc3', 155, 500); play(near, 'DVA', 45); expect(lost(near)).toBeGreaterThan(30);
+  });
 });

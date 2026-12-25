@@ -146,7 +146,7 @@ export const SHOTS: Record<string, ShotKind> = {
   smoke: { vx: 0, life: 100, slow: true, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-78, 78, 0, 90], z: 44, pierce: true, every: 99 },
   rope: { vx: 0, life: 13, follow: true, grow: 8, hook: true, dmg: 18, stagger: 10, push: 0, lift: 0, box: [16, 220, 36, 62], z: 16, pierce: false, every: 99 },
   // J4Jc3
-  bolt: { vx: 0, life: 24, from: 5, dmg: 48, stagger: 90, push: 5, lift: 15, box: [-60, 60, 0, 220], z: 42, pierce: true, every: 99 },
+  bolt: { lifts: 15, vx: 0, life: 24, from: 5, dmg: 48, stagger: 90, push: 5, lift: 15, box: [-51, 51, 0, 187], z: 36, pierce: true, every: 99 },
   flame: { vx: 0, life: 27, follow: true, grow: 5, dmg: 6, stagger: 12, push: 2, lift: 0, burn: 1.2, box: [20, 170, 4, 84], z: 24, pierce: true, every: 5, last: { at: 23, dmg: 10, push: 2, lift: 4 } }, // sets them ablaze instead of blowing them away
   quake: { vx: 0, life: 12, dmg: 22, stagger: 90, push: 8, lift: 9, box: [-55, 55, 0, 14], z: 25, pierce: true, every: 99 },
   // runs slowly, so that there is time to hold somebody in his way
@@ -413,7 +413,7 @@ const j4jc3: Character = {
     dashSlash: { ticks: 24, air: true, swing: [3], hits: [{ from: 3, to: 14, box: [0, 70, 0, 62], dmg: 66, stagger: 90, push: 19, lift: 9, stop: 11 }] },
     headbutt: { ticks: 32, mp: 75, swing: [4], invuln: [3, 8], drive: [{ from: 4, to: 14, vx: 15 }],
       hits: [{ from: 4, to: 15, box: [0, 66, 8, 66], z: 20, dmg: 54, stagger: 90, push: 18, lift: 9, stop: 11 }] },
-    thunder: { ticks: 34, mp: 100, shots: [{ at: 13, kind: 'bolt', x: 120, y: 0 }], hits: [] },
+    thunder: { ticks: 34, mp: 100, shots: [{ at: 13, kind: 'bolt', x: 102, y: 0 }], hits: [] },
     grab: { ticks: 28, mp: 75, swing: [3], drive: [{ from: 2, to: 8, vx: 6 }], grab: { from: 4, to: 10, box: [0, 72, 0, 150], z: 20, then: 'giantswing' }, hits: [] },
     giantswing: { ticks: 52, carry: 'swing', swing: [6, 14, 21, 28, 34], invuln: [0, 40], release: { at: 38, dmg: 46, vx: 23, vy: 9 },
       hits: [{ from: 6, to: 38, box: [-80, 80, 0, 90], z: 26, dmg: 21, stagger: 90, push: 12, lift: 8, stop: 2 }] },
