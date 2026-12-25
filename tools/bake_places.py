@@ -111,10 +111,10 @@ def yard():
     put(st,90,176,0,True); put(p['cart'],330,66,0); put(p['pole'],520,236,2,shadow=.3); put(p['dummy'],650,78,0); put(p['dummy'],712,78,-3,True); put(p['pump'],860,62,0); put(p['climb'],1040,128,1); put(p['pole'],1220,236,2,shadow=.3); put(p['cart'],1400,66,0,True); put(p['dummy'],1590,78,0); put(p['climb'],1730,128,1,True); put(p['pump'],1890,62,0,True); put(p['pole'],2030,236,2,shadow=.3); put(p['dummy'],2130,78,-2,True); put(st,2314,180,0); s.save('yard',f)
 def lamps():
     p=parts('lamps',['lamp','lustre','candle']); loose('lamp',p['lamp'],76); loose('lustre',p['lustre'],110)
-def room(n,foot,K,walk,lampsat,flagsat,glows):
+def room(n,foot,K,walk,lampsat,flagsat,glows,H=1024):
     """One of his paintings in ink, foot of the wall at row `foot`, `K` units per pixel (doors and beds have to fit the fighters). `walk`: the way
     through the 3070 px picture from the right end of the stage to the left, piece by piece; pieces meet at the edge of the picture or at a pillar."""
-    b=big(n); q=len(b)/1024; W=2400; P=round(b.shape[1]/q); w=round(P*K*S)
+    b=big(n); q=len(b)/H; W=2400; P=round(b.shape[1]/q); w=round(P*K*S)
     top=(foot-240/K)*q; up_=cv2.resize(b[round(top):round(foot*q)],(w,UP*S),interpolation=cv2.INTER_AREA); dn=cv2.resize(b[round(foot*q):],(w,DN*S),interpolation=cv2.INTER_AREA); im=np.concatenate([up_,dn])
     segs=[]; left=W*S
     for i,(a,z) in enumerate(walk):                                  # a > z: drawn as it is; a < z: mirrored
@@ -136,5 +136,15 @@ f=3070/1800
 def cells(): room('cells',737,.5226,[(3070,0),(0,3070)],[230/1477*3070,742/1477*3070,1258/1477*3070],[(540*f,),(1252*f,)],[(x*f,) for x in (77,335,622,851,1078,1338,1600)])
 def barr(): room('barr',723,.42,[(3070,85),(85,1200),(1200,85),(85,1200)],[x/1477*3070 for x in (177,482,828,1328)],[(673/1477*3070,)],[(983*f,)])
 def hall(): room('hall',722,.44,[(2097,0),(0,994),(2097,3070),(3070,2097),(2097,3070)],[285/1477*3070,1193/1477*3070],[(420/1477*3070,),(1060/1477*3070,)],[(x*1.0135*f,y) for x,y in ((322,61),(748,101),(1030,101),(1456,61))])
-ALL=dict(arctic=arctic,mine=mine,cafe=cafe,yard=yard,cells=cells,barr=barr,hall=hall,lamps=lamps)
+def village():                                                       # 2-1: his picture in the middle, both ends drawn on by AutoSprite
+    g=3868/2000; y=lambda v:(242-v)*1.2
+    room('village',468,2400/3868,[(3868,0)],[],[(50*g,),(257*g,),(294*g,),(1948*g,)],[(x*g,round(y(v))) for x,v in ((165,97),(368,165),(453,155),(570,180),(620,90),(1048,178),(1100,155),(1320,180),(1448,145),(1550,145),(1595,185),(1632,185),(1808,200),(1980,200))],724)
+    # the clan's banner: khaki cloth cut from the picture, his K in gold on it
+    v=cv2.imread(INK+'village.webp')[98:334,3742:3796,::-1].astype(np.float32); c=cv2.resize(v,(240,1100),interpolation=cv2.INTER_CUBIC); l=c.mean(2,keepdims=True)/150; c=np.clip(l**1.15*np.array([104,96,52.]),0,255)
+    k=cv2.imread('art/source/keen/keen_logo.png')[...,::-1].astype(np.float32); h,w=k.shape[:2]; m=np.clip((k.max(2)-125)/40,0,1); yy,xx=np.mgrid[:h,:w]; r=np.hypot((xx-w*.507)/(w*.455),(yy-h*.5)/(h*.485)); m*=r<1.02; m=cv2.resize(m,(212,round(212*h/w)),interpolation=cv2.INTER_AREA); gold=np.array([238,186,58.]); o=np.array([28,20,8.])
+    e=cv2.dilate(m,np.ones((9,9),'uint8'))[...,None]; y0=560; q=c[y0:y0+len(m),14:226]; sh=np.clip(l[y0:y0+len(m),14:226],.6,1.25); q[:]=(q*(1-e)+o*e)*(1-m[...,None])+gold*sh*m[...,None]
+    for a,b in ((0,9),(231,240)): c[:,a:b]=gold*np.clip(l[:,a:b],.5,1.2)
+    x=np.arange(240); tear=1040-120*np.abs(x-120)/120*0-90*(1-np.abs(x-120)/120); A=np.clip(tear[None]-np.arange(1100)[:,None],0,1)*255
+    wr('keenflag.webp',np.dstack([c.clip(0,255).astype('uint8'),A.astype('uint8')]),90); print('flag')
+ALL=dict(arctic=arctic,mine=mine,cafe=cafe,yard=yard,cells=cells,barr=barr,hall=hall,lamps=lamps,village=village)
 for n in sys.argv[1:] or ALL: ALL[n](); print('done',n,flush=True)

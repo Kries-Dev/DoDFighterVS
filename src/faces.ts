@@ -16,6 +16,10 @@ import urrbot from './assets/ui/urrbot.webp?inline';
 import dss from './assets/ui/dss.webp?inline';
 import benniwr from './assets/ui/benniwr.webp?inline';
 import eisomarto from './assets/ui/eisomarto.webp?inline';
+import keenban from './assets/ui/keenban.webp?inline';
+import keenhunt from './assets/ui/keenhunt.webp?inline';
+import keenthai from './assets/ui/keenthai.webp?inline';
+import keenbear from './assets/ui/keenbear.webp?inline';
 import ironhide from './assets/ui/ironhide.webp?inline';
 /** Portraits, for the menu and the life bars. */
-export const FACES: Record<string, string> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };
+export const FACES: Record<string, string> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto, keenban, keenhunt, keenthai, keenbear };

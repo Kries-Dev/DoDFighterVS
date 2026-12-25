@@ -162,6 +162,7 @@ export const SHOTS: Record<string, ShotKind> = {
   // runs slowly, so that there is time to hold somebody in his way
   guard: { vx: 8, life: 125, dmg: 48, stagger: 90, push: 6, lift: 13, box: [-30, 40, 0, 90], z: 24, pierce: true, every: 99 },
   // EVS Hunter
+  gilt: { vx: 19, life: 20, dmg: 15, stagger: 26, push: 6, lift: 0, box: [-24, 24, 48, 66], z: 12, pierce: false, every: 99, clash: true }, // the hunters of KeeN: gold feathers
   arrow: { vx: 17, life: 20, dmg: 15, stagger: 26, push: 5, lift: 0, box: [-24, 24, 48, 66], z: 12, pierce: false, every: 99, clash: true },
   // Ironhide
   edge: { vx: 10, life: 34, dmg: 34, stagger: 90, push: 11, lift: 7, box: [-26, 26, 0, 70], z: 16, pierce: true, every: 99, clash: true },
@@ -841,5 +842,60 @@ const iamkaos: Character = {
   specials: { DFA: 'ball', DDA: 'totem', DUA: 'disc', DDJ: 'bubble', DUJ: 'warp', DJA: 'turnover' },
 };
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };
+// Stage 2, the KeeN clan: khaki, yellow, gold and white. Stronger and quicker than the EVS crowd, and every one of them has something extra.
+const keenban: Character = { // jab, straight, spinning kick; comes in with the elbow
+  ...thug, name: 'KeeN Bandit', hp: 122, walk: 4.3, walkZ: 2.4, run: 9.8, runZ: 1.6,
+  moves: {
+    slash1: { ticks: 16, swing: [3], next: { move: 'slash2', from: 8 }, drive: [{ from: 2, to: 5, vx: 4 }], hits: [{ from: 4, to: 7, box: [0, 66, 40, 80], dmg: 12, stagger: 17, push: 3, stop: 3 }] },
+    slash2: { ticks: 19, swing: [3], next: { move: 'slash3', from: 9 }, drive: [{ from: 2, to: 6, vx: 5 }], hits: [{ from: 4, to: 8, box: [0, 70, 40, 80], dmg: 13, stagger: 19, push: 4, stop: 4 }] },
+    slash3: { ticks: 34, swing: [8], drive: [{ from: 6, to: 11, vx: 6 }], hits: [{ from: 10, to: 14, box: [0, 80, 40, 96], z: 17, dmg: 22, stagger: 90, push: 15, lift: 8, stop: 9 }] },
+    runSlash: { ticks: 30, swing: [5], drive: [{ from: 0, to: 13, vx: 11 }], hits: [{ from: 6, to: 14, box: [0, 70, 24, 76], dmg: 21, stagger: 90, push: 15, lift: 7, stop: 8 }] },
+    airSlash: { ticks: 22, air: true, swing: [4], hits: [{ from: 5, to: 13, box: [0, 76, 0, 76], dmg: 18, stagger: 50, push: 10, lift: 6, stop: 5 }] },
+    dashSlash: { ticks: 24, air: true, swing: [4], hits: [{ from: 5, to: 14, box: [0, 76, 0, 76], dmg: 22, stagger: 90, push: 13, lift: 7, stop: 7 }] },
+    elbow: { ticks: 38, mp: 30, swing: [12], drive: [{ from: 12, to: 23, vx: 16 }], hits: [{ from: 13, to: 24, box: [0, 70, 20, 78], z: 17, dmg: 26, stagger: 90, push: 17, lift: 8, stop: 9 }] },
+  },
+  specials: { DFA: 'elbow' },
+};
+const keenhunt: Character = { // draws quicker, and kneels for three arrows at once
+  ...thug, name: 'KeeN Hunter', hp: 104, walk: 4.4, walkZ: 2.5, run: 10, runZ: 1.6, far: { move: 'shoot', gap: 70 }, range: [150, 280],
+  moves: {
+    shoot: { ticks: 38, shots: [{ at: 22, kind: 'gilt', x: 46, y: 8 }], hits: [] },
+    slash1: { ticks: 24, swing: [5], drive: [{ from: 4, to: 7, vx: 4 }], hits: [{ from: 7, to: 11, box: [0, 78, 36, 84], dmg: 15, stagger: 42, push: 10, stop: 4 }] },
+    runSlash: { ticks: 25, swing: [4], drive: [{ from: 0, to: 8, vx: 10 }], hits: [{ from: 6, to: 11, box: [0, 80, 30, 84], dmg: 21, stagger: 90, push: 13, lift: 7, stop: 7 }] },
+    airSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 4, to: 12, box: [0, 78, 0, 74], dmg: 17, stagger: 50, push: 9, lift: 6, stop: 5 }] },
+    dashSlash: { ticks: 22, air: true, swing: [3], hits: [{ from: 4, to: 13, box: [0, 78, 0, 74], dmg: 21, stagger: 90, push: 12, lift: 7, stop: 7 }] },
+    volley: { ticks: 50, mp: 60, sounds: [[8, 'draw']], shots: [-2.4, 0, 2.4].map(vz => ({ at: 30, kind: 'gilt', x: 46, y: -4, vz })), hits: [] },
+  },
+  specials: { DFJ: 'volley' },
+};
+const keenthai: Character = { // hands, a high kick, a knee that lifts and a kick that flies
+  ...thug, name: 'KeeN Kickboxer', hp: 145, mp: 150, walk: 4.6, walkZ: 2.6, run: 10.2, runZ: 1.7, tall: 80,
+  moves: {
+    slash1: { ticks: 14, swing: [3], next: { move: 'slash2', from: 7 }, drive: [{ from: 2, to: 5, vx: 4 }], hits: [{ from: 4, to: 6, box: [0, 68, 42, 82], dmg: 11, stagger: 17, push: 3, stop: 3 }] },
+    slash2: { ticks: 18, swing: [2], next: { move: 'slash3', from: 8 }, drive: [{ from: 2, to: 6, vx: 5 }], hits: [{ from: 3, to: 7, box: [0, 72, 42, 82], dmg: 14, stagger: 20, push: 4, stop: 4 }] },
+    slash3: { ticks: 32, swing: [6], drive: [{ from: 5, to: 9, vx: 5 }], hits: [{ from: 8, to: 13, box: [0, 84, 36, 104], z: 17, dmg: 26, stagger: 90, push: 15, lift: 9, stop: 10 }] },
+    runSlash: { ticks: 38, air: true, swing: [4], leap: { at: 3, vy: 10, vx: 11 }, hits: [{ from: 6, to: 18, box: [0, 82, 4, 76], z: 17, dmg: 25, stagger: 90, push: 15, lift: 7, stop: 8 }] },
+    airSlash: { ticks: 24, air: true, swing: [3], hits: [{ from: 4, to: 15, box: [0, 82, 0, 76], dmg: 20, stagger: 50, push: 10, lift: 6, stop: 6 }] },
+    dashSlash: { ticks: 26, air: true, swing: [3], hits: [{ from: 4, to: 16, box: [0, 82, 0, 76], dmg: 24, stagger: 90, push: 14, lift: 7, stop: 7 }] },
+    knee: { ticks: 42, mp: 50, air: true, swing: [6], leap: { at: 7, vy: 14, vx: 5 }, hits: [{ from: 6, to: 15, box: [-6, 62, 0, 118], z: 18, dmg: 28, stagger: 90, push: 4, lift: 13, stop: 8 }] },
+    jaguar: { ticks: 46, mp: 60, air: true, swing: [10], leap: { at: 9, vy: 12, vx: 12 }, hits: [{ from: 12, to: 24, box: [0, 86, 0, 80], z: 18, dmg: 31, stagger: 90, push: 18, lift: 8, stop: 10 }] },
+  },
+  specials: { DUA: 'knee', DFJ: 'jaguar' },
+};
+const keenbear: Character = { // slides into your feet, and a guard does not help against his hands
+  ...thug, name: 'KeeN Brawler', hp: 185, mp: 150, walk: 3.9, walkZ: 2.3, run: 8.4, runZ: 1.5, tall: 86,
+  moves: {
+    slash1: { ticks: 22, swing: [6], next: { move: 'slash2', from: 12 }, drive: [{ from: 5, to: 9, vx: 5 }], hits: [{ from: 7, to: 10, box: [0, 74, 32, 88], z: 17, dmg: 15, stagger: 24, push: 5, stop: 5 }] },
+    slash2: { ticks: 32, swing: [8], drive: [{ from: 7, to: 12, vx: 5 }], hits: [{ from: 10, to: 14, box: [0, 76, 0, 110], z: 18, dmg: 26, stagger: 90, push: 11, lift: 8, stop: 10 }] },
+    runSlash: { ticks: 32, swing: [3], drive: [{ from: 0, to: 20, vx: 11.5 }], hits: [{ from: 5, to: 19, box: [0, 84, 0, 34], z: 16, dmg: 21, stagger: 90, push: 5, lift: 7, stop: 6 }] },
+    airSlash: { ticks: 24, air: true, swing: [4], hits: [{ from: 5, to: 13, box: [0, 74, -8, 84], dmg: 22, stagger: 60, push: 9, lift: 6, stop: 6 }] },
+    dashSlash: { ticks: 26, air: true, swing: [4], hits: [{ from: 5, to: 14, box: [0, 74, -8, 84], dmg: 25, stagger: 90, push: 12, lift: 7, stop: 8 }] },
+    slide: { ticks: 36, mp: 40, swing: [6], drive: [{ from: 5, to: 24, vx: 13 }], hits: [{ from: 9, to: 23, box: [0, 84, 0, 34], z: 17, dmg: 23, stagger: 90, push: 5, lift: 7, stop: 7 }] },
+    seize: { ticks: 28, mp: 60, swing: [4], drive: [{ from: 3, to: 9, vx: 6 }], grab: { from: 5, to: 11, box: [0, 54, 0, 88], z: 16, then: 'hurl' }, hits: [] },
+    hurl: { ticks: 36, carry: 'lift', invuln: [0, 16], swing: [16], release: { at: 17, dmg: 33, vx: 17, vy: 8 }, hits: [] },
+  },
+  specials: { DFA: 'slide', DDA: 'seize' },
+};
+
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto, keenban, keenhunt, keenthai, keenbear };
 export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt && !CHARACTERS[c].form);

@@ -123,6 +123,13 @@ He found stage mode too easy, the last fight above all. Chiefs have 720 to 900 h
 
 ## Stage mode in ink (2026-12-25, night, his wish)
 He found the stage places blurry; now all five are ink drawings like the Rainy Street, daylight kept where his paintings have it, doors and beds at the size of the fighters. How: his paintings (`art/stages` in the mod's repo) and our older pictures cut into squares (`art/source/ink/in`), uploaded to AutoSprite as "characters" and redrawn with `generate_pose` (3 credits each, prompt: "full game stage background, not a character. Redraw the whole scene edge to edge with exactly the same composition ... bold black ink outlines ... Full bleed"), pieces in `art/source/ink/pieces`, sewn together by `tools/stitch_ink.py`, baked by `tools/bake_places.py lamps cells barr hall yard` and `tools/bake_fort.py`. Lamps and flags were left out of the drawings because the game moves them; `room()` prints where they belong (`LOOKS` in `src/view/scenes.ts`). A picture that comes back grey: ask again and name the colours.
+## Stage 2, the KeeN clan
+
+2-1 Lost Village (`village`): his picture (`art/source/keen/lost_village.png`) in the middle, both ends drawn on (`art/source/ink/village.webp`), baked with `tools/bake_places.py village`, which also makes the khaki banner with his K (`keenflag.webp`). Music is a stand-in (`urban_jungle.mp3`).
+`STAGES` holds both stages in a row; the first figure of a name says which stage (`actOf`, `startOf`, `ACTS`). A road goes on by itself only within a stage; Enter after 1-5 leads to 2-1.
+Enemies (sources `art/source/kb kh kt kw`, baker tables KBAN KHUNT KTHAI KBEAR): `keenban` KeeN Bandit (three-hit string, elbow charge), `keenhunt` KeeN Hunter (quicker shot, three gold arrows on one knee, shot kind `gilt`), `keenthai` KeeN Kickboxer (flying knee, flying kick), `keenbear` KeeN Brawler (slide kick, a throw that a guard does not stop). No boss on 2-1 yet.
+Computer heroes win 2-1 7, 7 and 6 times of 44 with one, two and three heroes.
+
 NEXT, stage 2: forest, against the KeeN clan, gold K in a ring (`art/source/keen/keen_logo.png`). He brings five pictures and will tell about the bosses. Forest samples in `art/concept/ink`.
 
 ## The chiefs of stage 1 (2026-12-24)

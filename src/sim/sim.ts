@@ -29,7 +29,7 @@ const DAGGERS = 15;       // energy for the two daggers of a new shadow
 // Buttons pressed a little early still count, also when the blow lands on somebody and time stands still.
 const EARLY = { attack: 9, jump: 8, defend: 6, special: 12 };
 const GAIN = 9;           // energy for a plain blow that lands: fighting up close pays for the specials
-const SWAT = ['carrot', 'crescent', 'staff', 'star', 'kunai', 'arrow', 'skull', 'dagger', 'coin', 'edge', 'iceball', 'fireball', 'violet', 'slug', 'knife', 'kblast0', 'kblast1', 'kblast2', 'kdrop0', 'kdrop1', 'kdrop2', 'kball0', 'kball1', 'kball2']; // a blow knocks these out of the air
+const SWAT = ['carrot', 'crescent', 'staff', 'star', 'kunai', 'arrow', 'gilt', 'skull', 'dagger', 'coin', 'edge', 'iceball', 'fireball', 'violet', 'slug', 'knife', 'kblast0', 'kblast1', 'kblast2', 'kdrop0', 'kdrop1', 'kdrop2', 'kball0', 'kball1', 'kball2']; // a blow knocks these out of the air
 const PLAIN = ['slash1', 'slash2', 'slash3', 'slash4', 'slash5', 'launch', 'runSlash'];
 
 export interface Entry { char: string; team: number; cpu: boolean }
@@ -492,7 +492,7 @@ function startMove(m: Match, f: Fighter, name: string) {
   if (!CHARACTERS[f.char].moves[name].air) { f.vx *= 0.3; f.vz = 0; }
 }
 
-const FIRED: Record<string, GameEvent['kind']> = { kblast: 'spit', kdrop: 'spit', kball0: 'fire', kball1: 'frost', kball2: 'jolt', kdisc: 'throw', ktotem: 'rise', case: 'throw', crash: 'slam', iceball: 'frost', icicle: 'frost', bigicicle: 'frost', fireball: 'fire', violet: 'fire', ray: 'beam', slug: 'gun', knife: 'throw', burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', carrot: 'throw', bigcarrot: 'throw', quake: 'slam', tremor: 'slam', crater: 'slam', spike: 'dig', boulder: 'throw', arrow: 'throw', edge: 'tear', roar: 'slam', skull: 'fire', angel: 'heal' };
+const FIRED: Record<string, GameEvent['kind']> = { kblast: 'spit', kdrop: 'spit', kball0: 'fire', kball1: 'frost', kball2: 'jolt', kdisc: 'throw', ktotem: 'rise', case: 'throw', crash: 'slam', iceball: 'frost', icicle: 'frost', bigicicle: 'frost', fireball: 'fire', violet: 'fire', ray: 'beam', slug: 'gun', knife: 'throw', burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', carrot: 'throw', bigcarrot: 'throw', quake: 'slam', tremor: 'slam', crater: 'slam', spike: 'dig', boulder: 'throw', arrow: 'throw', gilt: 'throw', edge: 'tear', roar: 'slam', skull: 'fire', angel: 'heal' };
 const leaveShadow = (f: Fighter) => { f.shadow = { x: f.x, z: f.z, face: f.face, t: 0 }; };
 
 /** Godschalk's skulls: two, and half a skull more for every enemy, rounded down: 3 against two, 4 against three, never more than 6. */

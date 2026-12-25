@@ -19,6 +19,7 @@ export interface Stage {
 export type Food = 'meat' | 'orange'; // health, energy
 interface Wave { gate: number; one: string[]; each: string[]; food?: Food[]; health?: number; together?: boolean } // one: for one player, each: more for every other player, health: what every boss has here instead of his own, together: they all walk in at once
 const F = 'evsfan', H = 'evshunt', I = 'ironhide', U = 'urrbot', D = 'dss', B = 'benniwr', E = 'eisomarto';
+const KB = 'keenban', KH = 'keenhunt', KT = 'keenthai', KW = 'keenbear';
 const mix = (n: number, first = F) => Array.from({ length: n }, (_, i) => ((i * 2 + (first === H ? 1 : 0)) % 5 < 2 ? H : F));
 /** Six waves as in the mod: three before the first line, two before the second, then the boss. */
 const usual = (boss: string, more: number): Wave[] => [
@@ -49,7 +50,20 @@ export const STAGES: { id: string; name: string; title: string; width: number; t
     { gate: 1680, one: mix(6), each: [H, F], food: ['meat', 'meat', 'orange'] },
     { gate: 2400, one: [E, I, U, D, B], each: [F, H], health: 500, together: true },
   ] },
+  // stage 2: the KeeN clan in the forest
+  { id: 'village', name: '2-1', title: 'Lost Village', width: 2400, tough: 1, waves: [
+    { gate: 960, one: [KB, KH, KB], each: [KB, KH], food: ['orange', 'meat'] },
+    { gate: 960, one: [KB, KT, KH], each: [KB, KT], food: ['meat'] }, // the first kickboxer
+    { gate: 960, one: [KW, KB, KH], each: [KB, KB, KH], food: ['meat', 'orange'] }, // the first brawler
+    { gate: 1680, one: [KT, KB, KH, KT], each: [KT, KB, KH], food: ['meat', 'meat'] },
+    { gate: 1680, one: [KW, KH, KB, KT, KB], each: [KB, KT, KB], food: ['meat', 'meat', 'orange'] },
+    { gate: 2400, one: [KW, KT, KB, KH, KW, KT], each: [KW, KT, KB] },
+  ] },
 ];
+/** Stage 1 is one road, stage 2 the next: which one a part belongs to, and where that road starts. */
+export const actOf = (n: number) => Number(STAGES[n].name[0]);
+export const startOf = (act: number) => STAGES.findIndex((_, i) => actOf(i) === act);
+export const ACTS = [...new Set(STAGES.map((_, i) => actOf(i)))];
 export const MEAT = 220, ORANGE = 220;
 const heroes = (m: Match) => m.fighters.filter(f => f.team === 0 && !f.summon);
 
@@ -57,7 +71,7 @@ const heroes = (m: Match) => m.fighters.filter(f => f.team === 0 && !f.summon);
 export const bossHp = (m: Match, char: string) => Math.round(((m.stage && STAGES[m.stage.n].waves[m.stage.wave].health) || CHARACTERS[char].hp) * (1 + (m.stage && STAGES[m.stage.n].waves[m.stage.wave].together ? 0.2 : 0.75) * (heroes(m).length - 1)));
 
 function line(m: Match, s: Stage) {
-  const w = STAGES[s.n].waves[s.wave], extra = heroes(m).length - 1; s.left = [...w.one]; for (let i = 0; i < extra; i++) s.left.push(...w.each, i % 2 ? H : F, ...(s.wave > 1 ? [i % 2 ? F : H] : [])); // every friend brings a good deal more of them
+  const w = STAGES[s.n].waves[s.wave], extra = heroes(m).length - 1, [G, A] = actOf(s.n) === 2 ? [KB, KH] : [F, H]; s.left = [...w.one]; for (let i = 0; i < extra; i++) s.left.push(...w.each, i % 2 ? A : G, ...(s.wave > 1 ? [i % 2 ? G : A] : [])); // every friend brings a good deal more of them
   s.start = w.gate === s.gate ? 0 : s.gate + 30; s.go = s.start > 0; s.gate = w.gate; s.next = m.tick + 50;
 }
 export function enterStage(m: Match, n: number) {

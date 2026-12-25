@@ -1,5 +1,6 @@
 import { CHARACTERS } from '../sim/moves';
-import { STAGES } from '../sim/stage';
+import { actOf, STAGES } from '../sim/stage';
+const ROAD = STAGES.filter((_, i) => actOf(i) === 1).length; // stage 1 from 1-1 to the throne hall
 import type { Fighter, GameEvent, Match } from '../sim/types';
 
 /** What a player has done. The same shape holds the totals and what one evening adds to them. These numbers come from the player's own
@@ -64,7 +65,7 @@ export class Recorder {
     const s = this.s, won = m.winner === this.team, own = m.fighters.find(o => o.id === this.me), n = { g: 0, w: 0, t: Math.round(this.ticks / this.pace) }; s.secs = n.t; s.f[this.char] = n;
     if (m.stage) {
       if (this.road.ticks >= 0) this.road.ticks += this.ticks; this.road.next = won ? m.stage.n + 1 : -1;
-      if (won) { s.parts = 1; s.far = m.stage.n + 1; if (s.far === STAGES.length) { s.roads = 1; if (this.road.ticks > 0) s.fast = Math.max(1, Math.round(this.road.ticks / this.pace)); } }
+      if (won) { s.parts = 1; s.far = m.stage.n + 1; if (s.far === ROAD) { s.roads = 1; if (this.road.ticks > 0) s.fast = Math.max(1, Math.round(this.road.ticks / this.pace)); } }
       return s;
     }
     s.games = n.g = 1; if (this.people) s.onGames = 1; if (this.mates) s.teamGames = 1;

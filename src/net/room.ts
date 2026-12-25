@@ -1,6 +1,6 @@
 import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { createMatch, createStage, type Entry } from '../sim/sim';
-import { STAGES } from '../sim/stage';
+import { actOf, startOf, STAGES } from '../sim/stage';
 import { HEROES } from '../sim/moves';
 import type { GameEvent, Match } from '../sim/types';
 import { Rollback } from './rollback';
@@ -127,7 +127,7 @@ export class Room {
   }
   private whenLoaded() { if (this.host && this.playing && !this.going && this.game && [0, ...this.links.keys()].every(s => this.loaded.has(s))) { this.going = true; this.all({ t: 'go' }); this.hooks.go(); } }
   /** Host: back to the lobby together. */
-  stop() { if (this.host) { if (this.stage > 0) this.stage = 0; this.all({ t: 'stop' }); this.halt(); this.lobby(); } }
+  stop() { if (this.host) { if (this.stage > 0) this.stage = startOf(actOf(this.stage)); this.all({ t: 'stop' }); this.halt(); this.lobby(); } }
 
   // ---------------------------------------------------------------- everybody
   private prepare(entries: Entry[], order: number[], seed: number, stage: number) {

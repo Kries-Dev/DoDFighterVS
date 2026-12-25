@@ -541,10 +541,101 @@ EISOMARTO={
  'dip':('rise', [18, 22, 25], 'cell', 'ground'),
  'spin':('rise', [26, 27, 28, 29, 30, 32, 34, 36, 38, 39, 41, 43, 45], 'mid', 'body'),
 }
+KBAN={                                                                                    # the KeeN clan of stage 2
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',[16,18,19,21,23,25,26,28,30,31,33,35,37,38],'cell','ground'),
+ 'run':('run',range(17,29),'clip','ground'),
+ 'squat':('jump',[13,15],'cell','ground'),
+ 'rise':('jump',[23,24],'mid','body'),
+ 'apex':('jump',[26,30,35],'mid','body'),
+ 'down':('jump',[40],'mid','body'),
+ 'land':('jump',[45,49],'mid','ground'),
+ 'block':('block',[13,14,15],'cell','ground'),
+ 'hurt':('hurt',[32,33,35,38,42],'cell','ground'),
+ 'fly':('knock',[24,28,31,34],'mid','body'),
+ 'drop':('knock',[36,38,40],'mid','body'),
+ 'thud':('knock',[42,44,46,48],'mid','ground'),
+ 'lie':('knock',[53],'mid','ground'),
+ 'wall':('knock',[24,25,26,28,30,32,34],'mid','body'),
+ 'getup':('getup',[4,8,11,14,18,22,25,28,31,34,37],'blend','ground'),
+ 'jab':('combo',[18,20,21,22,26,28],'cell','ground'),
+ 'cross':('combo',[28,29,30,32,36,40,41,43],'cell','ground'),
+ 'round':('round',[8,10,11,12,13,14,15,16,17,19,22,26,30,33,36],'cell','ground'),
+ 'elbow':('elbow',[17,19,21,22,23,24,25,26,30,42,44,46],'cell','ground'),
+}
+KHUNT={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',[16,18,20,22,23,25,27,29,31,33,35,36,38,40],'cell','ground'),
+ 'run':('run',[27,28,29,30,31,32,33,35,36,37,38,39],'clip','ground'),
+ 'squat':('jump',[17,20],'cell','ground'),
+ 'rise':('jump',[28,29],'mid','body'),
+ 'apex':('jump',[31,35,39],'mid','body'),
+ 'down':('jump',[43],'mid','body'),
+ 'land':('jump',[47,53],'mid','ground'),
+ 'block':('block',[29,31,36],'cell','ground'),
+ 'hurt':('hurt',[12,14,17,20,40],'cell','ground'),
+ 'fly':('knock',[11,14,18,22],'mid','body'),
+ 'drop':('knock',[26,28,30],'mid','body'),
+ 'thud':('knock',[33,36,39,42],'mid','ground'),
+ 'lie':('knock',[50],'mid','ground'),
+ 'wall':('knock',[10,11,12,14,17,20,24],'mid','body'),
+ 'getup':('getup',[4,8,11,14,18,22,25,28,31,34,37],'blend','ground'),
+ 'shoot':('shoot',[5,8,12,15,18,21,24,26,30,36,42,46,51,54],'cell','ground'),
+ 'volley':('volley',[8,10,12,14,17,18,21,26,30,36,42,44,48,52,54],'cell','ground'),
+ 'kick':('kick',[10,14,16,17,18,19,20,21,23,25,28,31,34],'cell','ground'),
+}
+KTHAI={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',[16,18,20,22,23,25,27,29,31,33,35,36,38,40],'cell','ground'),
+ 'run':('run',[16,17,18,19,20,21,22,24,25,26,27,28],'clip','ground'),
+ 'squat':('jump',[11,14],'cell','ground'),
+ 'rise':('jump',[20,21],'mid','body'),
+ 'apex':('jump',[23,27,32],'mid','body'),
+ 'down':('jump',[35],'mid','body'),
+ 'land':('jump',[39,45],'mid','ground'),
+ 'block':('block',[27,29,34],'cell','ground'),
+ 'hurt':('hurt',[26,28,30,32,23],'cell','ground'),
+ 'fly':('knock',[20,23,26,29],'mid','body'),
+ 'drop':('knock',[31,32,34],'mid','body'),
+ 'thud':('knock',[36,39,42,45],'mid','ground'),
+ 'lie':('knock',[52],'mid','ground'),
+ 'wall':('knock',[17,18,19,20,22,24,27],'mid','body'),
+ 'getup':('getup',[4,8,11,14,18,22,25,28,31,34,37],'blend','ground'),
+ 'jab':('punch',[12,13,14,16,19,20],'cell','ground'),
+ 'cross':('punch',[22,23,24,26,28,29,43,46],'cell','ground'),
+ 'high':('kick',[14,16,18,20,21,22,23,24,25,27,30,33,36],'cell','ground'),
+ 'kneeup':('flyknee',[10,12,13,14],'cell','ground'),
+ 'knee':('flyknee',[15,16,17,18,19],'mid','body'),
+ 'wind':('jaguar',[17,19,21],'cell','ground'),
+ 'jaguar':('jaguar',[23,24,25,26,28,30,33,35,38],'mid','body'),
+}
+KBEAR={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',[8,10,13,15,17,20,22,24,27,29,32,34,36,39],'cell','ground'),
+ 'run':('run',[16,17,19,20,21,23,24,25,27,28,29,31],'clip','ground'),
+ 'squat':('jump',[10,13],'cell','ground'),
+ 'rise':('jump',[22,23],'mid','body'),
+ 'apex':('jump',[25,28,32],'mid','body'),
+ 'down':('jump',[35],'mid','body'),
+ 'land':('jump',[39,46],'mid','ground'),
+ 'block':('block',[19,21,30],'cell','ground'),
+ 'hurt':('hurt',[29,31,33,37,40],'cell','ground'),
+ 'fly':('knock',[20,23,27,31],'mid','body'),
+ 'drop':('knock',[34,36,37],'mid','body'),
+ 'thud':('knock',[38,41,42,45],'mid','ground'),
+ 'lie':('knock',[52],'mid','ground'),
+ 'wall':('knock',[19,20,21,23,25,28,31],'mid','body'),
+ 'getup':('getup',[4,8,12,16,19,22,25,28,31,34,37],'blend','ground'),
+ 'hook':('punch',[14,16,18,19,20,21,22,23,24,27,33],'cell','ground'),
+ 'slide':('slide',[12,14,15,16,17,18,22,30,41,44,46,49],'cell','ground'),
+ 'grab':('grab',[16,20,22,24,25,26,27,28,30],'cell','ground'),
+ 'throw':('throw',[8,12,16,20,24,27,31,35,38,40,41,42,43,46,50],'cell','ground'),
+}
 BOSSES={'urrbot':(URRBOT,'raw/u',14,1.05),'dss':(DSS,'raw/d',12,1.05),'benniwr':(BENNIWR,'raw/w',12,1.05),'eisomarto':(EISOMARTO,'raw/o',12,1.07)}
-CFG={**BOSSES,'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,.85),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'briefkees':(BRIEFKEES,'raw/bk',9,1.016),'iamkaos':(IAMKAOS,'raw/ka',0,1.03),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
+CFG={**BOSSES,'keenban':(KBAN,'raw/kb',22,1),'keenhunt':(KHUNT,'raw/kh',9,1),'keenthai':(KTHAI,'raw/kt',22,1),'keenbear':(KBEAR,'raw/kw',18,1),'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,.85),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'briefkees':(BRIEFKEES,'raw/bk',9,1.016),'iamkaos':(IAMKAOS,'raw/ka',0,1.03),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
-BOSS=WHO in BOSSES
+BOSS=WHO in BOSSES; KEEN=WHO.startswith('keen')
+if KEEN: PPU=6.2 if WHO=='keenbear' else 6.6                                                                         # seven of them at once is an ordinary wave
 if BOSS: PPU=6.0                                                                         # the last stage shows them all at once
 if WHO=='iamkaos': PPU=6.6                                                               # long staff, wide drawings
 if WHO.startswith('cragg') or WHO=='briefkees': PPU=6.3                                                      # two sets of drawings for one fighter: a little less sharp, a lot less memory
@@ -579,9 +670,20 @@ for clip,(sh,fr,ax,ay) in C.items():
                         ring=cv2.dilate((l==q).astype('uint8'),np.ones((15,15),'uint8'))>0
                         if bow[ring].mean()>.05: f[cv2.dilate((l==q).astype('uint8'),np.ones((3,3),'uint8'))>0,3]=0
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0; b=body(f); ys,xs=np.where(b)
+        if KEEN:                                                                                   # the grey between bow and string, dust at his feet, drawn weapons and flashes beside him
+            c=f[...,:3].astype(int)
+            if WHO=='keenhunt':
+                n,l,s,_=cv2.connectedComponentsWithStats(((np.abs(c-(188,188,190)).max(2)<17)&(c.max(2)-c.min(2)<14)&(f[...,3]>20)).astype('uint8'),connectivity=4)
+                for q in range(1,n):
+                    if s[q,4]>45: f[cv2.dilate((l==q).astype('uint8'),np.ones((3,3),'uint8'))>0,3]=0
+            if WHO=='keenban' and sh=='jump' and k>41: f[(c.min(2)>150)&(np.arange(N)[:,None]>ys.max()-N*.09),3]=0
+            n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); big=1+np.argmax(s[1:,4])
+            for q in range(1,n):
+                if q!=big and not(WHO=='keenhunt' and sh in('shoot','volley','guardk','walk') and s[q,4]>25): f[l==q]=0
+            b=body(f); ys,xs=np.where(b)
         if WHO=='iamkaos':                                                                         # her orb floats beside her and stays, except when she is thrown
             if sh=='wall' or sh=='knock' and k<32: n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
-        elif not OLD and not EVS and (sh in('wall','jump','roll','getup') or sh=='knock'):                      # bright loose bits: dust and flashes
+        elif not OLD and not EVS and not KEEN and (sh in('wall','jump','roll','getup') or sh=='knock'):                      # bright loose bits: dust and flashes
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); main=l[ys[len(ys)//2],xs[len(xs)//2]]
             for q in range(1,n):
                 if q!=main and (s[q,4]<60 or f[...,:3][l==q].min(1).mean()>95 or k<=KNOCK and sh=='knock' and s[q,4]<900): f[l==q]=0
@@ -628,7 +730,7 @@ for clip,(sh,fr,ax,ay) in C.items():
         A=cv2.resize(cv2.GaussianBlur(al,(3,3),.7).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)/255; A=np.clip((A-.5)*1.5+.46,0,1)
         if WHO=='sjo': k=np.clip((big.min(2,keepdims=True)/255.-.5)/.4,0,1); big=(big*(1-.27*k)).astype('uint8')   # cream trousers would burn out in the street light
         if BOSS: k=np.clip((big.min(2,keepdims=True)/255.-.5)/.4,0,1); big=(big*(1-.17*k)).astype('uint8')            # white cloth keeps its folds in the light
-        if WHO=='jeth': v=(big/255.)**1.3; g=v.mean(2,keepdims=True); big=(np.clip(g+(v-g)*1.15,0,1)*255).astype('uint8')          # earthy half-tones go pale in the street light
+        if WHO=='jeth' or KEEN: v=(big/255.)**1.3; g=v.mean(2,keepdims=True); big=(np.clip(g+(v-g)*1.15,0,1)*255).astype('uint8')          # earthy half-tones go pale in the street light
         out=np.dstack([big,(A*255).astype('uint8')]); cv2.imwrite(key+'.png',out); items.append((out,(sh,fr[i])))
     meta[clip]=[None]*len(L); print(clip,len(L),flush=True)
 if WHO=='iamkaos':                                                  # the light blue and pink of her flag would go white in the street light

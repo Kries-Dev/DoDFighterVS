@@ -257,7 +257,40 @@ const IAMKAOS: Moves = {
   warp: seq('blink', [0, 0], [1, 1], [2, 2], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 11], [10, 12], [11, 13], [12, 15], [13, 17], [14, 19], [15, 22]),
   turnover: seq('switch', [1, 0], [2, 1], [4, 2], [5, 4], [6, 6], [8, 9], [10, 11], [11, 13], [12, 14]),
 };
-const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, sjo: { moves: SJO, run: 12 }, jeth: { moves: JETH, run: 14 }, briefkees: { moves: BRIEFKEES, run: 14 }, iamkaos: { moves: IAMKAOS, run: 14 }, cragg: { moves: CRAGG, run: 14 }, craggex: { moves: CRAGGEX, run: 14 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 }, ironhide: { moves: IRONHIDE, run: 12 }, urrbot: { moves: URRBOT, run: 12 }, dss: { moves: DSS, run: 12 }, benniwr: { moves: BENNIWR, run: 12 }, eisomarto: { moves: EISOMARTO, run: 12 } };
+const KBAN: Moves = {
+  slash1: seq('jab', [0, 0], [1, 2], [2, 4], [3, 5], [4, 9], [5, 13]),
+  slash2: seq('cross', [0, 0], [1, 2], [2, 4], [3, 6], [4, 9], [5, 12], [6, 14], [7, 16]),
+  slash3: seq('round', [0, 0], [1, 2], [2, 3], [3, 5], [4, 6], [5, 8], [6, 9], [7, 10], [8, 11], [9, 14], [10, 17], [11, 20], [12, 24], [13, 27], [14, 31]),
+  runSlash: seq('elbow', [2, 0], [3, 2], [4, 3], [5, 5], [6, 6], [7, 8], [8, 11], [9, 19], [10, 24], [11, 27]),
+  airSlash: seq('round', [4, 0], [5, 2], [6, 4], [7, 5], [8, 7], [9, 13], [10, 17]), dashSlash: seq('round', [4, 0], [5, 2], [6, 4], [7, 5], [8, 7], [9, 14], [10, 19]),
+  elbow: seq('elbow', [0, 0], [1, 4], [2, 7], [3, 9], [4, 11], [5, 12], [6, 13], [7, 15], [8, 18], [9, 26], [10, 31], [11, 35]),
+};
+const KHUNT: Moves = {
+  shoot: seq('shoot', [0, 0], [1, 2], [2, 4], [3, 6], [4, 8], [5, 10], [6, 12], [7, 14], [8, 16], [9, 19], [10, 22], [11, 26], [12, 31], [13, 34]),
+  slash1: seq('kick', [0, 0], [1, 1], [2, 2], [3, 3], [4, 5], [5, 6], [6, 7], [7, 8], [8, 10], [9, 13], [10, 16], [11, 19], [12, 22]),
+  runSlash: seq('kick', [2, 0], [3, 2], [4, 4], [5, 5], [6, 6], [7, 8], [8, 10], [9, 14], [10, 17], [11, 20], [12, 23]),
+  airSlash: seq('kick', [3, 0], [4, 2], [5, 3], [6, 4], [7, 6], [8, 9], [9, 14]), dashSlash: seq('kick', [3, 0], [4, 2], [5, 3], [6, 4], [7, 6], [8, 10], [9, 16]),
+  volley: seq('volley', [0, 0], [1, 2], [2, 4], [3, 6], [4, 8], [5, 11], [6, 14], [7, 18], [8, 21], [9, 25], [10, 30], [11, 34], [12, 38], [13, 43], [14, 47]),
+};
+const KTHAI: Moves = {
+  slash1: seq('jab', [0, 0], [1, 2], [2, 4], [3, 6], [4, 9], [5, 11]),
+  slash2: seq('cross', [0, 0], [1, 2], [2, 3], [3, 6], [4, 10], [5, 12], [6, 14], [7, 16]),
+  slash3: seq('high', [0, 0], [1, 2], [2, 3], [3, 5], [4, 7], [5, 8], [6, 9], [7, 11], [8, 13], [9, 16], [10, 20], [11, 24], [12, 29]),
+  runSlash: [...seq('wind', [1, 0], [2, 1]), ...seq('jaguar', [0, 3], [1, 4], [2, 5], [3, 6], [4, 7], [5, 10], [6, 14], [7, 19], [8, 22]), ...seq('down', [0, 26])],
+  airSlash: seq('jaguar', [1, 0], [2, 2], [3, 3], [4, 5], [5, 8], [6, 12], [7, 16], [8, 19]), dashSlash: seq('jaguar', [1, 0], [2, 2], [3, 3], [4, 5], [5, 8], [6, 13], [7, 17], [8, 21]),
+  knee: [...seq('kneeup', [0, 0], [1, 2], [2, 4], [3, 6]), ...seq('knee', [0, 7], [1, 8], [2, 9], [3, 12], [4, 16]), ...seq('apex', [1, 22], [2, 25]), ...seq('down', [0, 30])],
+  jaguar: [...seq('wind', [0, 0], [1, 4], [2, 7]), ...seq('jaguar', [0, 9], [1, 10], [2, 11], [3, 12], [4, 13], [5, 17], [6, 22], [7, 27], [8, 30]), ...seq('down', [0, 34])],
+};
+const KBEAR: Moves = {
+  slash1: seq('hook', [0, 0], [1, 1], [2, 3], [3, 4], [4, 5], [5, 7], [6, 8], [7, 9], [8, 12], [9, 15], [10, 19]),
+  slash2: seq('throw', [6, 0], [7, 2], [8, 5], [9, 9], [10, 10], [11, 11], [12, 13], [13, 18], [14, 27]),
+  runSlash: seq('slide', [1, 0], [2, 2], [3, 3], [4, 4], [5, 6], [6, 10], [7, 14], [8, 18], [9, 22], [10, 25], [11, 29]),
+  airSlash: seq('throw', [7, 0], [8, 2], [9, 4], [10, 5], [11, 7], [12, 10]), dashSlash: seq('throw', [7, 0], [8, 2], [9, 4], [10, 5], [11, 7], [12, 11]),
+  slide: seq('slide', [0, 0], [1, 3], [2, 5], [3, 7], [4, 9], [5, 11], [6, 15], [7, 19], [8, 23], [9, 27], [10, 30], [11, 33]),
+  seize: seq('grab', [1, 0], [2, 2], [3, 4], [4, 5], [5, 6], [6, 8], [7, 11], [8, 14], [0, 25]),
+  hurl: seq('throw', [2, 0], [3, 2], [4, 4], [5, 6], [6, 8], [7, 10], [8, 13], [9, 16], [10, 17], [11, 18], [12, 20], [13, 26], [14, 32]),
+};
+const DRAWN: Record<string, { moves: Moves; run: number }> = { darthnox: { moves: NOX, run: 12 }, kries: { moves: KRIES, run: 14 }, mathilde: { moves: MATHILDE, run: 12 }, cod1eh: { moves: COD1EH, run: 12 }, j4jc3: { moves: J4JC3, run: 12 }, godschalk: { moves: GODSCHALK, run: 12 }, sjo: { moves: SJO, run: 12 }, jeth: { moves: JETH, run: 14 }, briefkees: { moves: BRIEFKEES, run: 14 }, iamkaos: { moves: IAMKAOS, run: 14 }, cragg: { moves: CRAGG, run: 14 }, craggex: { moves: CRAGGEX, run: 14 }, evsfan: { moves: EVSFAN, run: 12 }, evshunt: { moves: EVSHUNT, run: 12 }, ironhide: { moves: IRONHIDE, run: 12 }, urrbot: { moves: URRBOT, run: 12 }, dss: { moves: DSS, run: 12 }, benniwr: { moves: BENNIWR, run: 12 }, eisomarto: { moves: EISOMARTO, run: 12 }, keenban: { moves: KBAN, run: 12 }, keenhunt: { moves: KHUNT, run: 12 }, keenthai: { moves: KTHAI, run: 12 }, keenbear: { moves: KBEAR, run: 12 } };
 const pick = (keys: Key[], t: number): [string, number] => { let k = keys[0]; for (const q of keys) if (q[2] <= t) k = q; return [k[0], k[1]]; };
 
 /** t is the tick in the state including the part of the running tick. */

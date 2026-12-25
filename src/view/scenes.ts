@@ -12,8 +12,8 @@ interface Look {
   far?: { file: string; foot: number; sun?: [number, number, number]; aurora?: boolean; smoke?: [number, number] }; // foot: how high in the picture the floor starts
   glows: [number, number, number, RGB, Burn][];                 // x, y, reach, colour, how it burns
   hang?: { file: string; w: number; h: number; rope: number; swing: number; at: number[]; reach: number; colour: RGB; burn: Burn; mid: number }; // mid: where the flame is, from the top
-  flags?: [number, number, number, number][];                   // x, top, width, phase
-  air: 'snow' | 'dust' | 'petals' | 'motes'; birds?: boolean; water?: 'puddle' | 'polish' | 'ice'; crystals?: boolean; cart?: boolean; fountain?: [number, number]; bulbs?: [number, number][]; gain?: number;
+  flags?: [number, number, number, number, number?][]; banner?: string; // x, top, width, phase, height; the picture on them
+  air: 'snow' | 'dust' | 'petals' | 'motes' | 'fireflies'; birds?: boolean; water?: 'puddle' | 'polish' | 'ice'; crystals?: boolean; cart?: boolean; fountain?: [number, number]; bulbs?: [number, number][]; gain?: number;
 }
 const FIRE: RGB = [1, 0.55, 0.18], WARM: RGB = [1, 0.74, 0.4];
 const posts = [210, 570, 955, 1240, 1500], bulbs: [number, number][] = [];
@@ -35,6 +35,10 @@ export const LOOKS: Record<string, Look> = {
   barr: { name: 'Barracks', width: 2400, wet: 0.3, music: 'music/barrack_inner.mp3', rim: [1, 0.76, 0.45], amb: [1.06, 0.99, 0.94], side: -1, gain: 0.26, water: 'polish', air: 'dust',
     glows: [[1815, 64, 55, FIRE, 'fire']], flags: [[1698, 196, 58, 0.4]],
     hang: { file: 'lamp', w: 42, h: 61, rope: 6, swing: 0.03, at: [91, 329, 595, 761, 1027, 1265, 1531, 1833, 2270], reach: 110, colour: WARM, burn: 'still', mid: 0.86 } },
+  // stage 2, the forest of the KeeN clan
+  village: { name: 'Lost Village', width: 2400, wet: 0.14, music: 'music/urban_jungle.mp3', rim: [1, 0.74, 0.36], amb: [0.94, 0.94, 0.9], side: 1, gain: 0.5, air: 'fireflies', banner: 'keenflag',
+    glows: [[198, 172, 60, WARM, 'lamp'], [442, 92, 60, WARM, 'lamp'], [544, 104, 60, WARM, 'lamp'], [684, 74, 62, FIRE, 'fire'], [744, 182, 50, WARM, 'lamp'], [1258, 77, 90, FIRE, 'fire'], [1320, 104, 55, WARM, 'lamp'], [1584, 74, 60, FIRE, 'fire'], [1738, 116, 50, WARM, 'lamp'], [1914, 88, 45, WARM, 'lamp'], [1976, 88, 45, WARM, 'lamp'], [2170, 60, 90, FIRE, 'fire'], [2376, 60, 90, FIRE, 'fire']],
+    flags: [[60, 246, 31, 0.4, 162], [309, 231, 28, 1.7, 100], [353, 225, 26, 2.9, 90], [2341, 230, 36, 0.9, 144]] },
   hall: { name: 'Throne Hall', width: 2400, wet: 0.5, music: 'music/grand_hall.mp3', rim: [1, 0.78, 0.5], amb: [1.06, 1.0, 0.96], side: 1, gain: 0.24, water: 'polish', air: 'dust',
     glows: [[368, 61], [855, 61], [1232, 61], [1722, 61], [2046, 101], [2261, 101]].map(([x, y]) => [x, y, 60, FIRE, 'fire'] as Look['glows'][0]), flags: [[137, 212, 50, 1.1], [230, 212, 50, 3.2], [993, 212, 50, 0.4], [1093, 212, 50, 2.6], [1862, 212, 54, 2.2]],
     hang: { file: 'lustre', w: 86, h: 110, rope: 0, swing: 0.022, at: [352, 872, 1217, 1738], reach: 170, colour: WARM, burn: 'fire', mid: 0.62 } },
@@ -111,11 +115,11 @@ export class Scene implements Place {
       const m = make(NEAR, { map: await texture(`art/${this.id}${i}.webp`, size), uX: pw * i, uW: pw, uFloor: L.water ? { puddle: 1, polish: 2, ice: 3 }[L.water] : 0, uGem: L.crystals ? 1 : 0, uGain: L.gain ?? 1, uL: Array.from({ length: MAXL }, (_, k) => new THREE.Vector4(own[k]?.x ?? 0, own[k]?.y ?? 0, own[k]?.reach ?? 1, 0)), uC: Array.from({ length: MAXL }, (_, k) => new THREE.Vector3(...(own[k]?.c ?? [0, 0, 0]))) });
       this.near.push({ m, own }); put(m, 10, pw, 390, mid, 45);
     }
-    if (L.flags) { const map = await texture('art/banner.webp'); for (const [x, top, w, s] of L.flags) { const h = w * 2.7; put(make(FLAG, { map, uSeed: s }), 12, w * 1.16, h, x, top - h / 2); put(new THREE.MeshBasicMaterial({ color: 0x17110d, depthTest: false }), 13, w * 1.2, 2.6, x, top + 0.5); } }
+    if (L.flags) { const map = await texture(`art/${L.banner ?? 'banner'}.webp`); for (const [x, top, w, s, long] of L.flags) { const h = long ?? w * 2.7; put(make(FLAG, { map, uSeed: s }), 12, w * 1.16, h, x, top - h / 2); put(new THREE.MeshBasicMaterial({ color: 0x17110d, depthTest: false }), 13, w * 1.2, 2.6, x, top + 0.5); } }
     if (L.cart) { this.cart = put(make(TEX, { map: await texture('art/cart.webp', size) }), 17, 64.6, 52, -200, 16); }
     if (L.bulbs) L.bulbs.forEach(([x, y], i) => { const l: Lit = { x, y, reach: 1, c: WARM, burn: 'fire', k: 1, seed: i * 2.3 }; this.lit.push(l); glow(l, 6, 14); });
     if (L.fountain) put(make(FOUNT), 14, 60, 60, L.fountain[0], L.fountain[1] + 2);
-    this.air = put(make(L.air === 'snow' ? SNOW : L.air === 'petals' ? PETALS : MOTES, { uAspect: 1.7, uCam: 0, uC: L.air === 'motes' ? new THREE.Vector3(0.75, 0.7, 0.72) : new THREE.Vector3(1, 0.86, 0.55) }), 900, 1, 1);
+    this.air = put(make(L.air === 'snow' ? SNOW : L.air === 'petals' ? PETALS : MOTES, { uAspect: 1.7, uCam: 0, uC: L.air === 'motes' ? new THREE.Vector3(0.75, 0.7, 0.72) : L.air === 'fireflies' ? new THREE.Vector3(1.1, 1.0, 0.35) : new THREE.Vector3(1, 0.86, 0.55) }), 900, 1, 1);
   }
   dispose() { this.group.removeFromParent(); this.group.traverse(o => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (!m) return; (m.uniforms?.map?.value as THREE.Texture | undefined)?.dispose(); m.dispose(); }); }
   /** Heavy blows make everything that hangs swing. */
