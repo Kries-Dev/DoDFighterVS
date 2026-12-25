@@ -223,7 +223,7 @@ function grips(m: Match) {
     }
     if (v.carry === 'lift') { const k = clamp(f.t / 13, 0, 1); o.x = clamp(f.x + f.face * (34 - 26 * k), EDGE, wallAt(m, f, EDGE)); o.z = Math.max(0, f.z - 1); o.y = 4 + 78 * k * k; o.face = f.face === 1 ? -1 : 1; }
     if (v.carry === 'mount' || v.carry === 'pin') {
-      o.x = clamp(f.x + f.face * (v.carry === 'pin' ? 46 * sizeOf(f) : 34), EDGE, wallAt(m, f, EDGE)); o.z = Math.max(0, f.z - 1); o.y = 0; o.face = f.face === 1 ? -1 : 1;
+      o.x = clamp(f.x + f.face * (v.carry === 'pin' ? 38 * sizeOf(f) : 34), EDGE, wallAt(m, f, EDGE)); o.z = Math.max(0, f.z - 1); o.y = 0; o.face = f.face === 1 ? -1 : 1;
       if (v.pounds?.at.includes(f.t) && !f.hits[-f.t]) {
         f.hits[-f.t] = 1;
         const dmg = wear(o, v.pounds.dmg * might(f) * CHARACTERS[o.char].armor, f); o.hp = Math.max(1, o.hp - dmg); o.redHp = Math.max(o.hp, o.redHp - Math.round(dmg / 3)); score(m, o, dmg, 1); f.freeze = 3;
@@ -482,8 +482,9 @@ function runMove(m: Match, f: Fighter, held: number, special: string, pressed: n
   const v = moveOf(f)!;
   if (v.charge && f.t === v.charge.at + 1 && held & (v.charge.jump ? Btn.jump : f.move === 'surge' ? Btn.attack | Btn.jump : Btn.attack) && f.charge < 60) { f.charge++; f.t--; f.vx = f.vz = 0; return; }
   if (v.swing?.includes(f.t)) emit(m, 'swing', f, 30, 44, !v.next || f.move === 'cyclone' ? 2 : 1);
-  for (const [at, kind] of v.sounds ?? []) if (f.t === at) emit(m, kind, f, kind === 'slam' ? 46 : 10, 44, kind === 'slam' ? 0.9 : 1);
+  for (const [at, kind] of v.sounds ?? []) if (f.t === at) emit(m, kind, f, kind === 'slam' ? 38 : 10, 44, kind === 'slam' ? 0.9 : 1);
   if (v.leaves === f.t) leaveShadow(f);
+  if (v.turns === f.t && f.landed) f.face = f.face === 1 ? -1 : 1;
   if (v.raises?.at === f.t) raise(m, f, v.raises.x);
   if (v.shields?.at === f.t) { f.shield = v.shields.ticks; f.shieldLeft = v.shields.shots; emit(m, 'rise', f, 34, 0, 0.6); }
   if (v.becomes?.at === f.t) { emit(m, 'shed', f, 0, 50, 2); f.char = v.becomes.char; f.shield = 0; startMove(m, f, v.becomes.move); f.invuln = 2; return; }
@@ -530,7 +531,7 @@ function runMove(m: Match, f: Fighter, held: number, special: string, pressed: n
   }
   for (const c of v.cancel ?? [])
     if (f.t >= c.from && f.t <= c.to && special.startsWith(c.input) && startSpecial(m, f, special)) return;
-  if (v.chase && f.landed && f.t >= v.chase.from && (f.buffer >= m.tick || f.jumpBuf >= m.tick)) { const hit = f.buffer >= m.tick; startMove(m, f, v.chase.move); if (hit) f.buffer = m.tick + 8; return; }
+  if (v.chase && f.landed && f.t >= v.chase.from && (f.jumpBuf >= m.tick || (!v.chase.jump && f.buffer >= m.tick))) { const hit = f.buffer >= m.tick; startMove(m, f, v.chase.move); if (hit) f.buffer = m.tick + 8; return; }
   if (v.up && held & Btn.up && f.t >= v.up.from && f.buffer >= m.tick) { startMove(m, f, v.up.move); return; }
   if (v.next && f.t >= v.next.from && f.buffer >= m.tick) {
     const cost = v.next.pays ? CHARACTERS[f.char].moves[v.next.move].mp ?? 0 : 0;

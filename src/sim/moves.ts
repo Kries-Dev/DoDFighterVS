@@ -53,7 +53,8 @@ export interface Move {
   parry?: [number, number];
   next?: { move: string; from: number; pays?: boolean };  // pressing attack chains into this
   up?: { move: string; from: number };    // attack with up held goes on into this
-  chase?: { move: string; from: number }; // after a hit, attack or jump follows the victim into the air
+  turns?: number;                         // tick at which he turns round
+  chase?: { move: string; from: number; jump?: boolean }; // jump: only with jump; after a hit, attack or jump follows the victim into the air
   faces?: boolean;                        // turns to the nearest foe after trading places
   cancel?: { input: string; from: number; to: number }[];
   air?: boolean;                          // ends when it lands
@@ -166,10 +167,10 @@ export const SHOTS: Record<string, ShotKind> = {
   crater: { vx: 0, life: 12, dmg: 34, stagger: 90, push: 12, lift: 10, box: [-88, 88, 0, 30], z: 36, pierce: true, every: 99 },
   boulder: { vx: 14, vy: 4.5, g: 0.75, life: 60, dmg: 52, stagger: 90, push: 16, lift: 8, box: [-30, 30, -6, 44], z: 22, pierce: true, every: 99 },
   // BriefKees
-  case: { vx: 14, life: 12, dmg: 38, stagger: 90, push: 10, lift: 8, box: [-24, 24, 26, 78], z: 17, pierce: false, every: 99, cash: 3 },
-  crash1: { vx: 0, life: 10, dmg: 38, stagger: 90, push: 8, lift: 10, box: [-46, 48, 0, 60], z: 22, pierce: true, every: 99, cash: 2 },
-  crash2: { vx: 0, life: 11, dmg: 56, stagger: 90, push: 9, lift: 12, box: [-58, 62, 0, 74], z: 27, pierce: true, every: 99, cash: 3 },
-  crash3: { vx: 0, life: 12, dmg: 80, stagger: 90, push: 11, lift: 15, box: [-70, 78, 0, 90], z: 32, pierce: true, every: 99, cash: 4 },
+  case: { vx: 14, life: 12, dmg: 34, stagger: 90, push: 10, lift: 8, box: [-22, 22, 18, 66], z: 17, pierce: false, every: 99, cash: 3 },
+  crash1: { vx: 0, life: 10, dmg: 34, stagger: 90, push: 8, lift: 10, box: [-46, 48, 0, 60], z: 22, pierce: true, every: 99, cash: 2 },
+  crash2: { vx: 0, life: 11, dmg: 50, stagger: 90, push: 9, lift: 12, box: [-58, 62, 0, 74], z: 27, pierce: true, every: 99, cash: 3 },
+  crash3: { vx: 0, life: 12, dmg: 72, stagger: 90, push: 11, lift: 15, box: [-70, 78, 0, 90], z: 32, pierce: true, every: 99, cash: 4 },
   // Godschalk
   bullet: { vx: 42, life: 7, dmg: 13, stagger: 10, push: 2, lift: 0, box: [-24, 24, 46, 68], z: 13, pierce: false, every: 99 },
   beam: { vx: 0, life: 27, follow: true, grow: 3, dmg: 9, stagger: 9, push: 4, lift: 0, box: [44, 250, 40, 74], z: 17, pierce: true, every: 4, last: { at: 23, dmg: 26, push: 17, lift: 8 } },
@@ -704,41 +705,45 @@ const eisomarto: Character = {
 const briefkees: Character = {
   name: 'BriefKees',
   hp: 640, mp: 500, cash: 20,
-  walk: 5.5, walkZ: 2.7, run: 9.4, runZ: 1.6, tall: 92,
+  walk: 5.5, walkZ: 2.7, run: 9.4, runZ: 1.6, tall: 74,
   jumpV: 15.4, jumpVx: 8, jumpVz: 3, dashV: 10.5, dashVx: 16,
   armor: 0.9,
   moves: {
     slash1: { ticks: 14, swing: [2], next: { move: 'slash2', from: 6 }, drive: [{ from: 1, to: 4, vx: 4 }],
-      hits: [{ from: 3, to: 6, box: [0, 86, 30, 84], dmg: 31, stagger: 21, push: 4, stop: 4 }] },
+      hits: [{ from: 3, to: 6, box: [0, 72, 25, 71], dmg: 28, stagger: 21, push: 4, stop: 4 }] },
     slash2: { ticks: 17, swing: [3], next: { move: 'slash3', from: 8 }, drive: [{ from: 2, to: 5, vx: 5 }],
-      hits: [{ from: 4, to: 7, box: [0, 90, 22, 84], z: 18, dmg: 37, stagger: 16, push: 2, stop: 5 }] },
-    slash3: { ticks: 30, swing: [6], cash: 1, drive: [{ from: 4, to: 9, vx: 5 }],
-      hits: [{ from: 8, to: 12, box: [0, 88, 0, 122], z: 18, dmg: 60, stagger: 90, push: 11, lift: 11, stop: 11 }] },
+      hits: [{ from: 4, to: 7, box: [0, 76, 18, 71], z: 18, dmg: 33, stagger: 16, push: 2, stop: 5 }] },
+    // the launcher: straight up, and jump goes after him for two blows in the air
+    slash3: { ticks: 30, swing: [6], cash: 1, drive: [{ from: 4, to: 9, vx: 5 }], chase: { move: 'follow', from: 9, jump: true },
+      hits: [{ from: 8, to: 12, box: [0, 74, 0, 102], z: 18, dmg: 54, stagger: 90, push: 1.2, lift: 17, stop: 11 }] },
+    follow: { ticks: 60, air: true, leap: { at: 1, vy: 15, vx: 2.6 }, next: { move: 'air1', from: 4 }, hits: [] },
+    air1: { ticks: 20, air: true, swing: [1], next: { move: 'air2', from: 7 }, hits: [{ from: 3, to: 7, box: [-13, 74, -29, 104], z: 22, dmg: 22, stagger: 90, push: 3, lift: 9, stop: 5, float: 7 }] },
+    air2: { ticks: 34, air: true, swing: [3], cash: 1, hits: [{ from: 5, to: 11, box: [-13, 76, -40, 99], z: 22, dmg: 36, stagger: 90, push: 6, lift: 1, spike: 15, stop: 10 }] },
     runSlash: { ticks: 28, swing: [3], cash: 1, drive: [{ from: 0, to: 10, vx: 11 }],
-      hits: [{ from: 4, to: 11, box: [0, 92, 16, 84], dmg: 52, stagger: 90, push: 17, lift: 8, stop: 10 }] },
+      hits: [{ from: 4, to: 11, box: [0, 77, 13, 71], dmg: 47, stagger: 90, push: 17, lift: 8, stop: 10 }] },
     airSlash: { ticks: 26, air: true, swing: [3],
-      hits: [{ from: 5, to: 13, box: [-6, 82, -16, 86], z: 18, dmg: 42, stagger: 60, push: 7, stop: 6 }] },
+      hits: [{ from: 5, to: 13, box: [-5, 69, -13, 72], z: 18, dmg: 38, stagger: 60, push: 7, stop: 6 }] },
     dashSlash: { ticks: 28, air: true, swing: [3], cash: 1,
-      hits: [{ from: 5, to: 15, box: [-6, 86, -16, 86], z: 18, dmg: 58, stagger: 90, push: 15, lift: 8, stop: 10 }] },
+      hits: [{ from: 5, to: 15, box: [-5, 72, -13, 72], z: 18, dmg: 52, stagger: 90, push: 15, lift: 8, stop: 10 }] },
     // D > A
-    throwcase: { ticks: 30, mp: 60, swing: [9], shots: [{ at: 11, kind: 'case', x: 44, y: 0 }], hits: [] },
-    // D ^ A: over his head and away behind him
-    overhead: { ticks: 36, mp: 70, swing: [8], cash: 2, invuln: [4, 9], drive: [{ from: 4, to: 8, vx: 4 }],
-      hits: [{ from: 9, to: 14, box: [-6, 84, 0, 130], z: 20, dmg: 58, stagger: 90, push: 13, lift: 13, behind: true, stop: 11 }] },
+    throwcase: { ticks: 30, mp: 60, swing: [9], shots: [{ at: 11, kind: 'case', x: 36, y: 0 }], hits: [] },
+    // D ^ A: up and over to the other side; he turns round in time to go on
+    overhead: { ticks: 25, mp: 70, swing: [8], cash: 2, invuln: [4, 9], drive: [{ from: 4, to: 8, vx: 4 }],
+      hits: [{ from: 9, to: 14, box: [-5, 71, 0, 109], z: 20, dmg: 52, stagger: 90, push: 2.8, lift: 18.5, behind: true, stop: 11 }], turns: 20 },
     // D v A
-    sign: { ticks: 28, mp: 90, swing: [4], drive: [{ from: 3, to: 9, vx: 6 }], grab: { from: 5, to: 11, box: [0, 60, 0, 95], z: 17, then: 'stamp' }, hits: [] },
-    stamp: { ticks: 40, carry: 'pin', cash: 3, invuln: [0, 16], swing: [11], sounds: [[15, 'slam']], pounds: { at: [15], dmg: 56 }, release: { at: 17, dmg: 14, vx: 3, vy: 11 },
-      cancel: ['DFA', 'DUA', 'DFJ', 'DJA'].map(input => ({ input, from: 24, to: 40 })), hits: [] },
+    sign: { ticks: 28, mp: 90, swing: [4], drive: [{ from: 3, to: 9, vx: 6 }], grab: { from: 5, to: 11, box: [0, 50, 0, 80], z: 17, then: 'stamp' }, hits: [] },
+    stamp: { ticks: 29, carry: 'pin', cash: 3, invuln: [0, 16], swing: [11], sounds: [[15, 'slam']], pounds: { at: [15], dmg: 50 }, release: { at: 17, dmg: 13, vx: 0.7, vy: 18 },
+      cancel: ['DFA', 'DUA', 'DFJ', 'DJA'].map(input => ({ input, from: 20, to: 29 })), hits: [] },
     // D > J: nose first, and harder the longer he runs
     takeover: { ticks: 46, mp: 110, sounds: [[3, 'roar']], lane: 2.6, drive: [{ from: 8, to: 30, vx: 12.5 }],
-      hits: [{ from: 9, to: 15, box: [0, 78, 12, 88], z: 20, dmg: 34, stagger: 90, push: 15, lift: 8, stop: 8 }, { from: 16, to: 23, box: [0, 78, 12, 88], z: 20, dmg: 48, stagger: 90, push: 19, lift: 8, stop: 10 }, { from: 24, to: 31, box: [0, 78, 12, 88], z: 20, dmg: 64, stagger: 90, push: 24, lift: 9, stop: 13 }] },
+      hits: [{ from: 9, to: 15, box: [0, 66, 10, 74], z: 20, dmg: 31, stagger: 90, push: 15, lift: 8, stop: 8 }, { from: 16, to: 23, box: [0, 66, 10, 74], z: 20, dmg: 43, stagger: 90, push: 19, lift: 8, stop: 10 }, { from: 24, to: 31, box: [0, 66, 10, 74], z: 20, dmg: 58, stagger: 90, push: 24, lift: 9, stop: 13 }] },
     // D ^ J: hold jump
-    deadline: { ticks: 38, mp: 100, charge: { at: 10, levels: [16, 38], jump: true }, swing: [13], shots: [{ at: 17, kind: 'crash', x: 50, y: 0, levels: true }], hits: [] },
+    deadline: { ticks: 38, mp: 100, charge: { at: 10, levels: [16, 38], jump: true }, swing: [13], shots: [{ at: 17, kind: 'crash', x: 42, y: 0, levels: true }], hits: [] },
     // D v J
     bonus: { ticks: 40, mp: 60, cashout: { at: 16, base: 20, each: 9 }, hits: [] },
     // D J A
     fired: { ticks: 38, mp: 80, cash: 2, sounds: [[11, 'roar']], shatters: [11, 18],
-      hits: [{ from: 12, to: 17, box: [0, 112, 6, 104], z: 28, dmg: 24, stagger: 90, push: 21, lift: 7, stop: 8 }] },
+      hits: [{ from: 12, to: 17, box: [0, 94, 5, 87], z: 28, dmg: 22, stagger: 90, push: 21, lift: 7, stop: 8 }] },
   },
   specials: { DFA: 'throwcase', DUA: 'overhead', DDA: 'sign', DFJ: 'takeover', DUJ: 'deadline', DDJ: 'bonus', DJA: 'fired' },
 };

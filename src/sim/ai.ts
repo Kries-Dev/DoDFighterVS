@@ -133,6 +133,10 @@ function decide(m: Match, f: Fighter): number {
   }
   if (f.state === 'move' && f.move.startsWith('hammer')) return f.t > 18 && ax < 120 && az < 22 && foe.state !== 'lie' && foe.state !== 'getup' && m.tick % 3 === 0 && chance(0.5) ? Btn.attack : 0;
   if (f.state === 'move' && (f.move === 'shoot' || f.move.startsWith('throw'))) return ax < 300 && az < 14 && m.tick % 4 === 0 && chance(f.char === 'cod1eh' ? 0.2 : f.ammo > 0 ? 0.5 : 0.08) ? Btn.attack : 0;
+  if (f.char === 'briefkees' && f.state === 'move') {
+    if (f.move === 'slash3') return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(0.5) ? Btn.jump : 0;
+    if (f.move === 'follow' || f.move === 'air1') return m.tick % 3 === 0 && ax < 110 && chance(0.6) ? Btn.attack : 0;
+  }
   if (f.char === 'kries' && f.state === 'move') {
     if (f.move === 'launch' || f.move === 'chase' || f.move.startsWith('air')) return m.tick % 3 === 0 && ax < 110 && chance(0.6) ? Btn.attack : 0;
     if (f.landed && f.move !== 'slash5' && m.tick % 4 === 0 && ax < 60 && chance(0.12)) return Btn.attack | Btn.up;

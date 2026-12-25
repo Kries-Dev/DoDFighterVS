@@ -200,7 +200,7 @@ export class Effects {
       case 'pole': { const from = 30, to = K.box[0] + (K.box[1] - K.box[0]) * reach * (end < 1 ? 0.4 + 0.6 * end : 1), cx = x + s.face * (from + to) / 2; p.set('staff', 0, cx, y + 64 * d, s.face, 0.135 * d); p.mesh.scale.x = to - from; p.mesh.position.x = cx; break; }
       case 'staff': p.set('staff', 0, x, y + 44 * d, s.face, 0.13 * d); p.mesh.rotation.z = -s.face * t * 0.75; break;
       case 'tornado': p.set('tornado', (t * 0.55) % 7, x, y - 5, s.face, (150 / 735) * d * Math.min(1, 0.4 + t * 0.12)); p.u.uSwap.value = s.team ? 5 : 0; p.u.uAlpha.value = end; wide = 280; high = 200; if (s.team) this.tint(g, 0.3, 0.5, 1); break;
-      case 'case': p.set('case', 0, x, y + 54 * d, s.face, (46 / 300) * d); p.mesh.rotation.z = -s.face * t * 0.62; if (this.emit > 0.018) this.spray(1, x - s.face * 14, y + 54 * d, f, -s.face, 70, [0.45, 0.8, 0.4], 6, 0.4, 120); break;
+      case 'case': p.set('case', 0, x, y + 43 * d, s.face, (37 / 300) * d); p.mesh.rotation.z = -s.face * t * 0.62; if (this.emit > 0.018) this.spray(1, x - s.face * 12, y + 43 * d, f, -s.face, 70, [0.45, 0.8, 0.4], 6, 0.4, 120); break;
       case 'star': p.set('star', 0, x, y + 53 * d, s.face, 0.135 * d); p.mesh.rotation.z = -s.face * t * 1.3; break;
       case 'kunai': p.set('kunai', 0, x, y + 12 * d, s.face, 0.125 * d); p.mesh.rotation.z = s.face * Math.atan2(s.vy, Math.abs(s.vx)) + s.vz * -0.04; break;
       case 'carrot': case 'bigcarrot': { const big = s.kind === 'bigcarrot'; p.set('carrot', 0, x, y + 54 * d, s.face, (big ? 0.215 : 0.115) * d); p.mesh.rotation.z = Math.sin(t * 0.9) * 0.07; if (big && this.emit > 0.018) this.spray(1, x - s.face * 40, y + (40 + Math.random() * 28) * d, f, -s.face, 90, [1, 0.6, 0.2], 6, 0.3, 60); break; }
