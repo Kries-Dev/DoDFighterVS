@@ -174,8 +174,8 @@ describe('CraggHack', () => {
     a.x -= 150; b.x = p.x + 50; b.face = -1; const seen: string[] = []; for (let i = 0; i < 30; i++) { step(m, { 2: i === 1 ? Btn.attack : 0 }); for (const e of m.events) seen.push(e.kind + ':' + e.who); }
     expect(m.pillars.length).toBe(0); expect(seen).toContain('crumble:1'); expect(seen).toContain('knock:2'); expect(a.hp).toBe(650);
   });
-  it('somebody who flies into a pillar bounces off it', () => {
-    const m = duel('cragg', 60); const [a, b] = m.fighters; m.pillars.push({ id: 99, owner: 1, team: 0, x: a.x + 190, z: 90, face: 1, hp: 20, t: 10 }); expect(play(m, 'DFA', 60).filter(e => e === 'wall:2').length).toBe(1); expect(m.pillars[0].hp).toBe(10); expect(b.x).toBeLessThan(a.x + 190);
+  it('somebody who flies into a pillar bounces off it, and it bursts', () => {
+    const m = duel('cragg', 60); const [a, b] = m.fighters; m.pillars.push({ id: 99, owner: 1, team: 0, x: a.x + 190, z: 90, face: 1, hp: 20, t: 10 }); expect(play(m, 'DFA', 60).filter(e => e === 'wall:2').length).toBe(1); expect(m.pillars.length).toBe(0); expect(b.x).toBeLessThan(a.x + 190);
   });
   it('old pillars crumble by themselves, never more than two stand', () => { const m = duel('cragg', 700, 300); const a = m.fighters[0]; for (let i = 0; i < 3; i++) { a.mp = 500; a.x = 300 + i * 120; play(m, 'DVJ', 34); } expect(m.pillars.length).toBe(2); run(m, 330); expect(m.pillars.length).toBe(0); expect(lost(m)).toBe(0); });
   it('the shield swallows four shots from the front and lets fists through', () => {

@@ -264,7 +264,7 @@ function letGo(m: Match, f: Fighter, o: Fighter, dmg: number, vx: number, vy: nu
 }
 
 /** Pillars grow old, stop what flies at them, and take their enemies along when they are smashed. */
-export const PILLAR = { hp: 20, half: 24, deep: 13, top: 62, fall: 112, life: 300, most: 2, bounce: 10 };
+export const PILLAR = { hp: 20, half: 24, deep: 13, top: 62, fall: 112, life: 300, most: 2 };
 const stone = [-PILLAR.half, PILLAR.half, 0, 96] as const;
 function earth(m: Match) {
   for (const p of m.pillars) {
@@ -599,7 +599,7 @@ function runMove(m: Match, f: Fighter, held: number, special: string, pressed: n
     const last = v.hits.reduce((a, h) => Math.max(a, h.to), 0), heavy = !v.next;
     if (f.t >= (f.landed ? last + 3 : heavy ? v.ticks : last + 4)) {
       if (startSpecial(m, f, special)) return;
-      if (f.jumpBuf >= m.tick || f.defBuf >= m.tick || (!(v.next && f.buffer >= m.tick) && held & (Btn.left | Btn.right | Btn.up | Btn.down))) { const wait = f.buffer; f.buffer = 0; neutral(m, f, held, '', pressed); f.buffer = wait; return; }
+      if (f.jumpBuf >= m.tick || f.defBuf >= m.tick || (!(v.next && f.buffer >= m.tick) && f.t >= (v.settles ?? 0) && held & (Btn.left | Btn.right | Btn.up | Btn.down))) { const wait = f.buffer; f.buffer = 0; neutral(m, f, held, '', pressed); f.buffer = wait; return; }
     }
   }
   if (f.t >= v.ticks) enter(f, f.y > 0 ? 'air' : 'idle');
@@ -628,7 +628,7 @@ function physics(m: Match, f: Fighter) {
   const p = m.pillars.length ? blockedBy(m, f, f.x) ?? null : null, side = p ? (f.x < p.x || (f.x === p.x && f.face > 0) ? -1 : 1) : 0;
   if (p && f.state !== 'dead') {
     const free = p.x + side * (PILLAR.half + 12);
-    if (f.state === 'fall' && f.y > 0 && Math.abs(f.vx) >= WALL.speed && f.wall < WALL.max && f.vx * side < 0) { f.x = free; bounce(m, f, 'pillar'); chip(m, p, PILLAR.bounce); return; }
+    if (f.state === 'fall' && f.y > 0 && Math.abs(f.vx) >= WALL.speed && f.wall < WALL.max && f.vx * side < 0) { f.x = free; bounce(m, f, 'pillar'); chip(m, p, p.hp); return; }
     f.x = f.x === was ? was + side * Math.min(4, Math.abs(free - was)) : free; // came up under him: he is pushed off
   }
   const z = clamp(f.z + f.vz, 0, m.depth); if (p || !f.vz || !m.pillars.length || !blockedBy(m, f, f.x, z)) f.z = z;

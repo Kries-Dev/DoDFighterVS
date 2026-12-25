@@ -60,6 +60,7 @@ export interface Move {
   next?: { move: string; from: number; pays?: boolean };  // pressing attack chains into this
   up?: { move: string; from: number };    // attack with up held goes on into this
   turns?: number;                         // tick at which he turns round
+  settles?: number;                       // walking out of it is not possible before this tick, also when it hit
   once?: { push: number; lift: number };  // in one combo it throws up a single time; after that it only sends away like this
   chase?: { move: string; from: number; jump?: boolean }; // jump: only with jump; after a hit, attack or jump follows the victim into the air
   faces?: boolean;                        // turns to the nearest foe after trading places
@@ -350,7 +351,7 @@ const mathilde: Character = {
     // two kicks: the first keeps him where he is, the second one, with her after-images, sends him up in front of her
     slash3: { ticks: 20, swing: [4], next: { move: 'slash4', from: 8 }, drive: [{ from: 2, to: 6, vx: 5 }],
       hits: [{ from: 5, to: 9, box: [0, 75, 0, 88], dmg: 28, stagger: 12, push: 2, stun: 5, stop: 6 }] },
-    slash4: { ticks: 30, swing: [3], drive: [{ from: 1, to: 5, vx: 5 }], cancel: ['DFJ', 'DDA', 'DFA', 'DJA', 'DUA'].map(input => ({ input, from: 12, to: 30 })), // a special goes on, attack alone comes too late
+    slash4: { ticks: 30, settles: 28, once: { push: 16, lift: 6 }, swing: [3], drive: [{ from: 1, to: 5, vx: 5 }], cancel: ['DFJ', 'DDA', 'DFA', 'DJA', 'DUA'].map(input => ({ input, from: 12, to: 30 })), // a special goes on, attack alone comes too late
       hits: [{ from: 5, to: 9, box: [0, 72, 0, 110], dmg: 32, stagger: 90, push: 3, lift: 14, stop: 8 }] },
     runSlash: { ticks: 22, swing: [2], drive: [{ from: 0, to: 9, vx: 13 }],
       hits: [{ from: 3, to: 10, box: [0, 88, 17, 63], dmg: 54, stagger: 90, push: 17, lift: 7, stop: 9 }] },
@@ -568,7 +569,7 @@ const jeth: Character = {
 const cragg: Character = {
   name: 'CraggHack',
   hp: 650, mp: 500, grit: 39,
-  walk: 4.7, walkZ: 2.5, run: 8.8, runZ: 1.5, step: 9, tall: 94,
+  walk: 4.46, walkZ: 2.38, run: 8.36, runZ: 1.42, step: 9, tall: 94,
   jumpV: 15, jumpVx: 7.5, jumpVz: 2.9, dashV: 10, dashVx: 15,
   armor: 0.9,
   moves: {
@@ -766,7 +767,7 @@ const eisomarto: Character = {
 const briefkees: Character = {
   name: 'BriefKees',
   hp: 640, mp: 500, cash: 20,
-  walk: 5.5, walkZ: 2.7, run: 9.4, runZ: 1.6, tall: 74,
+  walk: 5.61, walkZ: 2.75, run: 9.59, runZ: 1.63, tall: 74,
   jumpV: 15.4, jumpVx: 8, jumpVz: 3, dashV: 10.5, dashVx: 16,
   armor: 0.9,
   moves: {
