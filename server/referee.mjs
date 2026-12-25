@@ -4530,22 +4530,43 @@ var SHOTS = {
 	spike: {
 		vx: 0,
 		life: 20,
-		dmg: 30,
-		stagger: 90,
-		push: 3,
-		lift: 10,
+		dmg: 10,
+		stagger: 5,
+		push: 14,
+		ahead: true,
+		times: 1,
+		lift: 0,
 		box: [
-			-28,
+			-34,
 			28,
 			0,
 			74
 		],
 		z: 20,
 		pierce: true,
+		every: 8
+	},
+	spikeup: {
+		vx: 0,
+		life: 20,
+		dmg: 18,
+		stagger: 90,
+		ahead: true,
+		push: 3,
+		lift: 12,
+		box: [
+			-60,
+			34,
+			0,
+			84
+		],
+		z: 22,
+		pierce: true,
 		every: 99
 	},
 	crater: {
 		vx: 0,
+		lifts: 12,
 		life: 12,
 		dmg: 42,
 		stagger: 90,
@@ -4566,19 +4587,20 @@ var SHOTS = {
 		vy: 4.5,
 		g: .75,
 		life: 60,
-		dmg: 65,
+		times: 2,
+		dmg: 49,
 		stagger: 90,
-		push: 16,
+		push: 13,
 		lift: 8,
 		box: [
-			-30,
-			30,
+			-34,
+			34,
 			-6,
-			44
+			48
 		],
 		z: 22,
 		pierce: true,
-		every: 99
+		every: 5
 	},
 	case: {
 		vx: 14,
@@ -4655,9 +4677,9 @@ var SHOTS = {
 	kblast0: {
 		vx: 12,
 		life: 17,
-		dmg: 32,
-		stagger: 40,
-		push: 13,
+		dmg: 23,
+		stagger: 28,
+		push: 8,
 		lift: 0,
 		burn: .2,
 		box: [
@@ -4670,14 +4692,14 @@ var SHOTS = {
 		pierce: false,
 		every: 99,
 		clash: true,
-		pays: 32
+		costs: 9
 	},
 	kblast1: {
 		vx: 12,
 		life: 17,
-		dmg: 32,
-		stagger: 40,
-		push: 13,
+		dmg: 23,
+		stagger: 28,
+		push: 8,
 		lift: 0,
 		chill: 50,
 		box: [
@@ -4690,14 +4712,14 @@ var SHOTS = {
 		pierce: false,
 		every: 99,
 		clash: true,
-		pays: 32
+		costs: 9
 	},
 	kblast2: {
 		vx: 15,
 		life: 14,
-		dmg: 32,
-		stagger: 40,
-		push: 13,
+		dmg: 23,
+		stagger: 28,
+		push: 8,
 		lift: 0,
 		burn: .25,
 		box: [
@@ -4710,14 +4732,14 @@ var SHOTS = {
 		pierce: false,
 		every: 99,
 		clash: true,
-		pays: 32
+		costs: 9
 	},
 	kdrop0: {
 		vx: 10,
 		vy: -6,
 		g: .02,
 		life: 40,
-		dmg: 27,
+		dmg: 21,
 		stagger: 90,
 		push: 8,
 		lift: 6,
@@ -4732,14 +4754,14 @@ var SHOTS = {
 		pierce: false,
 		every: 99,
 		clash: true,
-		pays: 32
+		costs: 9
 	},
 	kdrop1: {
 		vx: 10,
 		vy: -6,
 		g: .02,
 		life: 40,
-		dmg: 27,
+		dmg: 21,
 		stagger: 90,
 		push: 8,
 		lift: 6,
@@ -4754,14 +4776,14 @@ var SHOTS = {
 		pierce: false,
 		every: 99,
 		clash: true,
-		pays: 32
+		costs: 9
 	},
 	kdrop2: {
 		vx: 10,
 		vy: -6,
 		g: .02,
 		life: 40,
-		dmg: 27,
+		dmg: 21,
 		stagger: 90,
 		push: 8,
 		lift: 6,
@@ -4776,7 +4798,7 @@ var SHOTS = {
 		pierce: false,
 		every: 99,
 		clash: true,
-		pays: 32
+		costs: 9
 	},
 	kball0: {
 		vx: 14,
@@ -4826,6 +4848,7 @@ var SHOTS = {
 		lift: 0,
 		burn: .5,
 		jolt: 26,
+		chain: "karc",
 		box: [
 			-30,
 			30,
@@ -4837,13 +4860,69 @@ var SHOTS = {
 		every: 99,
 		clash: true
 	},
+	karc: {
+		vx: 0,
+		life: 12,
+		from: 3,
+		dmg: 28,
+		stagger: 24,
+		push: 2,
+		lift: 0,
+		burn: .5,
+		jolt: 18,
+		box: [
+			-24,
+			24,
+			0,
+			110
+		],
+		z: 20,
+		pierce: true,
+		every: 99
+	},
+	kroot: {
+		vx: 0,
+		life: 8,
+		dmg: 26,
+		stagger: 90,
+		push: 1,
+		lift: 13,
+		box: [
+			-36,
+			36,
+			0,
+			84
+		],
+		z: 22,
+		pierce: true,
+		every: 99
+	},
+	kmini: {
+		vx: 11,
+		life: 20,
+		from: 5,
+		dmg: 9,
+		stagger: 6,
+		push: 2,
+		lift: 0,
+		chill: 30,
+		box: [
+			-14,
+			14,
+			24,
+			56
+		],
+		z: 13,
+		pierce: false,
+		every: 99
+	},
 	kdisc0: {
 		vx: 14,
 		stop: 14,
 		life: 84,
-		dmg: 13,
-		stagger: 9,
-		push: 1,
+		dmg: 6,
+		stagger: 3,
+		push: .6,
 		lift: 0,
 		burn: .4,
 		box: [
@@ -4854,10 +4933,10 @@ var SHOTS = {
 		],
 		z: 19,
 		pierce: true,
-		every: 16,
+		every: 5,
 		last: {
 			at: 80,
-			dmg: 20,
+			dmg: 36,
 			push: 10,
 			lift: 7
 		}
@@ -4880,6 +4959,11 @@ var SHOTS = {
 		z: 19,
 		pierce: true,
 		every: 16,
+		sheds: {
+			every: 9,
+			from: 16,
+			kind: "kmini"
+		},
 		last: {
 			at: 80,
 			dmg: 24,
@@ -4897,12 +4981,12 @@ var SHOTS = {
 		lift: 0,
 		burn: .3,
 		box: [
-			-44,
-			44,
-			14,
-			66
+			-66,
+			66,
+			2,
+			80
 		],
-		z: 19,
+		z: 28,
 		pierce: true,
 		every: 13,
 		last: {
@@ -4914,7 +4998,7 @@ var SHOTS = {
 	},
 	ktotem0: {
 		vx: 0,
-		life: 118,
+		life: 177,
 		from: 14,
 		dmg: 12,
 		stagger: 9,
@@ -4931,7 +5015,7 @@ var SHOTS = {
 		pierce: true,
 		every: 13,
 		last: {
-			at: 108,
+			at: 167,
 			dmg: 16,
 			push: 10,
 			lift: 6
@@ -4939,7 +5023,7 @@ var SHOTS = {
 	},
 	ktotem1: {
 		vx: 0,
-		life: 118,
+		life: 177,
 		dmg: 0,
 		stagger: 0,
 		push: 0,
@@ -4962,7 +5046,7 @@ var SHOTS = {
 	},
 	ktotem2: {
 		vx: 0,
-		life: 118,
+		life: 177,
 		dmg: 0,
 		stagger: 0,
 		push: 0,
@@ -4985,7 +5069,7 @@ var SHOTS = {
 	},
 	kwhirl: {
 		vx: 3,
-		life: 96,
+		life: 144,
 		from: 5,
 		dmg: 30,
 		stagger: 90,
@@ -6178,6 +6262,10 @@ var mathilde = {
 		slash3: {
 			ticks: 20,
 			swing: [4],
+			next: {
+				move: "slash4",
+				from: 8
+			},
 			drive: [{
 				from: 2,
 				to: 6,
@@ -6192,11 +6280,46 @@ var mathilde = {
 					0,
 					88
 				],
-				dmg: 50,
+				dmg: 28,
+				stagger: 12,
+				push: 2,
+				stun: 5,
+				stop: 6
+			}]
+		},
+		slash4: {
+			ticks: 30,
+			swing: [3],
+			drive: [{
+				from: 1,
+				to: 5,
+				vx: 5
+			}],
+			cancel: [
+				"DFJ",
+				"DDA",
+				"DFA",
+				"DJA",
+				"DUA"
+			].map((input) => ({
+				input,
+				from: 12,
+				to: 30
+			})),
+			hits: [{
+				from: 5,
+				to: 9,
+				box: [
+					0,
+					72,
+					0,
+					110
+				],
+				dmg: 32,
 				stagger: 90,
-				push: 15,
-				lift: 8,
-				stop: 9
+				push: 3,
+				lift: 14,
+				stop: 8
 			}]
 		},
 		runSlash: {
@@ -6407,6 +6530,7 @@ var mathilde = {
 				stagger: 90,
 				push: 5,
 				lift: 14,
+				lifts: 14,
 				stop: 6
 			}, {
 				from: 11,
@@ -7472,7 +7596,7 @@ var godschalk = {
 };
 var sjo = {
 	name: "SJO",
-	hp: 500,
+	hp: 540,
 	mp: 500,
 	walk: 6.2,
 	walkZ: 3.1,
@@ -7714,7 +7838,7 @@ var sjo = {
 					122
 				],
 				z: 18,
-				dmg: 37,
+				dmg: 43,
 				stagger: 90,
 				push: 4.5,
 				lift: 13.5,
@@ -7743,7 +7867,7 @@ var sjo = {
 					122
 				],
 				z: 18,
-				dmg: 37,
+				dmg: 43,
 				stagger: 90,
 				push: 6,
 				lift: 12,
@@ -7837,11 +7961,11 @@ var sjo = {
 					21,
 					27
 				],
-				dmg: 12
+				dmg: 14
 			},
 			release: {
 				at: 35,
-				dmg: 26,
+				dmg: 30,
 				vx: 4,
 				vy: 5
 			},
@@ -7855,7 +7979,8 @@ var sjo = {
 				at: 11,
 				levels: [18, 40],
 				jump: true,
-				boost: .75
+				boost: 2,
+				blast: 1.6
 			},
 			drive: [{
 				from: 13,
@@ -8255,38 +8380,39 @@ var cragg = {
 	armor: .9,
 	moves: {
 		slash1: {
-			ticks: 16,
-			swing: [3],
+			ticks: 18,
+			swing: [6],
 			next: {
 				move: "slash2",
-				from: 8
+				from: 10
 			},
 			drive: [{
-				from: 2,
-				to: 5,
-				vx: 4
+				from: 4,
+				to: 8,
+				vx: 5
 			}],
 			hits: [{
-				from: 4,
-				to: 7,
+				from: 7,
+				to: 10,
 				box: [
 					0,
 					80,
 					34,
 					88
 				],
-				dmg: 28,
+				dmg: 24,
 				stagger: 22,
 				push: 4,
-				stop: 5
+				stun: 3,
+				stop: 4
 			}]
 		},
 		slash2: {
-			ticks: 18,
+			ticks: 16,
 			swing: [4],
 			next: {
 				move: "slash3",
-				from: 9
+				from: 7
 			},
 			drive: [{
 				from: 3,
@@ -8302,14 +8428,15 @@ var cragg = {
 					34,
 					88
 				],
-				dmg: 32,
+				dmg: 27,
 				stagger: 16,
 				push: 3,
-				stop: 5
+				stun: 7,
+				stop: 4
 			}]
 		},
 		slash3: {
-			ticks: 34,
+			ticks: 21,
 			swing: [9],
 			drive: [{
 				from: 6,
@@ -8318,7 +8445,7 @@ var cragg = {
 			}],
 			hits: [{
 				from: 11,
-				to: 15,
+				to: 14,
 				box: [
 					0,
 					84,
@@ -8326,11 +8453,11 @@ var cragg = {
 					120
 				],
 				z: 20,
-				dmg: 58,
+				dmg: 49,
 				stagger: 90,
-				push: 14,
-				lift: 9,
-				stop: 12
+				push: 5,
+				lift: 13,
+				stop: 7
 			}]
 		},
 		runSlash: {
@@ -8412,18 +8539,18 @@ var cragg = {
 			hits: []
 		},
 		hornup: {
-			ticks: 25,
+			ticks: 21,
 			mp: 70,
-			swing: [8],
-			invuln: [4, 10],
+			swing: [11],
+			invuln: [6, 13],
 			drive: [{
-				from: 6,
-				to: 11,
+				from: 8,
+				to: 13,
 				vx: 6
 			}],
 			hits: [{
-				from: 9,
-				to: 14,
+				from: 12,
+				to: 16,
 				box: [
 					-10,
 					84,
@@ -8431,11 +8558,11 @@ var cragg = {
 					142
 				],
 				z: 20,
-				dmg: 48,
+				dmg: 41,
 				stagger: 90,
 				push: 4,
 				lift: 17,
-				stop: 11
+				stop: 6
 			}]
 		},
 		ram: {
@@ -8510,7 +8637,7 @@ var cragg = {
 			sounds: [[5, "dig"]],
 			raises: {
 				at: 11,
-				x: 84
+				x: 135
 			},
 			hits: []
 		},
@@ -8809,23 +8936,34 @@ var craggex = {
 			ticks: 32,
 			mp: 80,
 			swing: [7],
-			shots: [
+			shots: [...[
 				0,
 				1,
 				2,
-				3
+				3,
+				4,
+				5
 			].map((i) => ({
 				at: 11 + i * 3,
 				kind: "spike",
-				x: 58 + i * 46,
+				x: 52 + i * 30,
 				y: 0
-			})),
+			})), {
+				at: 29,
+				kind: "spikeup",
+				x: 236,
+				y: 0
+			}],
 			hits: []
 		},
 		landslide: {
 			ticks: 40,
 			mp: 80,
 			air: true,
+			next: {
+				move: "leggrab",
+				from: 10
+			},
 			swing: [5],
 			invuln: [2, 9],
 			leap: {
@@ -8864,6 +9002,48 @@ var craggex = {
 				lift: 9,
 				stop: 5
 			}]
+		},
+		leggrab: {
+			ticks: 40,
+			air: true,
+			most: 1,
+			swing: [1],
+			grab: {
+				from: 1,
+				to: 9,
+				box: [
+					-24,
+					74,
+					-40,
+					120
+				],
+				z: 20,
+				then: "legslam"
+			},
+			hits: []
+		},
+		legslam: {
+			ticks: 60,
+			air: true,
+			carry: "leg",
+			invuln: [0, 30],
+			swing: [6],
+			leap: {
+				at: 1,
+				vy: 7,
+				vx: 2,
+				on: true
+			},
+			plunge: {
+				at: 11,
+				vy: -19,
+				vx: 3
+			},
+			slam: {
+				dmg: 56,
+				vy: 9
+			},
+			hits: []
 		},
 		meteor: {
 			ticks: 60,
@@ -8916,57 +9096,43 @@ var craggex = {
 			}],
 			hits: []
 		},
-		avalanche: {
-			ticks: 46,
-			mp: 130,
-			swing: [
-				4,
-				8,
-				12,
-				16,
-				20,
-				27
-			],
+		suplex: {
+			ticks: 28,
+			mp: 100,
+			swing: [3],
 			drive: [{
-				from: 3,
-				to: 24,
-				vx: 4
-			}, {
-				from: 25,
-				to: 30,
-				vx: 9
+				from: 2,
+				to: 8,
+				vx: 7
 			}],
-			hits: [{
+			grab: {
 				from: 4,
-				to: 23,
+				to: 10,
 				box: [
 					0,
-					80,
-					20,
-					86
-				],
-				z: 19,
-				dmg: 16,
-				stagger: 11,
-				push: 4,
-				every: 4,
-				stop: 2
-			}, {
-				from: 28,
-				to: 32,
-				box: [
+					56,
 					0,
-					90,
-					10,
 					90
 				],
-				z: 20,
-				dmg: 55,
-				stagger: 90,
-				push: 21,
-				lift: 9,
-				stop: 13
-			}]
+				z: 17,
+				then: "suplexed"
+			},
+			hits: []
+		},
+		suplexed: {
+			ticks: 40,
+			carry: "over",
+			invuln: [0, 22],
+			swing: [9],
+			sounds: [[18, "slam"]],
+			release: {
+				at: 18,
+				dmg: 85,
+				vx: 8,
+				vy: 9,
+				back: true
+			},
+			hits: []
 		}
 	},
 	specials: {
@@ -8975,7 +9141,7 @@ var craggex = {
 		DUA: "landslide",
 		DFJ: "meteor",
 		DDJ: "boulder",
-		DUJ: "avalanche"
+		DUJ: "suplex"
 	}
 };
 var thug = {
@@ -10537,7 +10703,8 @@ var CHARACTERS = {
 			},
 			takeover: {
 				ticks: 46,
-				mp: 110,
+				mp: 130,
+				slips: [3, 32],
 				sounds: [[3, "roar"]],
 				lane: 2.6,
 				drive: [{
@@ -10683,11 +10850,10 @@ var CHARACTERS = {
 		armor: 1,
 		moves: {
 			slash1: {
-				ticks: 33,
-				sounds: [[4, "draw"]],
-				swing: [12],
+				ticks: 24,
+				swing: [8],
 				shots: [{
-					at: 14,
+					at: 10,
 					kind: "kblast",
 					x: 46,
 					y: 0,
@@ -10720,11 +10886,11 @@ var CHARACTERS = {
 				}]
 			},
 			airSlash: {
-				ticks: 30,
+				ticks: 22,
 				air: true,
-				swing: [6],
+				swing: [4],
 				shots: [{
-					at: 8,
+					at: 6,
 					kind: "kdrop",
 					x: 34,
 					y: 26,
@@ -10733,11 +10899,11 @@ var CHARACTERS = {
 				hits: []
 			},
 			dashSlash: {
-				ticks: 30,
+				ticks: 22,
 				air: true,
-				swing: [6],
+				swing: [4],
 				shots: [{
-					at: 8,
+					at: 6,
 					kind: "kdrop",
 					x: 38,
 					y: 26,
@@ -10768,12 +10934,17 @@ var CHARACTERS = {
 					x: 52,
 					y: 0,
 					styled: true
+				}, {
+					at: 16,
+					kind: "kroot",
+					x: 52,
+					y: 0
 				}],
 				hits: []
 			},
 			disc: {
 				ticks: 38,
-				mp: 140,
+				mp: 250,
 				swing: [14],
 				shots: [{
 					at: 16,
@@ -11733,8 +11904,8 @@ var HABITS = {
 		],
 		[
 			"DVJ",
-			64,
-			112,
+			105,
+			165,
 			18,
 			150,
 			.02,
@@ -11763,10 +11934,10 @@ var HABITS = {
 		[
 			"DUJ",
 			0,
-			78,
+			62,
 			15,
-			150,
-			.025,
+			110,
+			.05,
 			low
 		],
 		[
@@ -11849,6 +12020,15 @@ var HABITS = {
 			low
 		],
 		[
+			"DFJ",
+			90,
+			420,
+			18,
+			130,
+			.12,
+			(f, _, m) => m.shots.some((s) => s.team !== f.team && SHOTS[s.kind].dmg > 0 && !!SHOTS[s.kind].vx && (s.x - f.x) * s.face < 0 && Math.abs(s.z - f.z) < 24)
+		],
+		[
 			"DUJ",
 			20,
 			95,
@@ -11918,14 +12098,14 @@ var HABITS = {
 			40,
 			190,
 			.1,
-			(f, _, m) => !m.shots.some((s) => s.owner === f.id && s.kind.startsWith("ktotem"))
+			(f, _, m) => !m.shots.some((s) => s.owner === f.id && s.kind === `ktotem${f.style}`)
 		],
 		[
 			"DUA",
 			90,
 			260,
 			17,
-			140,
+			290,
 			.08,
 			(f, _, m) => !m.shots.some((s) => s.owner === f.id && s.kind.startsWith("kdisc"))
 		],
@@ -11936,6 +12116,15 @@ var HABITS = {
 			190,
 			20,
 			.02
+		],
+		[
+			"DJA",
+			110,
+			900,
+			190,
+			60,
+			.03,
+			(f, _, m) => m.shots.some((s) => s.owner === f.id && s.kind === `ktotem${f.style}`)
 		]
 	],
 	godschalk: [
@@ -12016,6 +12205,7 @@ var keys = (input, toward) => {
 var GRABS = {
 	sjo: "DUA",
 	cragg: "DUJ",
+	craggex: "DUJ",
 	briefkees: "DVA",
 	godschalk: "DFJ"
 };
@@ -12176,10 +12366,11 @@ function decide(m, f) {
 	if (f.state === "move" && f.move === "deadline") return f.charge < 40 && (ax > 110 || foe.state === "lie" || foe.state === "getup" || foe.state === "dizzy") && chance(.95) ? Btn.jump : 0;
 	if (f.state === "move" && f.move === "takeover") return az > 8 ? dz > 0 ? Btn.down : Btn.up : 0;
 	if (f.state === "move" && f.move === "lariat") return ax > 40 ? toward | (az > 8 ? dz > 0 ? Btn.down : Btn.up : 0) : 0;
-	if (f.state === "move" && f.move === "turn") return f.t < 14 && f.charge < 45 && ax > 70 && chance(.9) ? Btn.jump : 0;
+	if (f.state === "move" && f.move === "turn") return f.t < 14 && f.charge < 45 && (ax > 70 || foe.state === "lie" || foe.state === "getup" || foe.state === "dizzy") && chance(.95) ? Btn.jump : 0;
 	if (f.state === "move" && f.move === "flip") return f.landed && ax < 100 && m.tick % 3 === 0 && chance(.35) ? Btn.attack : 0;
 	if (f.state === "move" && f.move === "tiger") return f.landed && f.mp > 120 && ax < 90 && foe.y > 10 && m.tick % 3 === 0 && chance(.4) ? Btn.attack : 0;
 	if (f.state === "move" && f.char === "mathilde" && f.t > 9 && foe.y > 0 && ax < 170) {
+		if (f.move === "slash4" && f.landed && f.t > 10 && m.tick % 3 === 0 && chance(.5)) return seq(...keys(f.mp >= 60 && chance(.5) ? "DVA" : "DFJ", toward));
 		if ([
 			"extend",
 			"whirl",
@@ -12189,10 +12380,30 @@ function decide(m, f) {
 	}
 	if (f.state === "move" && f.move.startsWith("hammer")) return f.t > 18 && ax < 120 && az < 22 && foe.state !== "lie" && foe.state !== "getup" && m.tick % 3 === 0 && chance(.5) ? Btn.attack : 0;
 	if (f.state === "move" && (f.move === "shoot" || f.move.startsWith("throw"))) return ax < 300 && az < 14 && m.tick % 4 === 0 && chance(f.char === "cod1eh" ? .2 : f.ammo > 0 ? .5 : .08) ? Btn.attack : 0;
+	if (f.char === "briefkees" && f.state === "move") {
+		const go = (k, mp, p) => f.mp >= mp && chance(p) ? seq(...keys(k, toward)) : 0, smash = !foe.rep.overhead, grip = !foe.rep.sign, beat = m.tick % 3 === 0;
+		if (f.move === "slash1" && f.landed && f.t > 5 && foe.state !== "defend" && beat && chance(.7)) return Btn.attack;
+		if (f.move === "slash2" && f.landed && foe.state === "hurt" && f.t > 5 && beat) {
+			if (smash && f.mp >= 70 && chance(.6)) return go("DUA", 70, 1);
+			if (grip && f.mp >= 90 && chance(.4)) return go("DVA", 90, 1);
+		}
+		if (f.move === "stamp" && f.t >= 18 && beat) {
+			if (smash && f.mp >= 70 && chance(.6)) return go("DUA", 70, 1);
+			if (f.mp >= 130 && chance(.3)) return go("DFJ", 130, 1);
+		}
+	}
+	if (f.char === "briefkees" && ready && foe.state === "fall" && f.combo === 0 && foe.combo > 0 && ax < 75 && az < 16 && foe.y < 75 && foe.vy < 4) {
+		if (f.face * dx < 0) return toward;
+		if (m.tick % 2 === 0) {
+			if (!foe.rep.sign && f.mp >= 90 && foe.y < 55 && chance(.25)) return seq(...keys("DVA", toward));
+			if (chance(.5)) return Btn.attack;
+		}
+	}
 	if ((f.char === "briefkees" || f.char === "j4jc3") && f.state === "move") {
-		if (f.move === (f.char === "briefkees" ? "overhead" : "slash3")) return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(f.char === "briefkees" ? .5 : .35) ? Btn.jump : 0;
+		if (f.move === (f.char === "briefkees" ? "overhead" : "slash3")) return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(f.char === "briefkees" ? .75 : .35) ? Btn.jump : 0;
 		if (f.move === "follow" || f.move === "air1") return m.tick % 3 === 0 && ax < 110 && chance(.6) ? Btn.attack : 0;
 	}
+	if (f.state === "move" && f.move === "landslide") return f.landed && f.t > 9 && foe.y > 0 && ax < 80 && m.tick % 3 === 0 && chance(.5) ? Btn.attack : 0;
 	if (f.char === "kries" && f.state === "move") {
 		if (f.move === "launch" || f.move === "chase" || f.move.startsWith("air")) return m.tick % 3 === 0 && ax < 110 && chance(.6) ? Btn.attack : 0;
 		if (f.landed && f.move !== "slash5" && m.tick % 4 === 0 && ax < 60 && chance(.12)) return Btn.attack | Btn.up;
@@ -13084,6 +13295,29 @@ function fly(m, s) {
 			});
 		}
 	}
+	if (k.sheds && s.t >= k.sheds.from && (s.t - k.sheds.from) % k.sheds.every === 0 && s.t < k.life - 8) {
+		const q = SHOTS[k.sheds.kind], a = (s.t - k.sheds.from) / k.sheds.every * 2.4;
+		for (const side of [1, -1]) m.shots.push({
+			id: m.nextId++,
+			kind: k.sheds.kind,
+			owner: s.owner,
+			team: s.team,
+			x: s.x,
+			y: 0,
+			z: s.z,
+			vx: side * q.vx * (.55 + .45 * Math.abs(Math.cos(a))),
+			vy: 0,
+			vz: side * 3 * Math.sin(a),
+			off: 0,
+			by: s.by,
+			face: side,
+			t: 0,
+			hits: {},
+			power: s.power,
+			dead: false,
+			done: false
+		});
+	}
 	if (s.t === k.stop) s.vx = 0;
 	if (k.follow) {
 		const o = m.fighters.find((f) => f.id === s.owner);
@@ -13222,6 +13456,20 @@ function grips(m) {
 			o.y = 4 + 52 * Math.sin(Math.PI * k);
 			o.face = f.face === 1 ? -1 : 1;
 		}
+		if (v.carry === "over") {
+			const k = clamp((f.t - 6) / 12, 0, 1), a = Math.PI * k;
+			o.x = clamp(f.x + f.face * (4 + 32 * Math.cos(a)), EDGE, wallAt(m, f, EDGE));
+			o.z = Math.max(0, f.z - 1);
+			o.y = 6 + 74 * Math.sin(a);
+			o.face = f.face === 1 ? -1 : 1;
+		}
+		if (v.carry === "leg") {
+			const a = Math.PI * (.75 - .85 * clamp((f.t - 2) / 10, 0, 1));
+			o.x = clamp(f.x + f.face * 46 * Math.cos(a), EDGE, wallAt(m, f, EDGE));
+			o.z = Math.max(0, f.z - 1);
+			o.y = Math.max(0, f.y + 24 + 56 * Math.sin(a));
+			o.face = f.face === 1 ? -1 : 1;
+		}
 		if (v.reel) {
 			const gap = Math.abs(o.x - f.x);
 			o.x += (f.x > o.x ? 1 : -1) * Math.min(v.reel, Math.max(0, gap - 46));
@@ -13270,7 +13518,7 @@ function grips(m) {
 		if (v.release && f.t >= v.release.at) {
 			if (v.carry !== "swing") o.juggle += 2;
 			if (v.cash) spill(m, o.x, 24, o.z, v.cash, f.id);
-			letGo(m, f, o, Math.round(v.release.dmg * might(f)), v.release.vx, v.release.vy);
+			letGo(m, f, o, Math.round(v.release.dmg * might(f)), v.release.vx, v.release.vy, v.release.back);
 		}
 	}
 	for (const o of m.fighters) if (o.state === "held" && !m.fighters.some((f) => f.hold === o.id)) {
@@ -13279,12 +13527,13 @@ function grips(m) {
 		o.y = Math.max(o.y, .1);
 	}
 }
-function letGo(m, f, o, dmg, vx, vy) {
+function letGo(m, f, o, dmg, vx, vy, back = false) {
+	const way = back ? -f.face : f.face;
 	f.hold = 0;
 	o.y = Math.max(o.y, .1);
-	o.x = clamp(f.x + f.face * 40, EDGE, wallAt(m, f, EDGE));
+	o.x = clamp(f.x + way * 40, EDGE, wallAt(m, f, EDGE));
 	o.z = clamp(o.z, 0, m.depth);
-	strike(m, o, f.x, f.face, {
+	strike(m, o, f.x, way, {
 		from: 0,
 		to: 0,
 		box: [
@@ -13788,12 +14037,8 @@ function startMove(m, f, name) {
 	}
 }
 var FIRED = {
-	kblast0: "fire",
-	kblast1: "frost",
-	kblast2: "jolt",
-	kdrop0: "fire",
-	kdrop1: "frost",
-	kdrop2: "jolt",
+	kblast: "spit",
+	kdrop: "spit",
 	kball0: "fire",
 	kball1: "frost",
 	kball2: "jolt",
@@ -13862,6 +14107,14 @@ function fire(m, f, s, from, y, power = 1) {
 		if (s.nth >= swarm(foes.length)) return;
 		aim = foes[s.nth % Math.max(1, foes.length)]?.id;
 	}
+	const price = SHOTS[s.styled ? s.kind + f.style : s.kind]?.costs;
+	if (price) {
+		if (f.mp < price) {
+			emit(m, "nomp", f, 0, 90);
+			return;
+		}
+		f.mp -= price;
+	}
 	if (s.kind === "star") {
 		if (f.mp < STARS.cost) {
 			emit(m, "nomp", f, 0, 90);
@@ -13883,7 +14136,7 @@ function fire(m, f, s, from, y, power = 1) {
 	const face = s.back ? from.face === 1 ? -1 : 1 : from.face;
 	if (s.back) x = from.x + face * s.x;
 	if (kind.startsWith("ktotem")) {
-		for (const o of m.shots) if (o.owner === f.id && o.kind.startsWith("ktotem")) {
+		for (const o of m.shots) if (o.owner === f.id && o.kind === kind) {
 			o.dead = true;
 			m.events.push({
 				kind: "topple",
@@ -13924,7 +14177,7 @@ function fire(m, f, s, from, y, power = 1) {
 		y: 40,
 		z,
 		face,
-		power: kind === "burst3" ? 3 : kind === "burst2" ? 2 : kind === "quake" ? .5 : kind === "tremor" ? .7 : kind === "crash1" ? .75 : kind === "crash2" ? 1.1 : kind === "crash3" ? 1.25 : 1,
+		power: kind === "burst3" ? 3 : kind === "burst2" ? 2 : kind === "quake" ? .5 : kind === "tremor" ? .7 : kind === "crash1" ? .75 : kind === "crash2" ? 1.1 : kind === "crash3" ? 1.25 : noise === "spit" ? 1 + f.style : 1,
 		who: f.id
 	});
 }
@@ -13932,6 +14185,7 @@ function runMove(m, f, held, special, pressed) {
 	const v = moveOf(f);
 	if (v.charge && f.t === v.charge.at + 1 && held & (v.charge.jump ? Btn.jump : f.move === "surge" ? Btn.attack | Btn.jump : Btn.attack) && f.charge < 60) {
 		f.charge++;
+		if (v.charge.blast && v.charge.levels.includes(f.charge)) emit(m, "click", f, -10, 60, f.charge === v.charge.levels[1] ? 2 : 1);
 		f.t--;
 		f.vx = f.vz = 0;
 		return;
@@ -14276,6 +14530,12 @@ function attack(m, f) {
 			dmg: Math.round(v.hits[i].dmg * (1 + boost * Math.min(1, f.charge / v.charge.levels[1]))),
 			unblockable: full
 		} : { ...v.hits[i] };
+		if (v.charge?.blast) {
+			const k = Math.min(1, f.charge / v.charge.levels[1]);
+			h.push *= 1 + v.charge.blast * k;
+			h.lift = (h.lift ?? 0) + Math.round(5 * k * k);
+			if (full) h.stop = 20;
+		}
 		if (f.cash || f.giftT) {
 			const k = sizeOf(f);
 			h.dmg = Math.round(h.dmg * might(f));
@@ -14322,12 +14582,20 @@ function attack(m, f) {
 			});
 		}
 		for (const o of m.fighters) {
-			if (o.team === f.team || !canBeHit(o)) continue;
+			const floor = !!h.lifts && o.state === "lie" && o.hp > 0 && !o.picked;
+			if (o.team === f.team || !(canBeHit(o) || floor)) continue;
 			if (o.id === f.hold) continue;
 			const key = o.id * 8 + (v.lane ? 0 : i);
 			if ((f.hits[key] ?? -1) > f.t) continue;
 			if (Math.abs(o.z - f.z) > (h.z ?? 16) || !overlap(f.x, f.y, f.face, h.box, o.x, o.y, body(o))) continue;
 			f.hits[key] = h.every ? f.t + h.every : 9999;
+			if (floor) {
+				o.picked = 1;
+				o.juggle = 3;
+				o.wall = 1;
+				h.lift = h.lifts;
+				h.push = 2.5;
+			}
 			let spent = false;
 			if (v.once) {
 				if (!REELING.includes(o.state)) o.rep = {};
@@ -14350,6 +14618,7 @@ function attack(m, f) {
 				o.mp = Math.min(CHARACTERS[o.char].mp, o.mp + 3);
 			}
 			f.freeze = h.stop ?? 3;
+			if (full && v.charge?.blast) emit(m, "slam", o, 0, 44, 2);
 		}
 		for (const p of m.pillars) {
 			const key = -1e3 - p.id * 8 - i;
@@ -14437,10 +14706,15 @@ function shotHits(m, s) {
 			.75,
 			.55,
 			.4
-		][Math.min(3, Object.keys(s.hits).filter((q) => +q !== o.id).length)] * s.power;
+		][Math.min(3, Object.keys(s.hits).filter((q) => +q % 1 === 0 && +q !== o.id).length)] * s.power;
 		s.hits[o.id] = m.tick + k.every;
+		if (k.times) {
+			const n = o.id + .5;
+			s.hits[n] = (s.hits[n] ?? 0) + 1;
+			if (s.hits[n] >= k.times) s.hits[o.id] = 1e9;
+		}
 		const drops = bullet && s.by === "shoot" && !flying && o.shot >= 1 || star && o.shot >= STARS.most - 1;
-		const dir = !k.vx && !k.follow && k.push > 5 ? o.x === s.x ? s.face : o.x > s.x ? 1 : -1 : s.face, c = closing ? k.last : k;
+		const dir = !k.vx && !k.follow && !k.ahead && k.push > 5 ? o.x === s.x ? s.face : o.x > s.x ? 1 : -1 : s.face, c = closing ? k.last : k;
 		strike(m, o, k.vx ? s.x - s.face * 30 : s.x, closing ? s.face : dir, {
 			from: 0,
 			to: 0,
@@ -14451,8 +14725,42 @@ function shotHits(m, s) {
 			lift: lifts ? k.lifts : drops ? 6 : c.lift || void 0,
 			stop: closing ? 9 : k.every < 9 ? 2 : 5
 		}, null, s.kind, m.fighters.find((f) => f.id === s.owner) ?? null);
+		if (k.chain && o.state !== "defend") {
+			let next = null, best = 260;
+			for (const q of m.fighters) {
+				const d = Math.abs(q.x - o.x) + Math.abs(q.z - o.z);
+				if (q !== o && q.team !== s.team && q.hp > 0 && canBeHit(q) && d < best) {
+					best = d;
+					next = q;
+				}
+			}
+			if (next) {
+				m.shots.push({
+					id: m.nextId++,
+					kind: k.chain,
+					owner: s.owner,
+					team: s.team,
+					x: next.x,
+					y: next.y,
+					z: next.z,
+					vx: 0,
+					vy: 0,
+					vz: 0,
+					off: 0,
+					by: s.by,
+					face: next.x > o.x ? 1 : -1,
+					t: 0,
+					hits: {},
+					power: s.power,
+					dead: false,
+					done: false,
+					aim: o.id
+				});
+				emit(m, "bolt", next, 0, 40, .5);
+			}
+		}
 		if (o.state !== "defend" && o.hp > 0) {
-			if (k.burn) hurts(o, c.dmg * crowd * k.burn, s.kind.endsWith("2") ? 2 : 0);
+			if (k.burn) hurts(o, c.dmg * crowd * k.burn, s.kind.endsWith("2") || s.kind === "karc" ? 2 : 0);
 			if (k.chill) o.slow = Math.max(o.slow, k.chill);
 			if (k.pays) {
 				const w = m.fighters.find((f) => f.id === s.owner);
@@ -14933,7 +15241,7 @@ function seat(sides, mode, now) {
 		try {
 			writeFileSync(`${TAPES}/${Date.now()}.json.gz`, gzipSync(JSON.stringify({
 				mode,
-				build: "5a27c16",
+				build: "df4bd0c",
 				result: r,
 				...table.tape
 			})));
@@ -15095,7 +15403,7 @@ new import_websocket_server.default({
 		asked = true;
 		(async () => {
 			if (closing) return no("update");
-			if (m.build !== "5a27c16") return no("version");
+			if (m.build !== "df4bd0c") return no("version");
 			const uid = await whois(m.token), name = uid && await nameOf(uid).catch(() => null);
 			if (!uid || !name) return no("login");
 			if (link.readyState !== 1) return;
@@ -15137,7 +15445,7 @@ new import_websocket_server.default({
 		if (me.table) me.table.leave(me.table.seats.indexOf(me), Date.now());
 	});
 });
-web.listen(PORT, "127.0.0.1", () => console.log(`Referee 5a27c16 on ${PORT}, ${Object.keys(ladder.duel).length} players, copy in Firebase ${backup.on ? "on" : "off"}`));
+web.listen(PORT, "127.0.0.1", () => console.log(`Referee df4bd0c on ${PORT}, ${Object.keys(ladder.duel).length} players, copy in Firebase ${backup.on ? "on" : "off"}`));
 var self = fileURLToPath(import.meta.url);
 var born = statSync(self).mtimeMs;
 setInterval(() => {
