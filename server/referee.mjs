@@ -9430,7 +9430,7 @@ var ironhide = {
 	...thug,
 	name: "Ironhide",
 	boss: true,
-	hp: 480,
+	hp: 720,
 	mp: 300,
 	walk: 3.5,
 	walkZ: 2.2,
@@ -9831,7 +9831,7 @@ var urrbot = {
 	...chief,
 	...slow,
 	name: "Urrbot",
-	hp: 500,
+	hp: 760,
 	mp: 320,
 	moves: {
 		...blows(.95),
@@ -9933,7 +9933,7 @@ var dss = {
 	...chief,
 	...quick,
 	name: "DSS",
-	hp: 510,
+	hp: 780,
 	mp: 340,
 	moves: {
 		...blows(.95),
@@ -10071,7 +10071,7 @@ var benniwr = {
 	...chief,
 	...quick,
 	name: "BenniWr",
-	hp: 540,
+	hp: 840,
 	mp: 420,
 	moves: {
 		...blows(1),
@@ -10239,7 +10239,7 @@ var eisomarto = {
 	...chief,
 	...quick,
 	name: "Eisomarto",
-	hp: 600,
+	hp: 900,
 	mp: 480,
 	moves: {
 		...blows(1),
@@ -12234,13 +12234,21 @@ var CHIEF = {
 	react: 5,
 	guard: .8,
 	wary: .22,
-	punish: .36,
-	string: .9,
-	special: .45
+	punish: .42,
+	string: .92,
+	special: .55
+};
+var RAGING = {
+	react: 4,
+	guard: .85,
+	wary: .22,
+	punish: .6,
+	string: .95,
+	special: .75
 };
 var headOf = (f) => {
 	const c = CHARACTERS[f.char];
-	return c.boss ? CHIEF : c.grunt || f.summon ? GRUNT : HERO;
+	return c.boss ? f.rage > 1 ? RAGING : CHIEF : c.grunt || f.summon ? GRUNT : HERO;
 };
 var lastHit = (o) => {
 	const v = CHARACTERS[o.char].moves[o.move];
@@ -12446,8 +12454,9 @@ function decide(m, f) {
 	}
 	const down = foe.state === "lie" || foe.state === "getup" || foe.invuln > 0, rest = (f.ai.calm || waiting) && !f.summon;
 	if (ready && f.char === "kries" && foe.state === "lie" && !foe.picked && f.mp >= 75 && ax < 62 && az < 24 && chance(.12)) return seq(Btn.defend, Btn.up, Btn.jump);
-	if (ready && !down && !f.summon && (!rest || foe.y > 20)) for (const [input, lo, hi, reach, mp, p, when] of HABITS[f.char] ?? []) {
-		if (ax < lo || ax > hi || az > reach || f.mp < mp || when && !when(f, foe, m) || !chance(p * (open ? lo >= 80 ? 1.3 : 3 : foe.state === "defend" ? GRABS[f.char] === input ? 3 : .4 : foe.y > 20 ? 1.3 : .9))) continue;
+	const pace = boss && m.stage ? f.rage > 1 ? 2 : 1.35 : 1;
+	if (ready && !down && !f.summon && (!rest || foe.y > 20 || boss && m.stage)) for (const [input, lo, hi, reach, mp, p, when] of HABITS[f.char] ?? []) {
+		if (ax < lo || ax > hi || az > reach || f.mp < mp || when && !when(f, foe, m) || !chance(p * pace * (open ? lo >= 80 ? 1.3 : 3 : foe.state === "defend" ? GRABS[f.char] === input ? 3 : .4 : foe.y > 20 ? 1.3 : .9))) continue;
 		return seq(...keys(input, toward));
 	}
 	if (ready && head !== GRUNT && !rest && !down && !peril && foe.state !== "move" && CHARACTERS[f.char].moves.airSlash && ax > 95 && ax < 175 && az < 12 && chance(.012)) return seq(toward | Btn.jump, toward);
@@ -12506,9 +12515,15 @@ function hunt(m, f, foe, waiting, down) {
 	b |= lane;
 	if (down) return b;
 	if (c.range && ahead && ax > 70 && ax < c.range[1] + 30 && az < 12) return chance(.07) ? Btn.attack : b;
-	if (ahead && ax < (c.boss ? 88 : 74) && az < 15 && chance(c.boss ? .12 : .075)) return Btn.attack;
+	if (ahead && ax < (c.boss ? 88 : 74) && az < 15 && chance(c.boss ? f.rage > 1 ? .24 : .16 : .075)) return Btn.attack;
 	return b;
 }
+// src/sim/rage.ts
+/** Below half his health a chief of stage mode loses his temper: a roar that throws everybody back, harder blows, more energy. Blows still stop him. */
+var RAGE = {
+	at: .5,
+	might: 1.2
+};
 // src/sim/stage.ts
 var F = "evsfan";
 var H = "evshunt";
@@ -12714,7 +12729,7 @@ var STAGES = [
 				],
 				each: [F, H],
 				food: ["meat", "orange"],
-				share: .35
+				health: 350
 			},
 			{
 				gate: 1680,
@@ -12726,32 +12741,35 @@ var STAGES = [
 				gate: 1680,
 				one: mix(6),
 				each: [H, F],
-				food: ["meat", "orange"]
+				food: [
+					"meat",
+					"meat",
+					"orange"
+				]
 			},
 			{
 				gate: 2400,
 				one: [
+					E,
 					I,
 					U,
-					F,
 					D,
-					B,
-					H,
-					E
+					B
 				],
 				each: [F, H],
-				share: .3
+				health: 500,
+				together: true
 			}
 		]
 	}
 ];
 var heroes = (m) => m.fighters.filter((f) => f.team === 0 && !f.summon);
 /** The boss grows with the number of heroes. */
-var bossHp = (m, char) => Math.round(CHARACTERS[char].hp * (m.stage ? STAGES[m.stage.n].waves[m.stage.wave].share ?? 1 : 1) * (1 + .75 * (heroes(m).length - 1)));
+var bossHp = (m, char) => Math.round((m.stage && STAGES[m.stage.n].waves[m.stage.wave].health || CHARACTERS[char].hp) * (1 + (m.stage && STAGES[m.stage.n].waves[m.stage.wave].together ? .2 : .75) * (heroes(m).length - 1)));
 function line(m, s) {
 	const w = STAGES[s.n].waves[s.wave], extra = heroes(m).length - 1;
 	s.left = [...w.one];
-	for (let i = 0; i < extra; i++) s.left.push(...w.each);
+	for (let i = 0; i < extra; i++) s.left.push(...w.each, i % 2 ? H : F, ...s.wave > 1 ? [i % 2 ? F : H] : []);
 	s.start = w.gate === s.gate ? 0 : s.gate + 30;
 	s.go = s.start > 0;
 	s.gate = w.gate;
@@ -12808,14 +12826,16 @@ function stageStep(m, spawn, random, tell) {
 	}
 	if (s.start) return;
 	const foes = m.fighters.filter((f) => f.team === 1 && !f.summon && f.hp > 0).length;
-	const chiefs = m.fighters.filter((f) => f.team === 1 && f.hp > 0 && CHARACTERS[f.char].boss).length, room = foes < (s.wave > 2 ? 3 : 2) + up.length + (up.length > 1 ? 1 : 0) && (chiefs < 1 + up.length || !CHARACTERS[s.left[0]]?.boss);
+	for (const f of m.fighters) if (!f.rage && f.team === 1 && f.hp > 0 && CHARACTERS[f.char].boss && f.hp <= bossHp(m, f.char) * RAGE.at) f.rage = 1;
+	const now = STAGES[s.n].waves[s.wave], room = now.together && !!CHARACTERS[s.left[0]]?.boss || foes < (s.wave > 2 ? 4 : 3) + (up.length > 1 ? 2 * up.length - 1 : 0);
 	if (s.left.length && room && m.tick >= s.next) {
 		const char = s.left.shift(), behind = lead > 560 && random() < .28;
 		const x = behind ? Math.max(50, lead - 430) : Math.max(lead + 380, Math.min(s.gate + 130, lead + 520));
-		const boss = !!CHARACTERS[char].boss, o = spawn(char, boss ? Math.max(lead + 380, s.gate - 60) : x, boss && !STAGES[s.n].waves[s.wave].share ? m.depth / 2 : 12 + random() * (m.depth - 24), behind && !boss ? 1 : -1);
+		const boss = !!CHARACTERS[char].boss, o = spawn(char, now.together && boss ? Math.max(lead + 380, s.gate + 30) : boss ? Math.max(lead + 380, s.gate - 60) : x, now.together && boss ? 20 + s.left.length * 2 % 5 * ((m.depth - 40) / 4) : boss ? m.depth / 2 : 12 + random() * (m.depth - 24), behind && !boss ? 1 : -1);
 		if (boss) o.hp = o.redHp = bossHp(m, char);
 		else o.hp = o.redHp = Math.round(o.hp * STAGES[s.n].tough * (1 + .2 * (all.length - 1)));
-		s.next = m.tick + 16 + Math.floor(random() * 40);
+		s.next = m.tick + (now.together && boss ? 14 : 16 + Math.floor(random() * 40));
+		return;
 	}
 	if (!s.left.length && !foes) {
 		const waves = STAGES[s.n].waves, w = waves[s.wave];
@@ -12849,7 +12869,7 @@ var body = (f) => {
 };
 /** What money does to BriefKees: 1% larger and faster and 1.5% harder blows with every bundle. */
 var sizeOf = (f) => 1 + f.cash * .01;
-var might = (f) => (1 + f.cash * .015) * (f.giftT > 0 && f.gift === 0 ? 1.1 : 1);
+var might = (f) => (1 + f.cash * .015) * (f.giftT > 0 && f.gift === 0 ? 1.1 : 1) * (f.rage > 1 ? RAGE.might : 1);
 /** IamKaos: what the elements do, and the bubble in which time drags. */
 var KAOS = {
 	bubble: 190,
@@ -13023,6 +13043,7 @@ function fighter(m, e, x, z, face) {
 		bubble: 0,
 		jolt: 0,
 		rep: {},
+		rage: 0,
 		picked: 0,
 		ai: {
 			until: 0,
@@ -13181,6 +13202,40 @@ function step(m, inputs) {
 	}
 	if (m.fighters.some((f) => f.summon < 0)) m.fighters = m.fighters.filter((f) => f.summon >= 0);
 	if (m.practice) drill(m, m.practice);
+	if (m.stage) {
+		for (const f of m.fighters) if (f.rage === 1 && f.hp > 0 && f.y <= 0 && [
+			"idle",
+			"walk",
+			"run",
+			"defend",
+			"getup"
+		].includes(f.state)) {
+			f.rage = 2;
+			f.mp = CHARACTERS[f.char].mp;
+			f.invuln = Math.max(f.invuln, 24);
+			emit(m, "rage", f, 0, 50, 2);
+			m.shots.push({
+				id: m.nextId++,
+				kind: "roar",
+				owner: f.id,
+				team: f.team,
+				x: f.x,
+				y: 0,
+				z: f.z,
+				vx: 0,
+				vy: 0,
+				vz: 0,
+				off: 0,
+				by: "rage",
+				face: f.face,
+				t: 0,
+				hits: {},
+				power: .6,
+				dead: false,
+				done: false
+			});
+		}
+	}
 	if (m.stage) stageStep(m, (char, x, z, face) => {
 		const f = fighter(m, {
 			char,
@@ -13796,7 +13851,7 @@ function control(m, f, held) {
 	if (f.stagger > 0 && f.state !== "hurt") f.stagger = Math.max(0, f.stagger - 1);
 	if (f.hp > 0) {
 		if (m.tick % 12 === 0 && f.hp < f.redHp) f.hp = Math.min(f.redHp, f.hp + 1);
-		if (m.tick % 3 === 0) f.mp = Math.min(c.mp, f.mp + (f.hp < c.hp / 3 ? 2 : 1));
+		if (m.tick % 3 === 0) f.mp = Math.min(c.mp, f.mp + (m.stage && c.boss ? f.rage > 1 ? 4 : 2 : f.hp < c.hp / 3 ? 2 : 1));
 	}
 	const dx = (held & Btn.right ? 1 : 0) - (held & Btn.left ? 1 : 0);
 	const dz = (held & Btn.down ? 1 : 0) - (held & Btn.up ? 1 : 0);
@@ -14540,7 +14595,7 @@ function attack(m, f) {
 			h.lift = (h.lift ?? 0) + Math.round(5 * k * k);
 			if (full) h.stop = 20;
 		}
-		if (f.cash || f.giftT) {
+		if (f.cash || f.giftT || f.rage > 1) {
 			const k = sizeOf(f);
 			h.dmg = Math.round(h.dmg * might(f));
 			h.box = h.box.map((n) => n * k);
@@ -15245,7 +15300,7 @@ function seat(sides, mode, now) {
 		try {
 			writeFileSync(`${TAPES}/${Date.now()}.json.gz`, gzipSync(JSON.stringify({
 				mode,
-				build: "56f3b99",
+				build: "b393e9e",
 				result: r,
 				...table.tape
 			})));
@@ -15407,7 +15462,7 @@ new import_websocket_server.default({
 		asked = true;
 		(async () => {
 			if (closing) return no("update");
-			if (m.build !== "56f3b99") return no("version");
+			if (m.build !== "b393e9e") return no("version");
 			const uid = await whois(m.token), name = uid && await nameOf(uid).catch(() => null);
 			if (!uid || !name) return no("login");
 			if (link.readyState !== 1) return;
@@ -15449,7 +15504,7 @@ new import_websocket_server.default({
 		if (me.table) me.table.leave(me.table.seats.indexOf(me), Date.now());
 	});
 });
-web.listen(PORT, "127.0.0.1", () => console.log(`Referee 56f3b99 on ${PORT}, ${Object.keys(ladder.duel).length} players, copy in Firebase ${backup.on ? "on" : "off"}`));
+web.listen(PORT, "127.0.0.1", () => console.log(`Referee b393e9e on ${PORT}, ${Object.keys(ladder.duel).length} players, copy in Firebase ${backup.on ? "on" : "off"}`));
 var self = fileURLToPath(import.meta.url);
 var born = statSync(self).mtimeMs;
 setInterval(() => {
