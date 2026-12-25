@@ -6289,6 +6289,11 @@ var mathilde = {
 		},
 		slash4: {
 			ticks: 30,
+			settles: 28,
+			once: {
+				push: 16,
+				lift: 6
+			},
 			swing: [3],
 			drive: [{
 				from: 1,
@@ -8366,10 +8371,10 @@ var cragg = {
 	hp: 650,
 	mp: 500,
 	grit: 39,
-	walk: 4.7,
-	walkZ: 2.5,
-	run: 8.8,
-	runZ: 1.5,
+	walk: 4.46,
+	walkZ: 2.38,
+	run: 8.36,
+	runZ: 1.42,
 	step: 9,
 	tall: 94,
 	jumpV: 15,
@@ -10374,10 +10379,10 @@ var CHARACTERS = {
 		hp: 640,
 		mp: 500,
 		cash: 20,
-		walk: 5.5,
-		walkZ: 2.7,
-		run: 9.4,
-		runZ: 1.6,
+		walk: 5.61,
+		walkZ: 2.75,
+		run: 9.59,
+		runZ: 1.63,
 		tall: 74,
 		jumpV: 15.4,
 		jumpVx: 8,
@@ -13559,8 +13564,7 @@ var PILLAR = {
 	top: 62,
 	fall: 112,
 	life: 300,
-	most: 2,
-	bounce: 10
+	most: 2
 };
 var stone = [
 	-PILLAR.half,
@@ -14404,7 +14408,7 @@ function runMove(m, f, held, special, pressed) {
 		const last = v.hits.reduce((a, h) => Math.max(a, h.to), 0), heavy = !v.next;
 		if (f.t >= (f.landed ? last + 3 : heavy ? v.ticks : last + 4)) {
 			if (startSpecial(m, f, special)) return;
-			if (f.jumpBuf >= m.tick || f.defBuf >= m.tick || !(v.next && f.buffer >= m.tick) && held & (Btn.left | Btn.right | Btn.up | Btn.down)) {
+			if (f.jumpBuf >= m.tick || f.defBuf >= m.tick || !(v.next && f.buffer >= m.tick) && f.t >= (v.settles ?? 0) && held & (Btn.left | Btn.right | Btn.up | Btn.down)) {
 				const wait = f.buffer;
 				f.buffer = 0;
 				neutral(m, f, held, "", pressed);
@@ -14452,7 +14456,7 @@ function physics(m, f) {
 		if (f.state === "fall" && f.y > 0 && Math.abs(f.vx) >= WALL.speed && f.wall < WALL.max && f.vx * side < 0) {
 			f.x = free;
 			bounce(m, f, "pillar");
-			chip(m, p, PILLAR.bounce);
+			chip(m, p, p.hp);
 			return;
 		}
 		f.x = f.x === was ? was + side * Math.min(4, Math.abs(free - was)) : free;
@@ -15241,7 +15245,7 @@ function seat(sides, mode, now) {
 		try {
 			writeFileSync(`${TAPES}/${Date.now()}.json.gz`, gzipSync(JSON.stringify({
 				mode,
-				build: "df4bd0c",
+				build: "56f3b99",
 				result: r,
 				...table.tape
 			})));
@@ -15403,7 +15407,7 @@ new import_websocket_server.default({
 		asked = true;
 		(async () => {
 			if (closing) return no("update");
-			if (m.build !== "df4bd0c") return no("version");
+			if (m.build !== "56f3b99") return no("version");
 			const uid = await whois(m.token), name = uid && await nameOf(uid).catch(() => null);
 			if (!uid || !name) return no("login");
 			if (link.readyState !== 1) return;
@@ -15445,7 +15449,7 @@ new import_websocket_server.default({
 		if (me.table) me.table.leave(me.table.seats.indexOf(me), Date.now());
 	});
 });
-web.listen(PORT, "127.0.0.1", () => console.log(`Referee df4bd0c on ${PORT}, ${Object.keys(ladder.duel).length} players, copy in Firebase ${backup.on ? "on" : "off"}`));
+web.listen(PORT, "127.0.0.1", () => console.log(`Referee 56f3b99 on ${PORT}, ${Object.keys(ladder.duel).length} players, copy in Firebase ${backup.on ? "on" : "off"}`));
 var self = fileURLToPath(import.meta.url);
 var born = statSync(self).mtimeMs;
 setInterval(() => {
