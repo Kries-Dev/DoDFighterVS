@@ -6,7 +6,7 @@ import numpy as np, cv2, os
 from fast import up
 os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..'); R='art/source/fort/'; O='public/art/'
 S=5; W=2400; UP,DN=240,150; N=4
-rd=lambda n: cv2.imread(R+n+'.webp')[...,::-1]
+INK='art/source/ink/fort_'; rd=lambda n: cv2.imread((INK if os.path.exists(INK+n+'.webp') else R)+n+'.webp')[...,::-1]   # the ink pictures (tools/stitch_ink.py) come first
 def big(im,t=600):                                                   # upscale in tiles: gentler on memory
     H,w=im.shape[:2]; o=np.zeros((H*4,w*4,3),'uint8')
     for y in range(0,H,t):
@@ -51,6 +51,6 @@ put(tower,690,196,5); put(tower,1790,196,5,True)
 put(arch,150,236,1); put(crates,420,50,1); put(barrels,497,38,1); put(barrels,518,38,-3); put(sand,850,34,-3); put(truck,1130,92,0); put(barrels,1258,38,0,True); put(barrels,1280,38,-4); put(wall,1445,238,1); put(crates,1575,50,0,True); put(sand,1690,34,-3,True); put(sand,1960,34,-3); put(crates,2065,54,0); put(arch,2255,238,1,True)
 o=np.clip(out,0,255).astype('uint8')
 for i in range(N): wr(f'fort{i}.webp',o[:,i*W//N*S:(i+1)*W//N*S])
-pt=cv2.imread(R+'painting.webp')[...,::-1]; f=np.float32([[1840+(562-500)/2.4,30+185/2.2],[1840+(797-500)/2.4,30+105/2.2],[1840+(797-500)/2.4,30+700/2.2],[1840+(565-500)/2.4,30+720/2.2]]); M=cv2.getPerspectiveTransform(f,np.float32([[0,0],[100,0],[100,270],[0,270]])); fl=big(cv2.warpPerspective(pt,M,(100,270),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)); fl=np.clip(fl.astype(np.float32)*1.12,0,255).astype('uint8')
+pt=cv2.imread('art/source/ink/pieces/flag.webp')[331:544,867:967,::-1]; pt=np.concatenate([pt,pt[150:207][::-1]]); fl=cv2.resize(big(np.ascontiguousarray(pt)),(400,1080),interpolation=cv2.INTER_AREA)   # the flag out of the cell block in ink; the torn end comes from here
 rng=np.random.default_rng(4); x=np.arange(400); tear=960+40*np.interp(x,np.arange(0,420,18),rng.uniform(-1,1,24)); al=np.clip(tear[None]-np.arange(1080)[:,None],0,1)*255; fl=np.dstack([fl,al.astype('uint8')]); wr('banner.webp',fl,88)
 q=o.astype(np.float32); k=q[...,3:]/255; bg=cv2.resize(far,(W*S,round(W*S*.504)))[-(UP+DN)*S-900:-900][:len(q)]; pv=q[...,:3]*k+bg*(1-k); cv2.imwrite('/tmp/fort.png',cv2.resize(pv.astype('uint8'),(2400,390),interpolation=cv2.INTER_AREA)[...,::-1])

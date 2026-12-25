@@ -6,12 +6,13 @@ import numpy as np, cv2, os, json
 from fast import up
 os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..'); R='art/source/places/'; O='public/art/'; os.makedirs('raw/cache/pl',exist_ok=True)
 S=5; UP,DN=240,150; N=4
-rd=lambda n: cv2.imread(R+n+'.webp')[...,::-1]
+INK='art/source/ink/'; ink=lambda n: os.path.exists(INK+n+'.webp')               # the ink pictures (tools/stitch_ink.py) come first
+rd=lambda n: cv2.imread((INK if ink(n) else R)+n+'.webp')[...,::-1]
 def big(n,im=None,t=640):                                            # upscaled once, then kept
     c=f'raw/cache/pl/{n}.png'
     if os.path.exists(c) and im is None: return cv2.imread(c)[...,::-1]
     im=rd(n) if im is None else im; H,w=im.shape[:2]; o=np.zeros((H*2,w*2,3),'uint8')
-    im=cv2.resize(im,(round(w*.62),round(H*.62)),interpolation=cv2.INTER_AREA); h0,w0=im.shape[:2]; q=np.zeros((h0*4,w0*4,3),'uint8') # the pictures are soft: a little smaller first, then the drawing comes back sharp
+    im=im if ink(n) else cv2.resize(im,(round(w*.62),round(H*.62)),interpolation=cv2.INTER_AREA); h0,w0=im.shape[:2]; q=np.zeros((h0*4,w0*4,3),'uint8') # the pictures are soft: a little smaller first, then the drawing comes back sharp
     for y in range(0,h0,t):
         for x in range(0,w0,t):
             y0,x0=max(0,y-12),max(0,x-12); p=up(np.ascontiguousarray(im[y0:y+t+12,x0:x+t+12])); h=min(t,h0-y)*4; k=min(t,w0-x)*4; q[y*4:y*4+h,x*4:x*4+k]=p[(y-y0)*4:(y-y0)*4+h,(x-x0)*4:(x-x0)*4+k]
@@ -107,22 +108,33 @@ def yard():
     f=far('yard_far'); p=parts('yard_props',['pole','cart','pump','climb','dummy','stable'],line=1); s=Scene(2400)
     s.ground('yard_ground',[(150,14),(960,-150)],dark=.14,gain=1.0)
     put=s.put; st=p['stable']; st=np.concatenate([st[:,:int(st.shape[1]*.985)]],1)
-    put(st,95,176,0,True); put(p['cart'],330,66,0); put(p['pole'],520,236,2,shadow=.3); put(p['dummy'],650,78,0); put(p['dummy'],712,78,-3,True); put(p['pump'],860,62,0); put(p['climb'],1040,128,1); put(p['pole'],1220,236,2,shadow=.3); put(p['cart'],1400,66,0,True); put(p['dummy'],1590,78,0); put(p['climb'],1730,128,1,True); put(p['pump'],1890,62,0,True); put(p['pole'],2030,236,2,shadow=.3); put(p['dummy'],2130,78,-2,True); put(st,2305,180,0); s.save('yard',f)
+    put(st,90,176,0,True); put(p['cart'],330,66,0); put(p['pole'],520,236,2,shadow=.3); put(p['dummy'],650,78,0); put(p['dummy'],712,78,-3,True); put(p['pump'],860,62,0); put(p['climb'],1040,128,1); put(p['pole'],1220,236,2,shadow=.3); put(p['cart'],1400,66,0,True); put(p['dummy'],1590,78,0); put(p['climb'],1730,128,1,True); put(p['pump'],1890,62,0,True); put(p['pole'],2030,236,2,shadow=.3); put(p['dummy'],2130,78,-2,True); put(st,2314,180,0); s.save('yard',f)
 def lamps():
-    p=parts('lamps',['brick','plaster','marble','lamp','lustre','candle']); return p
-C_A=[(16,240),(592,0),(960,-150)]; C_B=[(0,240),(556,0),(960,-150)]
-def cells():
-    p=lamps(); s=Scene(2400); s.walls([('cells_a',C_A,0),('cells_b',C_B,0),('cells_a',C_A,1)],1.22)
-    for x in (800,1600): s.put(p['plaster'],x,232,-3,shadow=.4,shade=.62)
-    loose('lamp',p['lamp'],58); s.save('cells')
-def barr():
-    p=lamps(); s=Scene(2400); A=[(24,240),(600,0),(684,-34),(758,-62),(960,-150)]; B=[(4,240),(590,0),(663,-34),(740,-62),(960,-150)]; s.walls([('barr_a',A,0),('barr_b',B,0),('barr_a',A,1)],rough=0)
-    for x in (800,1600): s.put(p['brick'],x,232,-3,shadow=.35,shade=.95)
-    s.save('barr')
-def hall():
-    p=lamps(); s=Scene(2400); A=[(0,240),(546,0),(636,-36),(724,-66),(960,-150)]; B=[(24,240),(600,0),(664,-36),(731,-66),(960,-150)]; s.walls([('hall_a',A,0),('hall_b',B,0),('hall_a',A,1)],rough=0)
-    for x in (800,1600): s.put(p['marble'],x,236,-3,shadow=.3,shade=.9)
-    for x in (640,920,1480,1760): s.put(p['candle'],x,86,-3,shadow=.3)
-    loose('lustre',p['lustre'],110); s.save('hall')
-ALL=dict(arctic=arctic,mine=mine,cafe=cafe,yard=yard,cells=cells,barr=barr,hall=hall)
+    p=parts('lamps',['lamp','lustre','candle']); loose('lamp',p['lamp'],76); loose('lustre',p['lustre'],110)
+def room(n,foot,K,walk,lampsat,flagsat,glows):
+    """One of his paintings in ink, foot of the wall at row `foot`, `K` units per pixel (doors and beds have to fit the fighters). `walk`: the way
+    through the 3070 px picture from the right end of the stage to the left, piece by piece; pieces meet at the edge of the picture or at a pillar."""
+    b=big(n); q=len(b)/1024; W=2400; P=round(b.shape[1]/q); w=round(P*K*S)
+    top=(foot-240/K)*q; up_=cv2.resize(b[round(top):round(foot*q)],(w,UP*S),interpolation=cv2.INTER_AREA); dn=cv2.resize(b[round(foot*q):],(w,DN*S),interpolation=cv2.INTER_AREA); im=np.concatenate([up_,dn])
+    segs=[]; left=W*S
+    for i,(a,z) in enumerate(walk):                                  # a > z: drawn as it is; a < z: mirrored
+        k=min(round(abs(z-a)*K*S),left); e=min(w,round(a*K*S)); segs.append((max(0,e-k),max(0,e-k)+k,False) if a>z else (e,e+k,True)); left-=k
+    assert left==0,left
+    out=[]; x=0; spots=dict(lamps=[],flags=[],glows=[])
+    for a,z,m in segs[::-1]:
+        p=im[:,a:z]; out.append(p[:,::-1] if m else p)
+        at=lambda u: x/S+((z-u*S) if m else (u*S-a))/S; ins=lambda u: a<=u*S<=z
+        for name,l in (('lamps',lampsat),('flags',flagsat),('glows',glows)):
+            for v in l:
+                u=(v[0] if isinstance(v,tuple) else v)*K
+                if ins(u): spots[name].append((round(at(u)),)+tuple(v[1:]) if isinstance(v,tuple) else round(at(u)))
+        x+=z-a
+    o=np.concatenate(out,1); yy=np.clip((np.arange(len(o))/S-UP)/DN,0,1)[:,None,None]; o=(o*(1.02-.1*yy)).clip(0,255).astype('uint8')
+    for i in range(N): wr(f'{n}{i}.webp',o[:,i*W//N*S:(i+1)*W//N*S],84)
+    cv2.imwrite(f'/tmp/place_{n}.png',cv2.resize(o,(W,UP+DN),interpolation=cv2.INTER_AREA)[...,::-1]); print(n,'scale',round(K,3),spots)
+f=3070/1800
+def cells(): room('cells',737,.5226,[(3070,0),(0,3070)],[230/1477*3070,742/1477*3070,1258/1477*3070],[(540*f,),(1252*f,)],[(x*f,) for x in (77,335,622,851,1078,1338,1600)])
+def barr(): room('barr',723,.42,[(3070,85),(85,1200),(1200,85),(85,1200)],[x/1477*3070 for x in (177,482,828,1328)],[(673/1477*3070,)],[(983*f,)])
+def hall(): room('hall',722,.44,[(2097,0),(0,994),(2097,3070),(3070,2097),(2097,3070)],[285/1477*3070,1193/1477*3070],[(420/1477*3070,),(1060/1477*3070,)],[(x*1.0135*f,y) for x,y in ((322,61),(748,101),(1030,101),(1456,61))])
+ALL=dict(arctic=arctic,mine=mine,cafe=cafe,yard=yard,cells=cells,barr=barr,hall=hall,lamps=lamps)
 for n in sys.argv[1:] or ALL: ALL[n](); print('done',n,flush=True)

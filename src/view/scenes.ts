@@ -18,7 +18,6 @@ interface Look {
 const FIRE: RGB = [1, 0.55, 0.18], WARM: RGB = [1, 0.74, 0.4];
 const posts = [210, 570, 955, 1240, 1500], bulbs: [number, number][] = [];
 for (let i = 0; i < 4; i++) for (let k = 3; k < 58; k += 5) { const a = posts[i], z = posts[i + 1], t = k / 59; bulbs.push([a + (z - a) * t, 140 - (88 * t * (1 - t) * (z - a)) / 360 - 3.4]); }
-const flip = (l: number[]) => [...l, ...l.map(x => 2400 - x)];
 export const LOOKS: Record<string, Look> = {
   arctic: { name: 'Arctic', width: 1600, wet: 0.4, music: 'music/artic_rhymes.mp3', rim: [0.3, 0.85, 0.75], amb: [0.86, 0.96, 1.12], side: 1, far: { file: 'arcticfar', foot: 0.4, aurora: true }, water: 'ice', air: 'snow',
     glows: [[330, 52, 95, WARM, 'fire'], [480, 226, 70, [1, 0.25, 0.2], 'blink']] },
@@ -29,15 +28,16 @@ export const LOOKS: Record<string, Look> = {
     glows: posts.map(x => [x, 139, 50, [0.3, 0.2, 0.08], 'still'] as Look['glows'][0]) },
   yard: { name: 'Barracks Yard', width: 2400, wet: 0.3, music: 'music/barrack_gates.mp3', rim: [1.05, 0.66, 0.32], amb: [1.08, 0.98, 0.92], side: -1, far: { file: 'yardfar', foot: 0.4, sun: [0.1355, 0.4825, 1], smoke: [0.705, 0.555] }, water: 'puddle', air: 'dust', birds: true,
     glows: [[137, 46, 45, WARM, 'lamp'], [2257, 46, 45, WARM, 'lamp']], flags: [[548, 206, 48, 0], [1248, 206, 48, 1.9], [2058, 206, 48, 3.3]] },
-  cells: { name: 'Cell Block', width: 2400, wet: 0.24, music: 'music/cell_blocks.mp3', rim: [0.85, 0.5, 0.24], amb: [0.86, 0.8, 0.82], side: 1, gain: 0.7, water: 'puddle', air: 'motes',
-    glows: [129, 343, 660, 1000, 1212, 1403, 1734, 2056, 2270].map(x => [x, 55, 75, FIRE, 'fire'] as Look['glows'][0]), flags: [[482, 176, 42, 0.8], [1920, 176, 42, 2.4]],
-    hang: { file: 'lamp', w: 38.3, h: 58, rope: 62, swing: 0.045, at: [236, 566, 905, 1310, 1834, 2166], reach: 150, colour: WARM, burn: 'lamp', mid: 0.8 } },
+  // the rooms are his paintings in ink; the baker prints where lamps, flags and lights belong
+  cells: { name: 'Cell Block', width: 2400, wet: 0.24, music: 'music/cell_blocks.mp3', rim: [0.85, 0.5, 0.24], amb: [0.9, 0.84, 0.82], side: 1, gain: 0.5, water: 'puddle', air: 'motes',
+    glows: [37, 241, 497, 727, 864, 1094, 1350, 1554, 1756, 1988, 2222].map(x => [x, 72, 48, FIRE, 'fire'] as Look['glows'][0]), flags: [[314, 211, 50, 0.8], [1277, 211, 50, 1.6], [1911, 211, 58, 2.4]],
+    hang: { file: 'lamp', w: 52, h: 76, rope: 3, swing: 0.045, at: [546, 1045, 1601, 2162], reach: 130, colour: WARM, burn: 'lamp', mid: 0.86 } },
   barr: { name: 'Barracks', width: 2400, wet: 0.3, music: 'music/barrack_inner.mp3', rim: [1, 0.76, 0.45], amb: [1.06, 0.99, 0.94], side: -1, gain: 0.26, water: 'polish', air: 'dust',
-    glows: [[1467, 40, 70, FIRE, 'fire'], [1060, 46, 45, WARM, 'fire']], flags: [[618, 178, 36, 0.4], [1782, 178, 36, 2.8], [403, 178, 36, 1.5], [1997, 178, 36, 3.6]],
-    hang: { file: 'lamp', w: 38.3, h: 58, rope: 58, swing: 0.03, at: [205, 960, 1310, 2195], reach: 110, colour: WARM, burn: 'still', mid: 0.8 } },
+    glows: [[1815, 64, 55, FIRE, 'fire']], flags: [[1698, 196, 58, 0.4]],
+    hang: { file: 'lamp', w: 42, h: 61, rope: 6, swing: 0.03, at: [91, 329, 595, 761, 1027, 1265, 1531, 1833, 2270], reach: 110, colour: WARM, burn: 'still', mid: 0.86 } },
   hall: { name: 'Throne Hall', width: 2400, wet: 0.5, music: 'music/grand_hall.mp3', rim: [1, 0.78, 0.5], amb: [1.06, 1.0, 0.96], side: 1, gain: 0.24, water: 'polish', air: 'dust',
-    glows: flip([640, 920]).map(x => [x, 86, 60, FIRE, 'fire'] as Look['glows'][0]), flags: [[1052, 182, 42, 0.4], [1348, 182, 42, 2.2]],
-    hang: { file: 'lustre', w: 85.6, h: 110, rope: 26, swing: 0.022, at: flip([480, 1000]), reach: 170, colour: WARM, burn: 'fire', mid: 0.62 } },
+    glows: [[368, 61], [855, 61], [1232, 61], [1722, 61], [2046, 101], [2261, 101]].map(([x, y]) => [x, y, 60, FIRE, 'fire'] as Look['glows'][0]), flags: [[137, 212, 50, 1.1], [230, 212, 50, 3.2], [993, 212, 50, 0.4], [1093, 212, 50, 2.6], [1862, 212, 54, 2.2]],
+    hang: { file: 'lustre', w: 86, h: 110, rope: 0, swing: 0.022, at: [352, 872, 1217, 1738], reach: 170, colour: WARM, burn: 'fire', mid: 0.62 } },
 };
 /** The places to choose from for a fight, the street first. */
 export const ARENAS = ['street', 'arctic', 'mine', 'cafe'];
