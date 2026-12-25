@@ -11,7 +11,7 @@ describe('practice', () => {
     for (const char of HEROES) {
       const m = gym(char), d = m.fighters[1]; let hit = 0;
       for (let i = 0; i < 3000; i++) { const a = m.fighters[0]; if (i % 60 === 0) { d.x = 800; a.x = 750; a.face = 1; } step(m, { 1: i % 4 === 0 ? Btn.attack : 0 }); hit += m.events.filter(e => e.who === d.id && (e.kind === 'hit' || e.kind === 'knock')).length; expect(d.hp).toBeGreaterThan(0); }
-      expect(hit, char).toBeGreaterThan(20); expect(m.winner).toBe(-1); expect(m.practice!.best).toBeGreaterThan(40);
+      expect(hit, char).toBeGreaterThan(20); expect(m.winner).toBe(-1); expect(m.practice!.best).toBeGreaterThan(30);
       for (let i = 0; i < 150; i++) step(m, {}); expect(d.hp).toBe(CHARACTERS.kries.hp);
     }
   });

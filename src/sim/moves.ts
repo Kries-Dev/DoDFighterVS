@@ -32,8 +32,8 @@ export interface Move {
   jump?: { move: string; from: number };  // pressing jump goes on into this
   most?: number;                          // catches the same victim at most this often in one combo
   grab?: { from: number; to: number; box: [number, number, number, number]; z?: number; then: string }; // catches through a block
-  carry?: 'swing' | 'drop' | 'lift' | 'mount' | 'hug' | 'pin' | 'hip';               // what happens to the one in his grip
-  release?: { at: number; dmg: number; vx: number; vy: number };
+  carry?: 'swing' | 'drop' | 'lift' | 'mount' | 'hug' | 'pin' | 'hip' | 'over' | 'leg';               // what happens to the one in his grip
+  release?: { at: number; dmg: number; vx: number; vy: number; back?: boolean };
   pounds?: { at: number[]; dmg: number };  // blows on the one he sits on
   slam?: { dmg: number; vy: number };     // landing drives the one in his grip into the ground
   reel?: number;                          // pulls the one on the rope in, units a tick
@@ -99,6 +99,10 @@ export interface ShotKind {
   clash?: boolean;                        // two of these break each other
   burn?: number;                          // this share of the damage comes again, bit by bit: he burns, or the current runs through him
   most?: number;                          // bursts on whoever was already hit by it this often in the same combo
+  chain?: string;                         // from whoever it hits this leaps over to the nearest other enemy
+  ahead?: boolean;                        // always pushes the way it was sent, also when it stands still
+  times?: number;                         // hits the same victim at most this often
+  sheds?: { every: number; from: number; kind: string }; // small ones fly out of it to all sides
   jolt?: number;                          // whoever it hits standing cannot move for this many ticks
   chill?: number;                         // slows whoever it hits for this many ticks
   pays?: number;                          // energy for the owner when it lands
@@ -181,31 +185,35 @@ export const SHOTS: Record<string, ShotKind> = {
   rubble: { vx: 0, life: 12, dmg: 36, stagger: 90, push: 13, lift: 9, box: [-78, 78, 0, 110], z: 34, pierce: true, every: 99 },
   plates: { vx: 0, life: 22, dmg: 50, stagger: 90, push: 18, lift: 10, box: [-125, 125, 0, 130], z: 46, pierce: true, every: 99 },
   // Cragg EX
-  spike: { vx: 0, life: 20, dmg: 30, stagger: 90, push: 3, lift: 10, box: [-28, 28, 0, 74], z: 20, pierce: true, every: 99 },
-  crater: { vx: 0, life: 12, dmg: 42, stagger: 90, push: 12, lift: 10, box: [-88, 88, 0, 30], z: 36, pierce: true, every: 99 },
-  boulder: { vx: 14, vy: 4.5, g: 0.75, life: 60, dmg: 65, stagger: 90, push: 16, lift: 8, box: [-30, 30, -6, 44], z: 22, pierce: true, every: 99 },
+  spike: { vx: 0, life: 20, dmg: 10, stagger: 5, push: 14, ahead: true, times: 1, lift: 0, box: [-34, 28, 0, 74], z: 20, pierce: true, every: 8 },
+  spikeup: { vx: 0, life: 20, dmg: 18, stagger: 90, ahead: true, push: 3, lift: 12, box: [-60, 34, 0, 84], z: 22, pierce: true, every: 99 },
+  crater: { vx: 0, lifts: 12, life: 12, dmg: 42, stagger: 90, push: 12, lift: 10, box: [-88, 88, 0, 30], z: 36, pierce: true, every: 99 },
+  boulder: { vx: 14, vy: 4.5, g: 0.75, life: 60, times: 2, dmg: 49, stagger: 90, push: 13, lift: 8, box: [-34, 34, -6, 48], z: 22, pierce: true, every: 5 },
   // BriefKees
   case: { vx: 14, life: 12, dmg: 34, stagger: 90, push: 10, lift: 8, box: [-22, 22, 18, 66], z: 17, pierce: false, every: 99, cash: 3 },
   crash1: { vx: 0, life: 10, dmg: 42, stagger: 90, push: 8, lift: 10, box: [-55, 58, 0, 60], z: 22, pierce: true, every: 99, cash: 2 },
   crash2: { vx: 0, life: 11, dmg: 62, stagger: 90, push: 9, lift: 12, box: [-70, 74, 0, 74], z: 27, pierce: true, every: 99, cash: 3 },
   crash3: { vx: 0, life: 12, dmg: 90, stagger: 90, push: 11, lift: 15, box: [-84, 94, 0, 90], z: 32, pierce: true, every: 99, cash: 4 },
   // IamKaos: 0 fire, 1 ice, 2 lightning
-  kblast0: { vx: 12, life: 17, dmg: 32, stagger: 40, push: 13, lift: 0, burn: 0.2, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
-  kblast1: { vx: 12, life: 17, dmg: 32, stagger: 40, push: 13, lift: 0, chill: 50, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
-  kblast2: { vx: 15, life: 14, dmg: 32, stagger: 40, push: 13, lift: 0, burn: 0.25, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
-  kdrop0: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 27, stagger: 90, push: 8, lift: 6, burn: 0.2, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
-  kdrop1: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 27, stagger: 90, push: 8, lift: 6, chill: 50, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
-  kdrop2: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 27, stagger: 90, push: 8, lift: 6, burn: 0.25, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
+  kblast0: { vx: 12, life: 17, dmg: 23, stagger: 28, push: 8, lift: 0, burn: 0.2, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
+  kblast1: { vx: 12, life: 17, dmg: 23, stagger: 28, push: 8, lift: 0, chill: 50, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
+  kblast2: { vx: 15, life: 14, dmg: 23, stagger: 28, push: 8, lift: 0, burn: 0.25, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
+  kdrop0: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, burn: 0.2, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
+  kdrop1: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, chill: 50, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
+  kdrop2: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, burn: 0.25, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
   kball0: { vx: 14, life: 32, dmg: 40, stagger: 90, push: 11, lift: 7, burn: 0.5, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
   kball1: { vx: 12, life: 37, dmg: 42, stagger: 24, push: 2, lift: 0, ice: 44, most: 2, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
-  kball2: { vx: 19, life: 24, dmg: 42, stagger: 24, push: 2, lift: 0, burn: 0.5, jolt: 26, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
-  kdisc0: { vx: 14, stop: 14, life: 84, dmg: 13, stagger: 9, push: 1, lift: 0, burn: 0.4, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 16, last: { at: 80, dmg: 20, push: 10, lift: 7 } },
-  kdisc1: { vx: 14, stop: 14, life: 84, dmg: 16, stagger: 9, push: 1, lift: 0, chill: 60, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 16, last: { at: 80, dmg: 24, push: 10, lift: 7 } },
-  kdisc2: { vx: 14, stop: 14, life: 84, dmg: 12, stagger: 8, push: 1, lift: 0, burn: 0.3, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 13, last: { at: 80, dmg: 20, push: 10, lift: 7 } },
-  ktotem0: { vx: 0, life: 118, from: 14, dmg: 12, stagger: 9, push: 5, lift: 0, burn: 0.4, box: [6, 126, 0, 84], z: 20, pierce: true, every: 13, last: { at: 108, dmg: 16, push: 10, lift: 6 } },
-  ktotem1: { vx: 0, life: 118, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-14, 14, 0, 84], z: 16, pierce: true, every: 99, totem: { every: 200, from: 14, kind: 'kwhirl', x: 26 } },
-  ktotem2: { vx: 0, life: 118, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-14, 14, 0, 84], z: 16, pierce: true, every: 99, totem: { every: 32, from: 16, kind: 'kzap', seek: 240 } },
-  kwhirl: { vx: 3, life: 96, from: 5, dmg: 30, stagger: 90, push: 1.2, lift: 11, chill: 70, box: [-34, 34, 0, 110], z: 24, pierce: true, every: 30 },
+  kball2: { vx: 19, life: 24, dmg: 42, stagger: 24, push: 2, lift: 0, burn: 0.5, jolt: 26, chain: 'karc', box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
+  karc: { vx: 0, life: 12, from: 3, dmg: 28, stagger: 24, push: 2, lift: 0, burn: 0.5, jolt: 18, box: [-24, 24, 0, 110], z: 20, pierce: true, every: 99 },
+  kroot: { vx: 0, life: 8, dmg: 26, stagger: 90, push: 1, lift: 13, box: [-36, 36, 0, 84], z: 22, pierce: true, every: 99 },
+  kmini: { vx: 11, life: 20, from: 5, dmg: 9, stagger: 6, push: 2, lift: 0, chill: 30, box: [-14, 14, 24, 56], z: 13, pierce: false, every: 99 },
+  kdisc0: { vx: 14, stop: 14, life: 84, dmg: 6, stagger: 3, push: 0.6, lift: 0, burn: 0.4, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 5, last: { at: 80, dmg: 36, push: 10, lift: 7 } },
+  kdisc1: { vx: 14, stop: 14, life: 84, dmg: 16, stagger: 9, push: 1, lift: 0, chill: 60, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 16, sheds: { every: 9, from: 16, kind: 'kmini' }, last: { at: 80, dmg: 24, push: 10, lift: 7 } },
+  kdisc2: { vx: 14, stop: 14, life: 84, dmg: 12, stagger: 8, push: 1, lift: 0, burn: 0.3, box: [-66, 66, 2, 80], z: 28, pierce: true, every: 13, last: { at: 80, dmg: 20, push: 10, lift: 7 } },
+  ktotem0: { vx: 0, life: 177, from: 14, dmg: 12, stagger: 9, push: 5, lift: 0, burn: 0.4, box: [6, 126, 0, 84], z: 20, pierce: true, every: 13, last: { at: 167, dmg: 16, push: 10, lift: 6 } },
+  ktotem1: { vx: 0, life: 177, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-14, 14, 0, 84], z: 16, pierce: true, every: 99, totem: { every: 200, from: 14, kind: 'kwhirl', x: 26 } },
+  ktotem2: { vx: 0, life: 177, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-14, 14, 0, 84], z: 16, pierce: true, every: 99, totem: { every: 32, from: 16, kind: 'kzap', seek: 240 } },
+  kwhirl: { vx: 3, life: 144, from: 5, dmg: 30, stagger: 90, push: 1.2, lift: 11, chill: 70, box: [-34, 34, 0, 110], z: 24, pierce: true, every: 30 },
   kzap: { vx: 0, life: 18, from: 7, dmg: 30, stagger: 24, push: 2, lift: 0, burn: 0.3, jolt: 12, box: [-26, 26, 0, 200], z: 20, pierce: true, every: 99 },
   // Godschalk
   bullet: { vx: 42, life: 7, dmg: 13, stagger: 10, push: 2, lift: 0, box: [-24, 24, 46, 68], z: 13, pierce: false, every: 99 },
@@ -466,7 +474,7 @@ const godschalk: Character = {
 // Gentleman boxer who also wrestles: no shots at all, but he breaks other people's and his grabs keep a combo going.
 const sjo: Character = {
   name: 'SJO',
-  hp: 500, mp: 500,
+  hp: 540, mp: 500,
   walk: 6.2, walkZ: 3.1, run: 11.4, runZ: 1.9, step: 12,
   jumpV: 16.3, jumpVx: 9, jumpVz: 3.4, dashV: 11, dashVx: 18,
   armor: 0.98, combo: 90,
@@ -491,16 +499,16 @@ const sjo: Character = {
       hits: [{ from: 6, to: 16, box: [0, 88, 24, 84], z: 18, dmg: 62, stagger: 90, push: 18, lift: 7, stop: 11 }] },
     // D v A: Tiger Knee, attack again for another one
     tiger: { ticks: 60, mp: 80, air: true, swing: [3], invuln: [1, 5], leap: { at: 3, vy: 12.5, vx: 5, on: true }, next: { move: 'tiger2', from: 11, pays: true },
-      hits: [{ from: 3, to: 15, box: [-14, 62, -6, 122], z: 18, dmg: 37, stagger: 90, push: 4.5, lift: 13.5, stop: 6 }] },
+      hits: [{ from: 3, to: 15, box: [-14, 62, -6, 122], z: 18, dmg: 43, stagger: 90, push: 4.5, lift: 13.5, stop: 6 }] },
     tiger2: { ticks: 60, mp: 80, air: true, swing: [3], invuln: [1, 5], leap: { at: 3, vy: 12.5, vx: 5, on: true },
-      hits: [{ from: 3, to: 15, box: [-14, 62, -6, 122], z: 18, dmg: 37, stagger: 90, push: 6, lift: 12, stop: 8 }] },
+      hits: [{ from: 3, to: 15, box: [-14, 62, -6, 122], z: 18, dmg: 43, stagger: 90, push: 6, lift: 12, stop: 8 }] },
     // D ^ A: straight up with him, and then whatever you like
     heave: { ticks: 26, mp: 70, swing: [3], drive: [{ from: 2, to: 6, vx: 3 }], grab: { from: 4, to: 8, box: [0, 40, 0, 90], z: 13, then: 'heaveup' }, hits: [] },
     heaveup: { ticks: 30, carry: 'lift', invuln: [0, 14], swing: [11], release: { at: 14, dmg: 37, vx: 1.5, vy: 16 },
       cancel: ['DDA', 'DFA', 'DDJ', 'DJA'].map(input => ({ input, from: 15, to: 30 })), hits: [] },
     // D > J: takedown, then fists; leaves him on the floor, nothing follows
     takedown: { ticks: 30, mp: 90, swing: [3], drive: [{ from: 3, to: 13, vx: 13 }], grab: { from: 4, to: 14, box: [0, 52, 0, 70], z: 16, then: 'pound' }, hits: [] },
-    pound: { ticks: 45, carry: 'mount', invuln: [0, 8], swing: [8, 14, 20, 26, 34], pounds: { at: [9, 15, 21, 27], dmg: 12 }, release: { at: 35, dmg: 26, vx: 4, vy: 5 }, hits: [] },
+    pound: { ticks: 45, carry: 'mount', invuln: [0, 8], swing: [8, 14, 20, 26, 34], pounds: { at: [9, 15, 21, 27], dmg: 14 }, release: { at: 35, dmg: 30, vx: 4, vy: 5 }, hits: [] },
     // D v J: Turn Punch, hold jump to wind up
     turn: { ticks: 42, mp: 90, swing: [16], charge: { at: 11, levels: [18, 40], jump: true, boost: 0.75 }, drive: [{ from: 13, to: 19, vx: 11 }],
       hits: [{ from: 17, to: 22, box: [0, 88, 20, 92], z: 20, dmg: 55, stagger: 90, push: 20, lift: 8, stop: 13 }] },
@@ -559,12 +567,13 @@ const cragg: Character = {
   jumpV: 15, jumpVx: 7.5, jumpVz: 2.9, dashV: 10, dashVx: 15,
   armor: 0.9,
   moves: {
-    slash1: { ticks: 16, swing: [3], next: { move: 'slash2', from: 8 }, drive: [{ from: 2, to: 5, vx: 4 }],
-      hits: [{ from: 4, to: 7, box: [0, 80, 34, 88], dmg: 28, stagger: 22, push: 4, stop: 5 }] },
-    slash2: { ticks: 18, swing: [4], next: { move: 'slash3', from: 9 }, drive: [{ from: 3, to: 6, vx: 5 }],
-      hits: [{ from: 5, to: 8, box: [0, 82, 34, 88], dmg: 32, stagger: 16, push: 3, stop: 5 }] },
-    slash3: { ticks: 34, swing: [9], drive: [{ from: 6, to: 11, vx: 5 }],
-      hits: [{ from: 11, to: 15, box: [0, 84, 0, 120], z: 20, dmg: 58, stagger: 90, push: 14, lift: 9, stop: 12 }] },
+    // slow to start and slow to end the string, but whoever is hit stays in it, and he is free again in time to go on
+    slash1: { ticks: 18, swing: [6], next: { move: 'slash2', from: 10 }, drive: [{ from: 4, to: 8, vx: 5 }],
+      hits: [{ from: 7, to: 10, box: [0, 80, 34, 88], dmg: 28, stagger: 22, push: 4, stun: 3, stop: 4 }] },
+    slash2: { ticks: 16, swing: [4], next: { move: 'slash3', from: 7 }, drive: [{ from: 3, to: 6, vx: 5 }],
+      hits: [{ from: 5, to: 8, box: [0, 82, 34, 88], dmg: 32, stagger: 16, push: 3, stun: 7, stop: 4 }] },
+    slash3: { ticks: 21, swing: [9], drive: [{ from: 6, to: 11, vx: 5 }],
+      hits: [{ from: 11, to: 14, box: [0, 84, 0, 120], z: 20, dmg: 58, stagger: 90, push: 5, lift: 13, stop: 7 }] },
     runSlash: { ticks: 30, swing: [4], drive: [{ from: 0, to: 11, vx: 11 }],
       hits: [{ from: 5, to: 12, box: [0, 92, 20, 84], dmg: 54, stagger: 90, push: 17, lift: 8, stop: 11 }] },
     // belly first
@@ -575,8 +584,8 @@ const cragg: Character = {
     // D v A
     stomp: { ticks: 32, mp: 70, swing: [9], shots: [{ at: 13, kind: 'tremor', x: 8, y: 0 }], hits: [] },
     // D ^ A
-    hornup: { ticks: 25, mp: 70, swing: [8], invuln: [4, 10], drive: [{ from: 6, to: 11, vx: 6 }],
-      hits: [{ from: 9, to: 14, box: [-10, 84, 0, 142], z: 20, dmg: 48, stagger: 90, push: 4, lift: 17, stop: 11 }] },
+    hornup: { ticks: 21, mp: 70, swing: [11], invuln: [6, 13], drive: [{ from: 8, to: 13, vx: 6 }],
+      hits: [{ from: 12, to: 16, box: [-10, 84, 0, 142], z: 20, dmg: 48, stagger: 90, push: 4, lift: 17, stop: 6 }] },
     // D > A: not far, but whoever stands in the way goes into the wall
     ram: { ticks: 40, mp: 90, swing: [8], drive: [{ from: 8, to: 13, vx: 13 }],
       hits: [{ from: 9, to: 16, box: [0, 92, 10, 90], z: 20, dmg: 60, stagger: 90, push: 23, lift: 8, stop: 13 }] },
@@ -584,7 +593,7 @@ const cragg: Character = {
     skygrab: { ticks: 32, most: 2, mp: 110, swing: [4], drive: [{ from: 3, to: 9, vx: 7 }], grab: { from: 5, to: 11, box: [0, 60, 0, 95], z: 17, then: 'skydrop' }, hits: [] },
     skydrop: { ticks: 90, air: true, carry: 'hug', leap: { at: 7, vy: 20, vx: 4 }, invuln: [0, 70], slam: { dmg: 80, vy: 9 }, hits: [] },
     // D v J
-    pillar: { ticks: 30, mp: 80, sounds: [[5, 'dig']], raises: { at: 11, x: 84 }, hits: [] },
+    pillar: { ticks: 30, mp: 80, sounds: [[5, 'dig']], raises: { at: 11, x: 135 }, hits: [] },
     // D > J
     shield: { ticks: 26, mp: 70, sounds: [[4, 'dig']], shields: { at: 9, ticks: 150, shots: 4 },
       hits: [{ from: 9, to: 12, box: [0, 72, 0, 90], dmg: 14, stagger: 30, push: 9, stop: 4 }] },
@@ -621,23 +630,25 @@ const craggex: Character = {
     rush: { ticks: 36, mp: 80, swing: [4, 10, 16], drive: [{ from: 3, to: 18, vx: 15 }],
       hits: [{ from: 4, to: 15, box: [0, 80, 10, 86], z: 20, dmg: 16, stagger: 14, push: 13, every: 4, stop: 2 },
              { from: 17, to: 21, box: [0, 92, 10, 86], z: 20, dmg: 45, stagger: 90, push: 20, lift: 8, stop: 11 }] },
-    // D v A: a crack runs away from his fist
-    fault: { ticks: 32, mp: 80, swing: [7], shots: [0, 1, 2, 3].map(i => ({ at: 11 + i * 3, kind: 'spike', x: 58 + i * 46, y: 0 })), hits: [] },
+    // D v A: a crack runs away from his fist and takes the victim along
+    fault: { ticks: 32, mp: 80, swing: [7], shots: [...[0, 1, 2, 3, 4, 5].map(i => ({ at: 11 + i * 3, kind: 'spike', x: 52 + i * 30, y: 0 })), { at: 29, kind: 'spikeup', x: 236, y: 0 }], hits: [] },
     // D ^ A
-    landslide: { ticks: 40, mp: 80, air: true, swing: [5], invuln: [2, 9], leap: { at: 6, vy: 14.5, vx: 4 },
+    landslide: { ticks: 40, mp: 80, air: true, next: { move: 'leggrab', from: 10 }, swing: [5], invuln: [2, 9], leap: { at: 6, vy: 14.5, vx: 4 },
       hits: [{ from: 5, to: 9, box: [-8, 74, -6, 124], z: 20, dmg: 45, stagger: 90, push: 4, lift: 16, stop: 7 },
              { from: 12, to: 16, box: [-10, 78, -6, 124], z: 20, dmg: 30, stagger: 90, push: 6, lift: 9, stop: 5 }] },
-    // D > J
+    // attack on the way up: by the leg, and down with him
+    leggrab: { ticks: 40, air: true, most: 1, swing: [1], grab: { from: 1, to: 9, box: [-24, 74, -40, 120], z: 20, then: 'legslam' }, hits: [] },
+    legslam: { ticks: 60, air: true, carry: 'leg', invuln: [0, 30], swing: [6], leap: { at: 1, vy: 7, vx: 2, on: true }, plunge: { at: 11, vy: -19, vx: 3 }, slam: { dmg: 56, vy: 9 }, hits: [] },
+    // D > J: also under whoever lies there
     meteor: { ticks: 60, mp: 90, air: true, swing: [12], leap: { at: 3, vy: 16, vx: 7 }, plunge: { at: 13, vy: -17, vx: 11 }, lands: { at: 0, kind: 'crater', x: 14, y: 0 },
       hits: [{ from: 13, to: 60, box: [0, 58, -20, 60], z: 18, dmg: 32, stagger: 90, push: 5, lift: 5, stop: 4 }] },
     // D v J: tears a piece out of the street
     boulder: { ticks: 38, mp: 90, sounds: [[6, 'dig']], swing: [19], shots: [{ at: 21, kind: 'boulder', x: 34, y: 78 }], hits: [] },
-    // D ^ J
-    avalanche: { ticks: 46, mp: 130, swing: [4, 8, 12, 16, 20, 27], drive: [{ from: 3, to: 24, vx: 4 }, { from: 25, to: 30, vx: 9 }],
-      hits: [{ from: 4, to: 23, box: [0, 80, 20, 86], z: 19, dmg: 16, stagger: 11, push: 4, every: 4, stop: 2 },
-             { from: 28, to: 32, box: [0, 90, 10, 90], z: 20, dmg: 55, stagger: 90, push: 21, lift: 9, stop: 13 }] },
+    // D ^ J: over his head and onto the street behind him
+    suplex: { ticks: 28, mp: 100, swing: [3], drive: [{ from: 2, to: 8, vx: 7 }], grab: { from: 4, to: 10, box: [0, 56, 0, 90], z: 17, then: 'suplexed' }, hits: [] },
+    suplexed: { ticks: 40, carry: 'over', invuln: [0, 22], swing: [9], sounds: [[18, 'slam']], release: { at: 18, dmg: 85, vx: 8, vy: 9, back: true }, hits: [] },
   },
-  specials: { DFA: 'rush', DDA: 'fault', DUA: 'landslide', DFJ: 'meteor', DDJ: 'boulder', DUJ: 'avalanche' },
+  specials: { DFA: 'rush', DDA: 'fault', DUA: 'landslide', DFJ: 'meteor', DDJ: 'boulder', DUJ: 'suplex' },
 };
 
 // The enemies of stage 1. Purple bandana, black EVS shirt, white trousers: Bandit and Hunter of the mod.
@@ -801,17 +812,17 @@ const iamkaos: Character = {
   jumpV: 15.6, jumpVx: 7.4, jumpVz: 3, dashV: 10, dashVx: 14,
   armor: 1,
   moves: {
-    // slow, but it reaches a good way
-    slash1: { ticks: 33, sounds: [[4, 'draw']], swing: [12], shots: [{ at: 14, kind: 'kblast', x: 46, y: 0, styled: true }], hits: [] },
+    // it reaches a good way
+    slash1: { ticks: 24, swing: [8], shots: [{ at: 10, kind: 'kblast', x: 46, y: 0, styled: true }], hits: [] },
     // the staff is only there to make room
     runSlash: { ticks: 30, swing: [5], drive: [{ from: 0, to: 9, vx: 9 }],
       hits: [{ from: 7, to: 12, box: [0, 96, 28, 78], dmg: 34, stagger: 90, push: 18, lift: 7, stop: 8 }] },
-    airSlash: { ticks: 30, air: true, swing: [6], shots: [{ at: 8, kind: 'kdrop', x: 34, y: 26, styled: true }], hits: [] },
-    dashSlash: { ticks: 30, air: true, swing: [6], shots: [{ at: 8, kind: 'kdrop', x: 38, y: 26, styled: true }], hits: [] },
+    airSlash: { ticks: 22, air: true, swing: [4], shots: [{ at: 6, kind: 'kdrop', x: 34, y: 26, styled: true }], hits: [] },
+    dashSlash: { ticks: 22, air: true, swing: [4], shots: [{ at: 6, kind: 'kdrop', x: 38, y: 26, styled: true }], hits: [] },
     // D > A
     ball: { ticks: 36, mp: 110, swing: [12], shots: [{ at: 14, kind: 'kball', x: 60, y: 0, styled: true }], hits: [] },
     // D v A
-    totem: { ticks: 40, mp: 190, sounds: [[15, 'slam']], shots: [{ at: 16, kind: 'ktotem', x: 52, y: 0, styled: true }], hits: [] },
+    totem: { ticks: 40, mp: 190, sounds: [[15, 'slam']], shots: [{ at: 16, kind: 'ktotem', x: 52, y: 0, styled: true }, { at: 16, kind: 'kroot', x: 52, y: 0 }], hits: [] },
     // D ^ A
     disc: { ticks: 38, mp: 140, swing: [14], shots: [{ at: 16, kind: 'kdisc', x: 44, y: 0, styled: true }], hits: [] },
     // D v J: seven seconds

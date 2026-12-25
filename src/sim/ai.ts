@@ -19,18 +19,18 @@ const HABITS: Record<string, Habit[]> = {
   j4jc3: [['DUA', 0, 72, 18, 90, 0.04], ['DVJ', 30, 100, 18, 120, 0.02], ['DFA', 90, 210, 16, 70, 0.04], ['DVA', 80, 170, 34, 120, 0.03], ['DFJ', 60, 180, 20, 120, 0.025], ['DJA', 120, 600, 22, 200, 0.02]],
   sjo: [['DVA', 0, 70, 16, 90, 0.12, up(20)], ['DVA', 0, 62, 14, 180, 0.014, low], ['DUA', 0, 62, 16, 90, 0.05, low], ['DFJ', 50, 150, 14, 110, 0.045, low], ['DFA', 90, 250, 14, 130, 0.05], ['DVJ', 50, 130, 16, 130, 0.02]],
   jeth: [['DUA', 0, 86, 18, 80, 0.2, up(20)], ['DUA', 0, 78, 16, 160, 0.015, low], ['DVA', 0, 84, 24, 90, 0.03], ['DFA', 110, 330, 14, 60, 0.045], ['DFJ', 90, 250, 14, 120, 0.045, low], ['DVJ', 80, 420, 150, 220, 0.018, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind === 'bug')]],
-  cragg: [['DJA', 0, 420, 190, 0, 0.1, f => f.hp <= CHARACTERS.cragg.hp / 2], ['DUA', 0, 82, 18, 80, 0.14, up(20)], ['DUA', 0, 76, 16, 160, 0.012, low], ['DVA', 0, 84, 30, 80, 0.02, low], ['DUJ', 0, 66, 15, 120, 0.035, low], ['DFA', 60, 150, 16, 100, 0.03], ['DVJ', 64, 112, 18, 150, 0.02, (f, _, m) => !m.pillars.some(p => p.owner === f.id)]],
-  craggex: [['DUA', 0, 76, 18, 90, 0.12, up(20)], ['DUA', 0, 70, 16, 180, 0.012, low], ['DUJ', 0, 78, 15, 150, 0.025, low], ['DFA', 90, 230, 16, 90, 0.03], ['DVA', 60, 210, 16, 90, 0.025, low], ['DFJ', 110, 240, 18, 100, 0.02], ['DVJ', 180, 420, 16, 100, 0.025]],
+  cragg: [['DJA', 0, 420, 190, 0, 0.1, f => f.hp <= CHARACTERS.cragg.hp / 2], ['DUA', 0, 82, 18, 80, 0.14, up(20)], ['DUA', 0, 76, 16, 160, 0.012, low], ['DVA', 0, 84, 30, 80, 0.02, low], ['DUJ', 0, 66, 15, 120, 0.035, low], ['DFA', 60, 150, 16, 100, 0.03], ['DVJ', 105, 165, 18, 150, 0.02, (f, _, m) => !m.pillars.some(p => p.owner === f.id)]],
+  craggex: [['DUA', 0, 76, 18, 90, 0.12, up(20)], ['DUA', 0, 70, 16, 180, 0.012, low], ['DUJ', 0, 62, 15, 110, 0.05, low], ['DFA', 90, 230, 16, 90, 0.03], ['DVA', 60, 210, 16, 90, 0.025, low], ['DFJ', 110, 240, 18, 100, 0.02], ['DVJ', 180, 420, 16, 100, 0.025]],
   briefkees: [['DUA', 0, 80, 18, 80, 0.12, up(20)], ['DUA', 0, 74, 16, 80, 0.05, low], ['DVA', 0, 62, 15, 100, 0.05, low], ['DFA', 80, 170, 15, 70, 0.028], ['DFJ', 110, 280, 16, 130, 0.03, low], ['DUJ', 20, 95, 24, 130, 0.03, low], ['DJA', 0, 100, 24, 100, 0.012], ['DVJ', 130, 900, 190, 60, 0.05, f => f.cash > 5 && f.hp < 380]],
   iamkaos: [['DUJ', 0, 85, 60, 135, 0.09, (f, o) => o.state !== 'hurt' && o.state !== 'dizzy' && o.state !== 'fall'], ['DUJ', 0, 900, 190, 380, 0.02, (f, _, m) => !f.giftT && m.fighters.some(o => o !== f && o.team === f.team && o.hp > 0)], ['DVJ', 0, 190, 80, 260, 0.04, f => !f.bubble],
-    ['DFA', 80, 330, 15, 110, 0.06], ['DVA', 45, 190, 40, 190, 0.1, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('ktotem'))], ['DUA', 90, 260, 17, 140, 0.08, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('kdisc'))], ['DJA', 130, 900, 190, 20, 0.02]],
+    ['DFA', 80, 330, 15, 110, 0.06], ['DVA', 45, 190, 40, 190, 0.1, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind === `ktotem${f.style}`)], ['DUA', 90, 260, 17, 140, 0.08, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('kdisc'))], ['DJA', 130, 900, 190, 20, 0.02], ['DJA', 110, 900, 190, 60, 0.03, (f, _, m) => m.shots.some(s => s.owner === f.id && s.kind === `ktotem${f.style}`)]],
   godschalk: [['DFA', 110, 290, 13, 190, 0.06], ['DUA', 130, 600, 120, 200, 0.055], ['DUJ', 150, 900, 190, 260, 0.05, hurt], ['DVA', 220, 900, 190, 160, 0.02, f => f.hp < 330], ['DVJ', 90, 230, 24, 80, 0.04], ['DJA', 0, 110, 40, 170, 0.045], ['DFJ', 0, 60, 14, 80, 0.05, low]],
 };
 
 /** How good he is. Everybody sees a blow only after `react` ticks, like a person, and presses the same buttons as a player;
  *  a better one reads more of them, uses every opening and carries on only when he hits. */
 const keys = (input: string, toward: number) => { const k = { D: Btn.defend, F: toward, U: Btn.up, V: Btn.down, A: Btn.attack, J: Btn.jump } as Record<string, number>; return [...input].map(c => k[c]); };
-const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', briefkees: 'DVA', godschalk: 'DFJ' }; // a guard does not help against these
+const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', craggex: 'DUJ', briefkees: 'DVA', godschalk: 'DFJ' }; // a guard does not help against these
 interface Head { react: number; guard: number; wary: number; punish: number; string: number; special: number }
 const GRUNT: Head = { react: 8, guard: 0.45, wary: 0.05, punish: 0.1, string: 0.5, special: 0 }, HERO: Head = { react: 5, guard: 0.75, wary: 0.2, punish: 0.3, string: 0.85, special: 0.3 }, CHIEF: Head = { react: 5, guard: 0.8, wary: 0.22, punish: 0.36, string: 0.9, special: 0.45 };
 const headOf = (f: Fighter) => { const c = CHARACTERS[f.char]; return c.boss ? CHIEF : c.grunt || f.summon ? GRUNT : HERO; };
@@ -139,6 +139,7 @@ function decide(m: Match, f: Fighter): number {
     if (f.move === (f.char === 'briefkees' ? 'overhead' : 'slash3')) return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(f.char === 'briefkees' ? 0.5 : 0.35) ? Btn.jump : 0;
     if (f.move === 'follow' || f.move === 'air1') return m.tick % 3 === 0 && ax < 110 && chance(0.6) ? Btn.attack : 0;
   }
+  if (f.state === 'move' && f.move === 'landslide') return f.landed && f.t > 9 && foe.y > 0 && ax < 80 && m.tick % 3 === 0 && chance(0.5) ? Btn.attack : 0;
   if (f.char === 'kries' && f.state === 'move') {
     if (f.move === 'launch' || f.move === 'chase' || f.move.startsWith('air')) return m.tick % 3 === 0 && ax < 110 && chance(0.6) ? Btn.attack : 0;
     if (f.landed && f.move !== 'slash5' && m.tick % 4 === 0 && ax < 60 && chance(0.12)) return Btn.attack | Btn.up;

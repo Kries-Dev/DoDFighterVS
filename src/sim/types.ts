@@ -81,7 +81,7 @@ export interface Shot {
 
 // Things that happened this tick, for the view and the sound. Never read by the simulation.
 export interface GameEvent {
-  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar' | 'cash' | 'spill' | 'jolt' | 'burn' | 'element' | 'gift' | 'bubble' | 'warp' | 'topple';
+  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar' | 'cash' | 'spill' | 'jolt' | 'burn' | 'element' | 'gift' | 'bubble' | 'warp' | 'topple' | 'spit';
   x: number; y: number; z: number;
   face: number; power: number; who: number;
   with?: string; // what did it: 'kries:slash3' for a blow, 'skull' for a shot

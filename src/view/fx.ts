@@ -36,6 +36,7 @@ const HERO: Record<string, [page: string, clip: string, light: [number, number, 
 
 const EL: [number, number, number][] = [[1, 0.5, 0.12], [0.5, 0.88, 1], [1, 0.9, 0.35]]; // fire, ice, lightning
 const LIT: [number, number, number][] = [[1, 0.5, 0.15], [0.35, 0.8, 1], [0.55, 0.65, 1]];
+HERO.karc = ['efx', '', LIT[2]]; HERO.kroot = ['efx', '', null]; HERO.kmini = ['efx', 'disc1', null]; HERO.spikeup = HERO.spike;
 for (const e of [0, 1, 2]) { HERO[`kblast${e}`] = HERO[`kdrop${e}`] = HERO[`kball${e}`] = ['efx', `ball${e}`, LIT[e]]; HERO[`kdisc${e}`] = ['efx', `disc${e}`, LIT[e]]; HERO[`ktotem${e}`] = ['efx', `totem${e}`, LIT[e]]; }
 HERO.kwhirl = ['efx', 'whirl', LIT[1]]; HERO.kzap = ['efx', 'bolt', LIT[2]];
 
@@ -171,13 +172,14 @@ export class Effects {
   private flash: { x: number; until: number; c: THREE.Vector3 } | null = null; private now = 0;
   private glowFor(x: number, dur: number, c: [number, number, number]) { this.flash = { x, until: this.now + dur, c: new THREE.Vector3(...c) }; }
   /** A straight line between two points: rope, or the track of a bullet. */
-  private stretch(x0: number, y0: number, x1: number, y1: number, wide: number, order: number, bullet: boolean) {
+  private stretch(x0: number, y0: number, x1: number, y1: number, wide: number, order: number, look: boolean | 2) {
     let q = this.lines[this.line++];
     if (!q) { q = quad(new THREE.ShaderMaterial({ ...BLEND, vertexShader: VERT, uniforms: { uHot: { value: 0 }, uLen: { value: 1 } }, fragmentShader: `uniform float uHot, uLen; varying vec2 vUv; void main(){ float d = abs(vUv.y * 2. - 1.); vec4 c;
+      if (uHot > 1.5) { float a = smoothstep(1., .1, d); c = vec4(mix(vec3(.25, .5, 1.), vec3(1., 1., .92), smoothstep(.5, .2, d)) * a, a * .4); } else
       if (uHot > .5) { float a = pow(vUv.x, 1.6) * smoothstep(1., .2, d); c = vec4(mix(vec3(1., .62, .15), vec3(1., 1., .9), smoothstep(.55, .1, d)) * a, a * .5); }
       else { float t = fract(vUv.x * uLen / 5. + d * .3); vec3 k = mix(vec3(.45, .30, .17), vec3(.80, .62, .38), step(.5, t)); c = vec4(mix(k, vec3(.05, .03, .05), smoothstep(.55, .7, d)), 1.); }
       gl_FragColor = c; }` }), order); this.group.add(q); this.lines.push(q); }
-    const m = q.material as THREE.ShaderMaterial, l = Math.hypot(x1 - x0, y1 - y0); m.uniforms.uHot.value = bullet ? 1 : 0; m.uniforms.uLen.value = l; q.visible = l > 1; q.renderOrder = order; q.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); q.scale.set(l, wide, 1); q.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+    const m = q.material as THREE.ShaderMaterial, l = Math.hypot(x1 - x0, y1 - y0); m.uniforms.uHot.value = look === 2 ? 2 : look ? 1 : 0; m.uniforms.uLen.value = l; q.visible = l > 1; q.renderOrder = order; q.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); q.scale.set(l, wide, 1); q.rotation.z = Math.atan2(y1 - y0, x1 - x0);
   }
   private splash(x: number, f: number, n: number, v: number, c: [number, number, number]) { for (let i = 0; i < n; i++) { if (this.bits.length >= BITS) this.bits.shift(); const a = 0.35 + Math.random() * 2.4; this.bits.push({ x: x + (Math.random() - 0.5) * 18, y: f, vx: Math.cos(a) * v, vy: Math.sin(a) * v * (0.5 + Math.random() * 0.7), g: 620, floor: f - 1, len: 3 + Math.random() * 3.5, wid: 0.9 + Math.random() * 0.8, rot: 0, spin: 0, life: 0.5, age: 0, c, aim: true }); } }
 
@@ -265,7 +267,7 @@ export class Effects {
         gx = x + s.face * 170; wide = 460; high = 230; power = 0.6 * end; if (this.emit > 0.018) { this.pop(x + s.face * 46, y + mid * d, (0.2 + 0.05 * Math.random()) * fat, 0.07); this.spray(2, x + s.face * (60 + Math.random() * 220), y + mid * d, f, s.face, 200, c, 7); } break; }
       case 'skull': p.set('skull', (t * 0.6) % 8, x, y + (44 + 3 * Math.sin(time * 9 + s.id)) * d, s.face, 0.175 * d); wide = 230; break;
       case 'angel': p.set('angel', (t * 0.4) % 7, x, y + (18 + 4 * Math.sin(time * 5 + s.id)) * d, 1, 0.115 * d); wide = 150; break;
-      case 'spike': { const k = Math.min(1, t / 3) * Math.min(1, (K.life - t) / 5); p.set('spikes', 0, x, y - 3, s.face, (78 / 571) * d, Math.max(0.03, k)); p.u.uSwap.value = s.team ? 11 : 0; if (s.team) this.tint(g, 0.2, 0.55, 1); wide = 120; high = 110; power = 0.4 * k; break; }
+      case 'spike': case 'spikeup': { const k = Math.min(1, t / 3) * Math.min(1, (K.life - t) / 5); p.set('spikes', 0, x, y - 3, s.face, (78 / 571) * d, Math.max(0.03, k)); p.u.uSwap.value = s.team ? 11 : 0; if (s.team) this.tint(g, 0.2, 0.55, 1); wide = 120; high = 110; power = 0.4 * k; break; }
       case 'boulder': p.set('boulder', 0, x, y + 20 * d, s.face, (58 / 504) * d); p.mesh.rotation.z = -s.face * t * 0.16; if (this.emit > 0.018) this.spray(1, x, y + 20, f, -s.face, 90, [0.36, 0.25, 0.16], 6, 0.3); break;
       case 'plates': { // the suit in pieces, thrown out all around
         const P: [string, number, number, number, number][] = [['horn', 6.4, 13.5, 0.3, 0.17], ['plate', -5.8, 10.5, 0.24, 0.14], ['plate', 7.4, 7.5, -0.3, 0.14], ['fist', 4, 9, 0.35, 0.13], ['fist', -7.2, 6.5, -0.32, 0.13], ['slab', -3, 13, 0.26, 0.13], ['slab', 2, 6, -0.2, 0.13], ['piston', -4.6, 8.6, 0.4, 0.12]];
@@ -274,7 +276,12 @@ export class Effects {
       case 'kblast0': case 'kblast1': case 'kblast2': p.set(clip, 0, x, y + 57 * d, s.face, (0.155 + 0.01 * Math.sin(t * 2.3)) * d * Math.min(1, 0.6 + t * 0.12)); p.u.uAlpha.value = end; wide = 150; high = 110; power = 0.4; break;
       case 'kdrop0': case 'kdrop1': case 'kdrop2': p.set(clip, 0, x, y + 10 * d, s.face, 0.155 * d); p.mesh.rotation.z = -s.face * 0.54; wide = 150; high = 110; power = 0.4; break;
       case 'kball0': case 'kball1': case 'kball2': p.set(clip, 0, x, y + 55 * d, s.face, (0.25 + 0.012 * Math.sin(t * 2.3)) * d); p.mesh.rotation.z = 0.05 * Math.sin(t * 1.7); break;
-      case 'kdisc0': case 'kdisc1': case 'kdisc2': { const still = t > (K.stop ?? 0), closing = K.last ? t - K.last.at : -1; p.set(clip, 0, x, y + (40 + (still ? 2 * Math.sin(time * 7) : 0)) * d, still && Math.floor(t / 2) % 2 ? (s.face > 0 ? -1 : 1) : s.face, 0.36 * d * (closing > 0 ? 1.25 : 1)); p.u.uFlash.value = closing > 0 && closing < 2.5 ? 0.6 : 0; p.u.uAlpha.value = end; break; }
+      case 'kmini': p.set('disc1', 0, x, y + 40 * d, Math.floor(t / 2) % 2 ? 1 : -1, 0.12 * d); p.u.uAlpha.value = end; break;
+      case 'karc': { // the current leaps over from the one it hit first
+        const o = at(s.aim ?? s.owner), od = depthScale(o.z), ax = o.x, ay = ground(o.z) + (o.y + 48) * od, by = y + 48 * d, n = 7, jag = (i: number, k: number) => (i === 0 || i === n ? 0 : Math.sin(i * 2.5 + k * 7.7 + Math.floor(t * 0.8) * 4.1) * 13 * d);
+        for (const k of [0, 1]) for (let i = 0; i < n; i++) this.stretch(ax + ((x - ax) * i) / n, ay + ((by - ay) * i) / n + jag(i, k), ax + ((x - ax) * (i + 1)) / n, ay + ((by - ay) * (i + 1)) / n + jag(i + 1, k), (k ? 7 : 13) * end, order + 40, 2);
+        wide = 220; high = 160; power = 0.6 * end; break; }
+      case 'kdisc0': case 'kdisc1': case 'kdisc2': { const still = t > (K.stop ?? 0), closing = K.last ? t - K.last.at : -1; p.set(clip, 0, x, y + (40 + (still ? 2 * Math.sin(time * 7) : 0)) * d, still && Math.floor(t / 2) % 2 ? (s.face > 0 ? -1 : 1) : s.face, (s.kind === 'kdisc2' ? 0.54 : 0.36) * d * (closing > 0 ? 1.25 : 1)); p.u.uFlash.value = closing > 0 && closing < 2.5 ? 0.6 : 0; p.u.uAlpha.value = end; break; }
       case 'ktotem0': case 'ktotem1': case 'ktotem2': { const up = Math.min(1, t / 7), k = up < 1 ? 1.1 * Math.sin(up * 1.9) : 1, down = Math.min(1, (K.life - t) / 8); p.set(clip, 0, x, y - 3 - 20 * (1 - down), s.face, (100 / 480) * d, Math.max(0.03, k * (0.3 + 0.7 * down))); p.u.uAlpha.value = down; p.u.uFlash.value = Math.max(0, 0.6 - t * 0.09); p.mesh.renderOrder = 100 + s.z; wide = 160; high = 150; power = 0.35;
         if (s.kind === 'ktotem0' && t > 12 && t < K.life - 6) { const q = this.extra(a), on = Math.min(1, (t - 12) / 7) * Math.min(1, (K.life - 6 - t) / 5); q.set('fire', (t * 0.6) % 8, x + s.face * (22 + 54 * on), y + (76 - 14 * on) * d, s.face, (118 / 426) * on * d, 1.2); q.mesh.rotation.z = -s.face * 0.3; q.mesh.renderOrder = order; gx = x + s.face * 70; wide = 330; power = 0.55 * on; } break; }
       case 'kwhirl': p.set('whirl', (t * 0.55) % 7, x, y - 4, s.face, (122 / 500) * d * Math.min(1, 0.4 + t * 0.12)); p.u.uAlpha.value = Math.min(1, (K.life - t) / 8) * 0.95; wide = 220; break;
@@ -283,7 +290,7 @@ export class Effects {
       case 'safe': { p.set('safe', 0, x, y + 38 * d, 1, 0.135 * d); p.mesh.rotation.z = 0.06 * Math.sin(s.id * 7); p.mesh.renderOrder = order + 20; const u = (g.material as THREE.ShaderMaterial).uniforms; g.visible = true; u.uKind.value = 1; u.uC.value.set(0, 0, 0.02); u.uK.value = Math.max(0.2, 0.8 - s.y / 330); g.position.set(x, f, 0); g.scale.set(110, 26, 1); return; }
     }
     if (!light) return;
-    const u = (g.material as THREE.ShaderMaterial).uniforms; if ((s.kind !== 'tornado' && s.kind !== 'spike') || !s.team) u.uC.value.set(...light); u.uK.value = power; g.position.set(gx, f + 20, 0); g.scale.set(wide, high, 1); this.glow = { x: gx, c: u.uC.value };
+    const u = (g.material as THREE.ShaderMaterial).uniforms; if ((s.kind !== 'tornado' && s.kind !== 'spike' && s.kind !== 'spikeup') || !s.team) u.uC.value.set(...light); u.uK.value = power; g.position.set(gx, f + 20, 0); g.scale.set(wide, high, 1); this.glow = { x: gx, c: u.uC.value };
     if (this.emit > 0.018 && s.kind !== 'beam' && s.kind !== 'ray') this.spray(1, gx + (Math.random() - 0.5) * wide * 0.4, y + Math.random() * 80, f, Math.random() < 0.5 ? -1 : 1, 90, [u.uC.value.x, u.uC.value.y, u.uC.value.z], 6, 0.9, 80);
   }
   /** One more drawing for this picture. */

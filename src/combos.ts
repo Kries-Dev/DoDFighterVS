@@ -13,9 +13,9 @@ export const STARTERS: Record<string, string[]> = {
   sjo: ['A A A A', 'rA DDA A', 'A A A A DFA'],
   jeth: ['A A DUA', 'A A DDA', 'rA DUA'],
   briefkees: ['DUA A A A', 'DUA jA A', 'DUA A A DDA A'],
-  iamkaos: ['DDA rA', 'DDA jA', 'DDA jA DUA A'],
-  cragg: ['A DUJ', 'A DUJ A A', 'A DUJ A DUJ'],
-  craggex: ['A A DUA', 'A A DUA DFA', 'A A A DUA A'],
+  iamkaos: ['DDA rA', 'DDA jA', 'DDA jA A'],
+  cragg: ['A A A DUA', 'A DUJ A A', 'A A A DFA'],
+  craggex: ['A A DUA', 'A A DUA A', 'A A DUA DUJ'],
 };
 
 /** Follows what somebody does in practice and says how far along each starter he is. */

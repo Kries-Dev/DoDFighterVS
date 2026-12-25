@@ -128,7 +128,7 @@ describe('SJO', () => {
     const hurt = (hold: number, block = false) => { const m = duel('sjo', 80); for (const k of 'D.V.') step(m, { 1: K[k] }); for (let i = 0; i < 95; i++) step(m, { 1: i <= hold ? Btn.jump : 0, 2: block ? Btn.defend : 0 }); return lost(m); };
     expect(hurt(70)).toBeGreaterThan(hurt(1) + 20); expect(hurt(1, true)).toBeLessThan(10); expect(hurt(70, true)).toBeGreaterThan(50);
   });
-  it('slips a blow and answers', () => { const m = duel('sjo', 60); play(m, 'DJA', 1); step(m, { 2: Btn.attack }); play(m, '', 45); expect(m.fighters[0].hp).toBe(500); expect(lost(m)).toBeGreaterThan(40); });
+  it('slips a blow and answers', () => { const m = duel('sjo', 60); play(m, 'DJA', 1); step(m, { 2: Btn.attack }); play(m, '', 45); expect(m.fighters[0].hp).toBe(CHARACTERS.sjo.hp); expect(lost(m)).toBeGreaterThan(40); });
 });
 
 describe('Jeth', () => {
@@ -188,6 +188,15 @@ describe('CraggHack', () => {
     const b = m.fighters[1], busy = () => { a.state = 'move'; a.move = 'stomp'; a.t = 14; a.freeze = 0; b.state = 'idle'; b.freeze = 0; b.x = a.x + 55; b.y = 0; b.face = -1; }; busy(); blow(); expect(a.state).toBe('move'); expect(a.grit).toBeGreaterThan(0); busy(); blow(); expect(a.state).not.toBe('move');
     const c = duel('cragg', 300), o = c.fighters[0]; o.grit = 39; o.gritT = 5; run(c, 6); expect(o.grit).toBe(0);
     const s = duel('cragg', 60); s.fighters[1].face = -1; for (let i = 0; i < 8; i++) step(s, { 2: i === 0 ? Btn.attack : 0 }); expect(s.fighters[0].state).toBe('hurt');
+  });
+  it('three blows in a row are a true combo, and the horn catches him after it', () => {
+    const m = duel('cragg', 52), o = m.fighters[1]; const how: string[] = []; for (let i = 0; i < 110; i++) { const a = m.fighters[0]; step(m, { 1: a.move === 'slash3' || how.includes('cragg:slash3') ? [64, 0, 4, 0, 16, 0][i % 6] : i % 3 === 0 ? Btn.attack : 0, 2: o.hp < 500 ? Btn.defend : 0 }); for (const e of m.events) if (e.who === 2 && (e.kind === 'hit' || e.kind === 'knock')) how.push(e.with!); } expect(how.slice(0, 4)).toEqual(['cragg:slash1', 'cragg:slash2', 'cragg:slash3', 'cragg:hornup']);
+  });
+  it('Cragg EX: the crack carries him along, the boulder hits twice, the suplex lands behind him, the leg slam follows the uppercut', () => {
+    const ex = (gap: number, keys: string, n: number, more: (i: number) => number = () => 0) => { const m = duel('cragg', gap); m.fighters[0].char = 'craggex'; const how: string[] = []; for (let i = 0; i < n; i++) { step(m, { 1: i < keys.length * 2 ? (i % 2 ? 0 : ({ D: 64, F: 2, U: 4, V: 8, A: 16, J: 32 } as Record<string, number>)[keys[i / 2]]) : more(i) }); for (const e of m.events) if (e.who === 2 && (e.kind === 'hit' || e.kind === 'knock')) how.push(e.with!); } return { m, how }; };
+    expect(ex(60, 'DVA', 60).how.length).toBeGreaterThanOrEqual(6); expect(ex(230, 'DVJ', 70).how).toEqual(['boulder', 'boulder']);
+    const s = ex(46, 'DUJ', 32); expect(s.how).toEqual(['throw']); expect(s.m.fighters[1].x).toBeLessThan(s.m.fighters[0].x); const l = ex(46, 'DUA', 60, i => (i % 3 ? 0 : Btn.attack)); expect(l.how).toContain('throw');
+    const d = duel('cragg', 150), o = d.fighters[1]; d.fighters[0].char = 'craggex'; o.state = 'lie'; o.t = -40; let top = 0; for (let i = 0; i < 60; i++) { step(d, { 1: i < 6 ? (i % 2 ? 0 : [64, 2, 32][i / 2]) : 0 }); top = Math.max(top, o.y); } expect(top).toBeGreaterThan(30);
   });
   it('sheds his armor at half health and not before', () => {
     const m = duel('cragg', 90); const a = m.fighters[0]; const no = play(m, 'DJA', 50); expect(no).toContain('nomp:1'); expect(a.char).toBe('cragg');

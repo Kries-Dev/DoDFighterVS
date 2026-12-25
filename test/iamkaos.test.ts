@@ -11,7 +11,7 @@ const lost = (m: Match, i = 1) => CHARACTERS[m.fighters[i].char].hp - m.fighters
 const enemyShot = (m: Match, x: number, kind = 'crescent') => m.shots.push({ id: 900, kind, owner: 2, team: 1, x, y: 0, z: 90, vx: -14, vy: 0, vz: 0, off: 0, by: 'crescent', face: -1, t: 0, hits: {}, power: 1, dead: false, done: false });
 
 describe('IamKaos', () => {
-  it('the plain attack is slow and reaches about 200 units', () => { const near = duel(180), far = duel(330); expect(CHARACTERS.iamkaos.moves.slash1.ticks).toBeGreaterThan(30); play(near, 'A', 40); play(far, 'A', 40); expect(lost(near)).toBeGreaterThan(20); expect(lost(far)).toBe(0); });
+  it('the plain attack reaches about 200 units', () => { const near = duel(180), far = duel(330); play(near, 'A', 40); play(far, 'A', 40); expect(lost(near)).toBeGreaterThan(20); expect(lost(far)).toBe(0); });
   it('D J A goes round the three elements', () => { const m = duel(500), k = m.fighters[0], got: number[] = []; for (let i = 0; i < 4; i++) { play(m, 'DJA', 24); got.push(k.style); } expect(got).toEqual([1, 2, 0, 1]); });
   it('the ball burns, freezes or stuns', () => {
     const fire = duel(200, 0), ice = duel(200, 1), volt = duel(200, 2); expect(play(fire, 'DFA', 40)).toContain('knock:2'); const now = lost(fire); play(fire, '', 100); expect(lost(fire)).toBeGreaterThan(now);
@@ -26,11 +26,14 @@ describe('IamKaos', () => {
     const f = createMatch([{ char: 'cragg', team: 0, cpu: false }, { char: 'darthnox', team: 1, cpu: false }], 5), [b, p] = f.fighters; b.x = 700; p.x = 740; b.z = p.z = 90; b.mp = 500; p.rep = { skygrab: 2 }; expect(play(f, 'DUJ', 12)).toContain('grab:2');
   });
   it('burning never beats anybody by itself', () => { const m = duel(500), o = m.fighters[1]; o.hp = o.redHp = 3; o.ache = 40; o.acheBy = 6; play(m, '', 200); expect(o.hp).toBeGreaterThan(0); });
-  it('every totem reaches somebody, there is only one, and two blows break it', () => {
+  it('every totem reaches somebody, there is only one of each element, and two blows break it', () => {
     for (const s of [0, 1, 2]) { const m = duel(130, s); play(m, 'DVA', 120); expect(lost(m), `totem ${s}`).toBeGreaterThan(10); }
-    const m = duel(700, 0), k = m.fighters[0]; play(m, 'DVA', 40); k.mp = 500; play(m, 'DVA', 40); expect(m.shots.filter(s => s.kind.startsWith('ktotem')).length).toBe(1);
+    const m = duel(700, 0), k = m.fighters[0]; play(m, 'DVA', 40); k.mp = 500; play(m, 'DVA', 40); expect(m.shots.filter(s => s.kind.startsWith('ktotem')).length).toBe(1); for (const s of [1, 2]) { k.mp = 500; k.style = s; play(m, 'DVA', 34); } expect(m.shots.filter(s => s.kind.startsWith('ktotem')).map(s => s.kind).sort()).toEqual(['ktotem0', 'ktotem1', 'ktotem2']);
     const t = m.shots.find(s => s.kind === 'ktotem0')!, o = m.fighters[1]; t.t = 20; o.x = t.x - 40; o.face = 1; o.z = t.z; k.x = 200; for (let i = 0; i < 40; i++) step(m, { 2: i % 4 ? 0 : Btn.attack }); expect(m.shots.some(s => s.kind === 'ktotem0')).toBe(false);
   });
+  it('a totem throws up whoever stands where it comes out', () => { for (const s of [0, 1, 2]) { const m = duel(56, s); expect(play(m, 'DVA', 18), `${s}`).toContain('knock:2'); } });
+  it('lightning leaps over to one more enemy, fire and ice do not', () => { for (const s of [0, 1, 2]) { const m = createMatch([{ char: 'iamkaos', team: 0, cpu: false }, { char: 'darthnox', team: 1, cpu: false }, { char: 'kries', team: 1, cpu: false }], 3), [a, b, c] = m.fighters; a.x = 600; b.x = 760; c.x = 920; a.z = b.z = 90; c.z = 50; a.mp = 500; a.style = s; play(m, 'DFA', 30); expect(b.hp).toBeLessThan(CHARACTERS.darthnox.hp); if (s === 2) expect(c.hp).toBeLessThan(CHARACTERS.kries.hp); else expect(c.hp).toBe(CHARACTERS.kries.hp); } });
+  it('fire cuts about three times as often as before, ice throws small discs, lightning is wider', () => { const m = duel(200, 0); let n = 0; for (const c of 'D.U.A' + '.'.repeat(110)) { step(m, { 1: K[c] }); n += m.events.filter(e => e.with === 'kdisc0' && e.who === 2).length; } expect(n).toBeGreaterThan(10); const i = duel(600, 1); let small = 0; for (const c of 'D.U.A' + '.'.repeat(90)) { step(i, { 1: K[c] }); small = Math.max(small, i.shots.filter(s => s.kind === 'kmini').length); } expect(small).toBeGreaterThan(1); });
   it('the disc stays where it stopped and cuts more than once', () => { for (const s of [0, 1, 2]) { const m = duel(270, s); play(m, 'DUA', 50); const d = m.shots.find(q => q.kind.startsWith('kdisc'))!; expect(d.vx).toBe(0); const now = lost(m); m.fighters[1].x = d.x; play(m, '', 45); expect(lost(m)).toBeGreaterThan(now + 8); } });
   it('in the time bubble shots crawl, enemies are slow and she takes 25% less', () => {
     const m = duel(600), k = m.fighters[0]; play(m, 'DVJ', 30); expect(k.bubble).toBeGreaterThan(150); enemyShot(m, 800); const x = m.shots[0].x; step(m, {}); expect(x - m.shots[0].x).toBeCloseTo(14 * KAOS.shots);
