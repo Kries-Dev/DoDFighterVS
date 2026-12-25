@@ -59,6 +59,7 @@ export interface Move {
   next?: { move: string; from: number; pays?: boolean };  // pressing attack chains into this
   up?: { move: string; from: number };    // attack with up held goes on into this
   turns?: number;                         // tick at which he turns round
+  once?: { push: number; lift: number };  // in one combo it throws up a single time; after that it only sends away like this
   chase?: { move: string; from: number; jump?: boolean }; // jump: only with jump; after a hit, attack or jump follows the victim into the air
   faces?: boolean;                        // turns to the nearest foe after trading places
   cancel?: { input: string; from: number; to: number }[];
@@ -109,6 +110,7 @@ export interface Character {
   walk: number; walkZ: number; run: number; runZ: number;
   jumpV: number; jumpVx: number; jumpVz: number; dashV: number; dashVx: number;
   boss?: boolean;                         // more health and a better head, but every blow stops him like anybody else
+  grit?: number;                          // this much damage does not stop a move of his; whole again after a while without being hit
   form?: string;                          // what this fighter turns into another one for: not chosen in the menu
   grunt?: boolean;                        // an enemy of stage mode, not a hero
   far?: { move: string; gap: number };    // attack with nobody closer than this
@@ -137,7 +139,7 @@ export const SHOTS: Record<string, ShotKind> = {
   dagger: { vx: 15, life: 19, dmg: 9, stagger: 14, push: 3, lift: 0, box: [-26, 22, 38, 62], z: 14, pierce: false, every: 99, clash: true },
   rift: { vx: 0, life: 26, from: 8, dmg: 34, stagger: 90, push: 13, lift: 9, box: [-135, 135, 0, 84], z: 22, pierce: true, every: 99 },
   // Mathilde
-  pole: { vx: 0, life: 17, follow: true, grow: 6, dmg: 32, stagger: 30, push: 5, lift: 0, box: [30, 210, 32, 74], z: 14, pierce: true, every: 99 },
+  pole: { vx: 0, life: 17, follow: true, grow: 6, dmg: 32, stagger: 30, push: 5, lift: 0, box: [26, 206, 26, 66], z: 14, pierce: true, every: 99 },
   staff: { vx: 10, life: 58, homing: 2.1, dmg: 40, stagger: 90, push: 11, lift: 8, box: [-30, 30, 14, 74], z: 18, pierce: false, every: 99, clash: true },
   tornado: { vx: 4.5, life: 40, dmg: 36, stagger: 90, push: 1.5, lift: 19, box: [-42, 42, 0, 125], z: 26, pierce: true, every: 99 },
   // Cod1eh
@@ -178,14 +180,14 @@ export const SHOTS: Record<string, ShotKind> = {
   rubble: { vx: 0, life: 12, dmg: 36, stagger: 90, push: 13, lift: 9, box: [-78, 78, 0, 110], z: 34, pierce: true, every: 99 },
   plates: { vx: 0, life: 22, dmg: 50, stagger: 90, push: 18, lift: 10, box: [-125, 125, 0, 130], z: 46, pierce: true, every: 99 },
   // Cragg EX
-  spike: { vx: 0, life: 20, dmg: 24, stagger: 90, push: 3, lift: 10, box: [-28, 28, 0, 74], z: 20, pierce: true, every: 99 },
-  crater: { vx: 0, life: 12, dmg: 34, stagger: 90, push: 12, lift: 10, box: [-88, 88, 0, 30], z: 36, pierce: true, every: 99 },
-  boulder: { vx: 14, vy: 4.5, g: 0.75, life: 60, dmg: 52, stagger: 90, push: 16, lift: 8, box: [-30, 30, -6, 44], z: 22, pierce: true, every: 99 },
+  spike: { vx: 0, life: 20, dmg: 30, stagger: 90, push: 3, lift: 10, box: [-28, 28, 0, 74], z: 20, pierce: true, every: 99 },
+  crater: { vx: 0, life: 12, dmg: 42, stagger: 90, push: 12, lift: 10, box: [-88, 88, 0, 30], z: 36, pierce: true, every: 99 },
+  boulder: { vx: 14, vy: 4.5, g: 0.75, life: 60, dmg: 65, stagger: 90, push: 16, lift: 8, box: [-30, 30, -6, 44], z: 22, pierce: true, every: 99 },
   // BriefKees
   case: { vx: 14, life: 12, dmg: 34, stagger: 90, push: 10, lift: 8, box: [-22, 22, 18, 66], z: 17, pierce: false, every: 99, cash: 3 },
-  crash1: { vx: 0, life: 10, dmg: 34, stagger: 90, push: 8, lift: 10, box: [-46, 48, 0, 60], z: 22, pierce: true, every: 99, cash: 2 },
-  crash2: { vx: 0, life: 11, dmg: 50, stagger: 90, push: 9, lift: 12, box: [-58, 62, 0, 74], z: 27, pierce: true, every: 99, cash: 3 },
-  crash3: { vx: 0, life: 12, dmg: 72, stagger: 90, push: 11, lift: 15, box: [-70, 78, 0, 90], z: 32, pierce: true, every: 99, cash: 4 },
+  crash1: { vx: 0, life: 10, dmg: 42, stagger: 90, push: 8, lift: 10, box: [-55, 58, 0, 60], z: 22, pierce: true, every: 99, cash: 2 },
+  crash2: { vx: 0, life: 11, dmg: 62, stagger: 90, push: 9, lift: 12, box: [-70, 74, 0, 74], z: 27, pierce: true, every: 99, cash: 3 },
+  crash3: { vx: 0, life: 12, dmg: 90, stagger: 90, push: 11, lift: 15, box: [-84, 94, 0, 90], z: 32, pierce: true, every: 99, cash: 4 },
   // IamKaos: 0 fire, 1 ice, 2 lightning
   kblast0: { vx: 12, life: 17, dmg: 32, stagger: 40, push: 13, lift: 0, burn: 0.2, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
   kblast1: { vx: 12, life: 17, dmg: 32, stagger: 40, push: 13, lift: 0, chill: 50, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
@@ -322,39 +324,43 @@ const kries: Character = {
 // Jester with a bo staff: the fastest, fragile, lives in the air.
 const vault: Move = { ticks: 60, mp: 20, air: true, swing: [1], leap: { at: 1, vy: 14, vx: 9 }, next: { move: 'launcher', from: 4 }, cancel: [{ input: 'DDA', from: 3, to: 40 }, { input: 'DJA', from: 3, to: 40 }], hits: [] };
 const launcher: Move = { ticks: 20, air: true, swing: [2], leap: { at: 1, vy: 5, vx: 4 }, jump: { move: 'vault2', from: 8 },
-  hits: [{ from: 3, to: 9, box: [-14, 88, -40, 100], z: 20, dmg: 26, stagger: 90, push: 4, lift: 13, stop: 5 }] };
+  hits: [{ from: 3, to: 9, box: [-14, 88, -34, 90], z: 20, dmg: 26, stagger: 90, push: 4, lift: 13, stop: 5 }] };
 const mathilde: Character = {
   name: 'Mathilde',
   hp: 500, mp: 500,
-  walk: 7, walkZ: 3.4, run: 13.5, runZ: 2.3, step: 13,
+  walk: 7, walkZ: 3.4, run: 13.5, runZ: 2.3, step: 13, tall: 66,
   jumpV: 17, jumpVx: 10, jumpVz: 3.8, dashV: 11, dashVx: 21,
   armor: 1.08,
   moves: {
     slash1: { ticks: 11, swing: [2], next: { move: 'slash2', from: 5 }, drive: [{ from: 1, to: 3, vx: 4 }],
-      hits: [{ from: 3, to: 5, box: [0, 90, 14, 88], dmg: 28, stagger: 20, push: 3, stop: 3 }] },
+      hits: [{ from: 3, to: 5, box: [0, 76, 12, 75], dmg: 28, stagger: 20, push: 3, stop: 3 }] },
     slash2: { ticks: 11, swing: [2], next: { move: 'slash3', from: 5 }, drive: [{ from: 1, to: 3, vx: 4 }],
-      hits: [{ from: 3, to: 5, box: [0, 100, 28, 70], dmg: 28, stagger: 16, push: 3, stop: 3 }] },
+      hits: [{ from: 3, to: 5, box: [0, 85, 24, 60], dmg: 28, stagger: 16, push: 3, stop: 3 }] },
     slash3: { ticks: 20, swing: [4], drive: [{ from: 2, to: 6, vx: 5 }],
-      hits: [{ from: 5, to: 9, box: [0, 88, 0, 104], dmg: 50, stagger: 90, push: 15, lift: 8, stop: 9 }] },
+      hits: [{ from: 5, to: 9, box: [0, 75, 0, 88], dmg: 50, stagger: 90, push: 15, lift: 8, stop: 9 }] },
     runSlash: { ticks: 22, swing: [2], drive: [{ from: 0, to: 9, vx: 13 }],
-      hits: [{ from: 3, to: 10, box: [0, 104, 20, 74], dmg: 54, stagger: 90, push: 17, lift: 7, stop: 9 }] },
-    airSlash: { ticks: 18, air: true, swing: [3], hits: [{ from: 3, to: 10, box: [-16, 84, -14, 96], dmg: 40, stagger: 44, push: 5, stop: 4 }] },
-    dashSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 3, to: 12, box: [-10, 88, -10, 96], dmg: 52, stagger: 90, push: 17, lift: 8, stop: 9 }] },
+      hits: [{ from: 3, to: 10, box: [0, 88, 17, 63], dmg: 54, stagger: 90, push: 17, lift: 7, stop: 9 }] },
+    airSlash: { ticks: 18, air: true, swing: [3], hits: [{ from: 3, to: 10, box: [-14, 71, -12, 82], dmg: 40, stagger: 44, push: 5, stop: 4 }] },
+    dashSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 3, to: 12, box: [-8, 75, -8, 82], dmg: 52, stagger: 90, push: 17, lift: 8, stop: 9 }] },
     // D > A, then jump, then attack, then jump ...
     extend: { ticks: 30, mp: 50, swing: [5], shots: [{ at: 6, kind: 'pole', x: 0, y: 0 }], jump: { move: 'vault', from: 9 }, hits: [] },
     vault, launcher, vault2: { ...vault, next: { move: 'launcher2', from: 4 } }, launcher2: { ...launcher, jump: undefined },
     // D v A
     whirl: { ticks: 46, mp: 60, swing: [4, 10, 16, 22, 28, 34], drive: [{ from: 3, to: 34, vx: 3.2 }], jump: { move: 'vault', from: 37 },
-      hits: [{ from: 4, to: 33, box: [-20, 88, 0, 94], z: 20, dmg: 11, stagger: 7, push: 2, every: 4, stop: 1 },
-             { from: 35, to: 39, box: [-10, 92, 0, 110], z: 22, dmg: 34, stagger: 90, push: 5, lift: 14, stop: 9 }] },
+      hits: [{ from: 4, to: 33, box: [-17, 75, 0, 80], z: 20, dmg: 11, stagger: 7, push: 2, every: 4, stop: 1 },
+             { from: 35, to: 39, box: [-8, 78, 0, 94], z: 22, dmg: 34, stagger: 90, push: 5, lift: 14, stop: 9 }] },
     toss: { ticks: 26, mp: 120, swing: [7], shots: [{ at: 9, kind: 'staff', x: 40, y: 0 }], hits: [] },
     twister: { ticks: 34, mp: 160, swing: [4, 10, 16], shots: [{ at: 14, kind: 'tornado', x: 52, y: 0 }], hits: [] },
     double: { ticks: 34, mp: 250, swing: [4, 12], summon: { at: 20, hp: 50, ticks: 420 }, hits: [] },
+    // D > J: over backwards with one leg out, up and forward
+    flipkick: { ticks: 60, mp: 50, air: true, swing: [5, 11], invuln: [2, 8], leap: { at: 4, vy: 12.5, vx: 6.5 },
+      hits: [{ from: 5, to: 9, box: [-8, 62, -4, 92], z: 18, dmg: 26, stagger: 90, push: 5, lift: 14, stop: 6 },
+             { from: 11, to: 16, box: [-12, 62, -10, 92], z: 18, dmg: 26, stagger: 90, push: 11, lift: 8, stop: 7 }] },
     // D J A
     dive: { ticks: 60, mp: 40, air: true, swing: [8], leap: { at: 2, vy: 15, vx: 6 }, plunge: { at: 9, vy: -13, vx: 14 },
-      hits: [{ from: 9, to: 60, box: [0, 74, -34, 56], z: 18, dmg: 50, stagger: 90, push: 13, lift: 8, stop: 8 }] },
+      hits: [{ from: 9, to: 60, box: [0, 63, -29, 48], z: 18, dmg: 50, stagger: 90, push: 13, lift: 8, stop: 8 }] },
   },
-  specials: { DFA: 'extend', DUA: 'toss', DDA: 'whirl', DUJ: 'twister', DDJ: 'double', DJA: 'dive' },
+  specials: { DFJ: 'flipkick', DFA: 'extend', DUA: 'toss', DDA: 'whirl', DUJ: 'twister', DDJ: 'double', DJA: 'dive' },
 };
 
 // Ninja: stars from afar, the hidden blade up close, and ways to get behind you.
@@ -544,7 +550,7 @@ const jeth: Character = {
 // A quarryman in a mining suit. The slowest and the hardest to bring down; the ground fights with him.
 const cragg: Character = {
   name: 'CraggHack',
-  hp: 650, mp: 500,
+  hp: 650, mp: 500, grit: 39,
   walk: 4.7, walkZ: 2.5, run: 8.8, runZ: 1.5, step: 9, tall: 94,
   jumpV: 15, jumpVx: 7.5, jumpVz: 2.9, dashV: 10, dashVx: 15,
   armor: 0.9,
@@ -594,38 +600,38 @@ const craggex: Character = {
   moves: {
     awake: { ticks: 30, invuln: [0, 26], sounds: [[3, 'roar']], hits: [] },
     slash1: { ticks: 11, swing: [2], next: { move: 'slash2', from: 5 }, drive: [{ from: 1, to: 3, vx: 5 }],
-      hits: [{ from: 3, to: 5, box: [0, 76, 34, 80], dmg: 23, stagger: 16, push: 3, stop: 3 }] },
+      hits: [{ from: 3, to: 5, box: [0, 76, 34, 80], dmg: 29, stagger: 16, push: 3, stop: 3 }] },
     slash2: { ticks: 12, swing: [2], next: { move: 'slash3', from: 6 }, drive: [{ from: 1, to: 4, vx: 5 }],
-      hits: [{ from: 3, to: 6, box: [0, 80, 34, 80], dmg: 25, stagger: 13, push: 3, stop: 3 }] },
+      hits: [{ from: 3, to: 6, box: [0, 80, 34, 80], dmg: 31, stagger: 13, push: 3, stop: 3 }] },
     slash3: { ticks: 15, swing: [2], next: { move: 'slash4', from: 8 }, drive: [{ from: 2, to: 5, vx: 5 }],
-      hits: [{ from: 4, to: 7, box: [0, 76, 30, 86], dmg: 27, stagger: 12, push: 3, stop: 4 }] },
+      hits: [{ from: 4, to: 7, box: [0, 76, 30, 86], dmg: 34, stagger: 12, push: 3, stop: 4 }] },
     slash4: { ticks: 25, swing: [5], drive: [{ from: 4, to: 8, vx: 6 }],
-      hits: [{ from: 6, to: 10, box: [0, 72, 20, 92], dmg: 46, stagger: 90, push: 15, lift: 8, stop: 11 }] },
+      hits: [{ from: 6, to: 10, box: [0, 72, 20, 92], dmg: 58, stagger: 90, push: 15, lift: 8, stop: 11 }] },
     runSlash: { ticks: 25, swing: [3], drive: [{ from: 0, to: 10, vx: 14 }],
-      hits: [{ from: 4, to: 11, box: [0, 84, 20, 84], dmg: 52, stagger: 90, push: 18, lift: 8, stop: 10 }] },
+      hits: [{ from: 4, to: 11, box: [0, 84, 20, 84], dmg: 65, stagger: 90, push: 18, lift: 8, stop: 10 }] },
     airSlash: { ticks: 20, air: true, swing: [3],
-      hits: [{ from: 3, to: 11, box: [-8, 72, -14, 80], dmg: 40, stagger: 60, push: 8, lift: 6, stop: 5 }] },
+      hits: [{ from: 3, to: 11, box: [-8, 72, -14, 80], dmg: 50, stagger: 60, push: 8, lift: 6, stop: 5 }] },
     dashSlash: { ticks: 22, air: true, swing: [3],
-      hits: [{ from: 3, to: 13, box: [-8, 76, -14, 80], dmg: 58, stagger: 90, push: 17, lift: 8, stop: 10 }] },
+      hits: [{ from: 3, to: 13, box: [-8, 76, -14, 80], dmg: 72, stagger: 90, push: 17, lift: 8, stop: 10 }] },
     // D > A: head down, straight through
     rush: { ticks: 36, mp: 80, swing: [4, 10, 16], drive: [{ from: 3, to: 18, vx: 15 }],
-      hits: [{ from: 4, to: 15, box: [0, 80, 10, 86], z: 20, dmg: 13, stagger: 14, push: 13, every: 4, stop: 2 },
-             { from: 17, to: 21, box: [0, 92, 10, 86], z: 20, dmg: 36, stagger: 90, push: 20, lift: 8, stop: 11 }] },
+      hits: [{ from: 4, to: 15, box: [0, 80, 10, 86], z: 20, dmg: 16, stagger: 14, push: 13, every: 4, stop: 2 },
+             { from: 17, to: 21, box: [0, 92, 10, 86], z: 20, dmg: 45, stagger: 90, push: 20, lift: 8, stop: 11 }] },
     // D v A: a crack runs away from his fist
     fault: { ticks: 32, mp: 80, swing: [7], shots: [0, 1, 2, 3].map(i => ({ at: 11 + i * 3, kind: 'spike', x: 58 + i * 46, y: 0 })), hits: [] },
     // D ^ A
     landslide: { ticks: 40, mp: 80, air: true, swing: [5], invuln: [2, 9], leap: { at: 6, vy: 14.5, vx: 4 },
-      hits: [{ from: 5, to: 9, box: [-8, 74, -6, 124], z: 20, dmg: 36, stagger: 90, push: 4, lift: 16, stop: 7 },
-             { from: 12, to: 16, box: [-10, 78, -6, 124], z: 20, dmg: 24, stagger: 90, push: 6, lift: 9, stop: 5 }] },
+      hits: [{ from: 5, to: 9, box: [-8, 74, -6, 124], z: 20, dmg: 45, stagger: 90, push: 4, lift: 16, stop: 7 },
+             { from: 12, to: 16, box: [-10, 78, -6, 124], z: 20, dmg: 30, stagger: 90, push: 6, lift: 9, stop: 5 }] },
     // D > J
     meteor: { ticks: 60, mp: 90, air: true, swing: [12], leap: { at: 3, vy: 16, vx: 7 }, plunge: { at: 13, vy: -17, vx: 11 }, lands: { at: 0, kind: 'crater', x: 14, y: 0 },
-      hits: [{ from: 13, to: 60, box: [0, 58, -20, 60], z: 18, dmg: 26, stagger: 90, push: 5, lift: 5, stop: 4 }] },
+      hits: [{ from: 13, to: 60, box: [0, 58, -20, 60], z: 18, dmg: 32, stagger: 90, push: 5, lift: 5, stop: 4 }] },
     // D v J: tears a piece out of the street
     boulder: { ticks: 38, mp: 90, sounds: [[6, 'dig']], swing: [19], shots: [{ at: 21, kind: 'boulder', x: 34, y: 78 }], hits: [] },
     // D ^ J
     avalanche: { ticks: 46, mp: 130, swing: [4, 8, 12, 16, 20, 27], drive: [{ from: 3, to: 24, vx: 4 }, { from: 25, to: 30, vx: 9 }],
-      hits: [{ from: 4, to: 23, box: [0, 80, 20, 86], z: 19, dmg: 13, stagger: 11, push: 4, every: 4, stop: 2 },
-             { from: 28, to: 32, box: [0, 90, 10, 90], z: 20, dmg: 44, stagger: 90, push: 21, lift: 9, stop: 13 }] },
+      hits: [{ from: 4, to: 23, box: [0, 80, 20, 86], z: 19, dmg: 16, stagger: 11, push: 4, every: 4, stop: 2 },
+             { from: 28, to: 32, box: [0, 90, 10, 90], z: 20, dmg: 55, stagger: 90, push: 21, lift: 9, stop: 13 }] },
   },
   specials: { DFA: 'rush', DDA: 'fault', DUA: 'landslide', DFJ: 'meteor', DDJ: 'boulder', DUJ: 'avalanche' },
 };
@@ -745,12 +751,12 @@ const briefkees: Character = {
   armor: 0.9,
   moves: {
     slash1: { ticks: 14, swing: [2], next: { move: 'slash2', from: 6 }, drive: [{ from: 1, to: 4, vx: 4 }],
-      hits: [{ from: 3, to: 6, box: [0, 72, 25, 71], dmg: 28, stagger: 21, push: 4, stop: 4 }] },
+      hits: [{ from: 3, to: 6, box: [0, 72, 25, 71], dmg: 25, stagger: 21, push: 4, stop: 4 }] },
     slash2: { ticks: 17, swing: [3], next: { move: 'slash3', from: 8 }, drive: [{ from: 2, to: 5, vx: 5 }],
-      hits: [{ from: 4, to: 7, box: [0, 76, 18, 71], z: 18, dmg: 33, stagger: 16, push: 2, stop: 5 }] },
-    // the launcher: straight up, and jump goes after him for two blows in the air
-    slash3: { ticks: 30, swing: [6], cash: 1, drive: [{ from: 4, to: 9, vx: 5 }], chase: { move: 'follow', from: 9, jump: true },
-      hits: [{ from: 8, to: 12, box: [0, 74, 0, 102], z: 18, dmg: 54, stagger: 90, push: 1.2, lift: 17, stop: 11 }] },
+      hits: [{ from: 4, to: 7, box: [0, 76, 18, 71], z: 18, dmg: 30, stagger: 16, push: 2, stop: 5 }] },
+    // a straight from the shoulder: away with him
+    slash3: { ticks: 30, swing: [6], cash: 1, drive: [{ from: 4, to: 9, vx: 6 }],
+      hits: [{ from: 8, to: 12, box: [0, 88, 20, 80], z: 18, dmg: 49, stagger: 90, push: 18, lift: 8, stop: 11 }] },
     follow: { ticks: 60, air: true, leap: { at: 1, vy: 15, vx: 2.6 }, next: { move: 'air1', from: 4 }, hits: [] },
     air1: { ticks: 20, air: true, swing: [1], next: { move: 'air2', from: 7 }, hits: [{ from: 3, to: 7, box: [-13, 74, -29, 104], z: 22, dmg: 22, stagger: 90, push: 3, lift: 9, stop: 5, float: 7 }] },
     air2: { ticks: 34, air: true, swing: [3], cash: 1, hits: [{ from: 5, to: 11, box: [-13, 76, -40, 99], z: 22, dmg: 36, stagger: 90, push: 6, lift: 1, spike: 15, stop: 10 }] },
@@ -762,11 +768,11 @@ const briefkees: Character = {
       hits: [{ from: 5, to: 15, box: [-5, 72, -13, 72], z: 18, dmg: 52, stagger: 90, push: 15, lift: 8, stop: 10 }] },
     // D > A
     throwcase: { ticks: 30, mp: 60, swing: [9], shots: [{ at: 11, kind: 'case', x: 36, y: 0 }], hits: [] },
-    // D ^ A: up and over to the other side; he turns round in time to go on
-    overhead: { ticks: 25, mp: 70, swing: [8], cash: 2, invuln: [4, 9], drive: [{ from: 4, to: 8, vx: 4 }],
+    // D ^ A: up and over to the other side, and jump goes after him for two blows in the air. Once per combo: the next one only sends him away
+    overhead: { ticks: 25, mp: 70, once: { push: 14, lift: 7 }, chase: { move: 'follow', from: 13, jump: true }, swing: [8], cash: 2, invuln: [4, 9], drive: [{ from: 4, to: 8, vx: 4 }],
       hits: [{ from: 9, to: 14, box: [-5, 71, 0, 109], z: 20, dmg: 52, stagger: 90, push: 2.8, lift: 18.5, behind: true, stop: 11 }], turns: 20 },
     // D v A
-    sign: { ticks: 28, mp: 90, swing: [4], drive: [{ from: 3, to: 9, vx: 6 }], grab: { from: 5, to: 11, box: [0, 50, 0, 80], z: 17, then: 'stamp' }, hits: [] },
+    sign: { ticks: 28, most: 1, mp: 90, swing: [4], drive: [{ from: 3, to: 9, vx: 6 }], grab: { from: 5, to: 11, box: [0, 50, 0, 80], z: 17, then: 'stamp' }, hits: [] },
     stamp: { ticks: 29, carry: 'pin', cash: 3, invuln: [0, 16], swing: [11], sounds: [[15, 'slam']], pounds: { at: [15], dmg: 50 }, release: { at: 17, dmg: 13, vx: 0.7, vy: 18 },
       cancel: ['DFA', 'DUA', 'DFJ', 'DJA'].map(input => ({ input, from: 20, to: 29 })), hits: [] },
     // D > J: nose first, and harder the longer he runs

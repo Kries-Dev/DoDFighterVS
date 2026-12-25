@@ -12,7 +12,7 @@ export const STARTERS: Record<string, string[]> = {
   godschalk: ['A A DDJ', 'A A DDJ A A', 'A A DDJ DDJ DDJ'],
   sjo: ['A A A A', 'rA DDA A', 'A A A A DFA'],
   jeth: ['A A DUA', 'A A DDA', 'rA DUA'],
-  briefkees: ['DUA A A A', 'DUA A DUA A', 'DUA A A A DUA'],
+  briefkees: ['DUA A A A', 'DUA jA A', 'DUA A A DDA A'],
   iamkaos: ['DDA rA', 'DDA jA', 'DDA jA DUA A'],
   cragg: ['A DUJ', 'A DUJ A A', 'A DUJ A DUJ'],
   craggex: ['A A DUA', 'A A DUA DFA', 'A A A DUA A'],

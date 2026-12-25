@@ -87,9 +87,10 @@ MATHILDE={
  'getup':('getup',[6,9,12,16,20,25,27,30,32,34,38],'blend','ground'),
  'jab':('combo',[6,7,8,9,10,12],'cell','ground'),
  'poke':('combo',[16,17,18,19,20,22,25],'cell','ground'),
- 'smash':('combo',[26,28,30,33,35,36,37,44,46],'cell','ground'),
+ 'smash':('heel',[11,12,15,16,17,19,21,30,37,39,41,45,48],'cell','ground'),
  'thrust':('thrust',[8,11,15,19,20,24,32,44,49,52],'cell','ground'),
- 'air':('airs',[11,14,20,23,24,26,28],'mid','body'),
+ 'air':('airkick',[12,14,16,20,26,38,50],'mid','body'),
+ 'flip':('flip',[16,18,20,23,26,29,32,35,38,40,42],'mid','body'),
  'vault':('vault',[14,16,18,20,22,24,27,31,34,36,37,38,39,41],'mid','body'),
  'launch':('launch',[19,21,22,23,24,25,27,30,36],'mid','body'),
  'whirl':('whirl',[4,5,7,9,12,15,17,20,22,25,27,31,34,37,40,43,45,47],'cell','ground'),
@@ -295,7 +296,7 @@ BRIEFKEES={
  'getup':('getup',[2,8,10,12,14,16,18,20,22,24,28],'blend','ground'),
  'jab':('jab',[12,14,16,40,42,44],'cell','ground'),
  'swing':('swing2',[18,20,22,24,30,42,44,48],'cell','ground'),
- 'upcase':('upcase',[16,20,22,24,26,28,40,42,44,46],'cell','ground'),
+ 'straight':('straight',[9,10,11,12,13,15,24,42,49,50,52],'cell','ground'),
  'air':('airs',[6,10,12,14,16,18,20],'mid','body'),
  'throw':('throw',[26,30,32,34,36,38,40,50],'cell','ground'),
  'smash':('smash',[16,18,20,22,24,26,28,30,32,34,36,38,46,48],'cell','ground'),
@@ -536,7 +537,7 @@ EISOMARTO={
  'spin':('rise', [26, 27, 28, 29, 30, 32, 34, 36, 38, 39, 41, 43, 45], 'mid', 'body'),
 }
 BOSSES={'urrbot':(URRBOT,'raw/u',14,1.05),'dss':(DSS,'raw/d',12,1.05),'benniwr':(BENNIWR,'raw/w',12,1.05),'eisomarto':(EISOMARTO,'raw/o',12,1.07)}
-CFG={**BOSSES,'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'briefkees':(BRIEFKEES,'raw/bk',9,1.016),'iamkaos':(IAMKAOS,'raw/ka',0,1.03),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
+CFG={**BOSSES,'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,.85),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'briefkees':(BRIEFKEES,'raw/bk',9,1.016),'iamkaos':(IAMKAOS,'raw/ka',0,1.03),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
 BOSS=WHO in BOSSES
 if BOSS: PPU=6.0                                                                         # the last stage shows them all at once
@@ -552,7 +553,7 @@ def body(f):
     m=(f[...,3]>170).astype('uint8') if WHO=='sjo' or BOSS else ((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
     n,l,s,_=cv2.connectedComponentsWithStats(m); return l==1+np.argmax(s[1:,4])
 items=[]; meta={}; same={}
-BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {'swing2':5.28*.74} if WHO=='briefkees' else dict.fromkeys(('jump','knock','swing','airs','ball','totem','disc','bubble'),5.28*.8) if WHO=='iamkaos' else {}      # sheets in another scale: px a unit, feet where the clip says
+BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {'swing2':5.28*.74,'straight':5.28*.74} if WHO=='briefkees' else dict.fromkeys(('jump','knock','swing','airs','ball','totem','disc','bubble'),5.28*.8) if WHO=='iamkaos' else {}      # sheets in another scale: px a unit, feet where the clip says
 N0,F0=dict(NAT),dict(FOOT)
 for clip,(sh,fr,ax,ay) in C.items():
     if not os.path.exists(f'{DIR}/{sh}.png'): print('MISSING',sh); continue

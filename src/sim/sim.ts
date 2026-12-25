@@ -15,6 +15,7 @@ const inBubble = (b: Fighter, x: number, z: number) => b.bubble > 0 && b.hp > 0 
 const soft = (m: Match, o: Fighter) => (o.giftT > 0 && o.gift === 1 ? KAOS.frost : 1) * (m.fighters.some(b => b.team === o.team && inBubble(b, o.x, o.z)) ? KAOS.calm : 1);
 /** Damage that comes bit by bit over about four seconds. It never beats anybody by itself. */
 function hurts(o: Fighter, dmg: number, is: number) { if (dmg <= 0 || o.hp <= 0) return; o.ache = Math.min(60, o.ache + dmg); o.acheBy = Math.max(1, Math.round(o.ache / 8)); o.acheIs = is; }
+const GRIT = 180; // ticks without a blow until the armour is whole again
 const MONEY = { life: 270, lasts: 270, runsOut: 9, most: 40 };
 /** The bandits and hunters of stage mode are on their feet again sooner, and can be hit sooner. */
 const plain = (f: Fighter) => !!CHARACTERS[f.char].grunt && !CHARACTERS[f.char].boss;
@@ -49,7 +50,7 @@ function fighter(m: Match, e: Entry, x: number, z: number, face: 1 | -1): Fighte
   const c = CHARACTERS[e.char];
   return { id: m.nextId++, char: e.char, team: e.team, cpu: e.cpu, x, y: 0, z, vx: 0, vy: 0, vz: 0, face, state: 'idle', t: 0, move: '', hits: {},
     hp: c.hp, redHp: c.hp, mp: 200, guard: 0, stagger: 0, wall: 0, juggle: 0, invuln: 0, freeze: 0, buttons: 0, taps: [], buffer: 0, jumpBuf: 0, defBuf: 0, want: '', wantUntil: 0, landed: false,
-    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
+    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, grit: 0, gritT: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
 }
 
 /** Stage mode: all players on one side against the waves of stage n. */
@@ -329,6 +330,7 @@ function control(m: Match, f: Fighter, held: number) {
     else if (++f.reload >= RELOAD) { f.ammo = c.magazine; f.reload = 0; emit(m, 'click', f, 20, 50); }
   }
   if (f.shot && m.tick > f.shotUntil && !REELING.includes(f.state)) f.shot = 0;
+  if (f.gritT > 0 && --f.gritT === 0) f.grit = 0;
   if (f.combo && !REELING.includes(f.state)) { f.combo = 0; f.rep = {}; }
   if (f.guard > 0 && m.tick % 3 === 0) f.guard--;
   if (f.stagger > 0 && f.state !== 'hurt') f.stagger = Math.max(0, f.stagger - 1);
@@ -499,7 +501,7 @@ function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; f
   if (kind.startsWith('ktotem')) for (const o of m.shots) if (o.owner === f.id && o.kind.startsWith('ktotem')) { o.dead = true; m.events.push({ kind: 'topple', x: o.x, y: 40, z: o.z, face: 1, power: 0.6, who: f.id }); } // one at a time
   m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * k.vx, vy: k.vy ?? 0, vz: s.vz ?? 0, off: s.x, by: f.move, face, t: 0, hits: {}, power: power * might(f), dead: false, done: false });
   const noise = FIRED[kind] ?? FIRED[kind.replace(/\d$/, '')];
-  if (noise) m.events.push({ kind: noise, x: k.follow ? f.x + f.face * 40 : x, y: 40, z, face, power: kind === 'burst3' ? 3 : kind === 'burst2' ? 2 : kind === 'quake' ? 0.5 : kind === 'tremor' ? 0.7 : kind === 'crash1' ? 0.7 : kind === 'crash3' ? 2 : 1, who: f.id });
+  if (noise) m.events.push({ kind: noise, x: k.follow ? f.x + f.face * 40 : x, y: 40, z, face, power: kind === 'burst3' ? 3 : kind === 'burst2' ? 2 : kind === 'quake' ? 0.5 : kind === 'tremor' ? 0.7 : kind === 'crash1' ? 0.75 : kind === 'crash2' ? 1.1 : kind === 'crash3' ? 1.25 : 1, who: f.id });
 }
 
 function runMove(m: Match, f: Fighter, held: number, special: string, pressed: number) {
@@ -569,7 +571,7 @@ function runMove(m: Match, f: Fighter, held: number, special: string, pressed: n
   }
   for (const c of v.cancel ?? [])
     if (f.t >= c.from && f.t <= c.to && special.startsWith(c.input) && startSpecial(m, f, special)) return;
-  if (v.chase && f.landed && f.t >= v.chase.from && (f.jumpBuf >= m.tick || (!v.chase.jump && f.buffer >= m.tick))) { const hit = f.buffer >= m.tick; startMove(m, f, v.chase.move); if (hit) f.buffer = m.tick + 8; return; }
+  if (v.chase && f.landed && f.t >= v.chase.from && (f.jumpBuf >= m.tick || (!v.chase.jump && f.buffer >= m.tick))) { const hit = f.buffer >= m.tick; if (v.turns && f.t < v.turns) f.face = f.face === 1 ? -1 : 1; startMove(m, f, v.chase.move); if (hit) f.buffer = m.tick + 8; return; }
   if (v.up && held & Btn.up && f.t >= v.up.from && f.buffer >= m.tick) { startMove(m, f, v.up.move); return; }
   if (v.next && f.t >= v.next.from && f.buffer >= m.tick) {
     const cost = v.next.pays ? CHARACTERS[f.char].moves[v.next.move].mp ?? 0 : 0;
@@ -673,8 +675,9 @@ function attack(m: Match, f: Fighter) {
       if ((f.hits[key] ?? -1) > f.t) continue;
       if (Math.abs(o.z - f.z) > (h.z ?? 16) || !overlap(f.x, f.y, f.face, h.box, o.x, o.y, body(o))) continue;
       f.hits[key] = h.every ? f.t + h.every : 9999;
+      let spent = false; if (v.once) { if (!REELING.includes(o.state)) o.rep = {}; spent = !!o.rep[f.move]; if (o.state !== 'defend') o.rep[f.move] = 1; if (spent) Object.assign(h, v.once); }
       const hp = o.hp; strike(m, o, f.x, h.behind ? -f.face : h.box[0] < -40 ? (o.x >= f.x ? 1 : -1) : f.face, h, f);
-      if (o.hp < hp) { if (o.state !== 'defend') { if (v.cash && !f.landed) spill(m, o.x, 50, o.z, v.cash, f.id); f.landed = true; if (h.float) { f.vy = h.float; f.vx = f.face * 3; } if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + GAIN); } o.mp = Math.min(CHARACTERS[o.char].mp, o.mp + 3); }
+      if (o.hp < hp) { if (o.state !== 'defend') { if (v.cash && !f.landed) spill(m, o.x, 50, o.z, v.cash, f.id); f.landed = !spent; if (h.float) { f.vy = h.float; f.vx = f.face * 3; } if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + GAIN); } o.mp = Math.min(CHARACTERS[o.char].mp, o.mp + 3); }
       f.freeze = h.stop ?? 3;
     }
     // stone breaks under any blow; his own side only smashes it when nobody else was hit
@@ -777,6 +780,15 @@ function strike(m: Match, o: Fighter, fromX: number, dir: number, h: Hit, by: Fi
   if (owner && owner.giftT > 0 && owner.gift === 2 && dmg > 0) hurts(o, dmg * KAOS.shock, 2);
   o.hp = Math.max(m.practice && !o.summon ? 1 : 0, o.hp - dmg); score(m, o, dmg, 1);
   o.redHp = Math.max(o.hp, o.redHp - Math.round(dmg / 3));
+  const grit = CHARACTERS[o.char].grit;
+  if (grit && o.hp > 0) {
+    o.gritT = GRIT;
+    if (o.grit < grit && o.state === 'move') {
+      o.grit += dmg;
+      if (o.grit < grit) { o.freeze = Math.min(stop, 3); emit(m, 'absorb', o, 0, 48); m.events[m.events.length - 1].with = how; return; }
+      emit(m, 'crumble', o, 0, 40, 0.5);
+    }
+  }
   o.stagger += h.stagger;
   o.freeze = stop;
   o.hurtSide = o.hurtSide ? 0 : 1;

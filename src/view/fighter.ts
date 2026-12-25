@@ -9,7 +9,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 // which colours each side wears (see atlas.ts)
 const LOOK: Record<string, [number, number]> = { darthnox: [0, 1], kries: [3, 4], mathilde: [0, 5], cod1eh: [8, 6], j4jc3: [0, 7], godschalk: [3, 4], sjo: [0, 9], jeth: [0, 10], briefkees: [0, 13], iamkaos: [0, 14], cragg: [0, 11], craggex: [0, 12], evsfan: [0, 0], evshunt: [0, 0], ironhide: [0, 0], urrbot: [0, 0], dss: [0, 0], benniwr: [0, 0], eisomarto: [0, 0] };
-const FAST = ['palm', 'flip2', 'chase', 'air1', 'air2', 'air3', 'launch', 'lunge', 'dashSlash', 'counter', 'runSlash', 'rising', 'rush', 'swap', 'dive', 'vault', 'vault2', 'launcher', 'launcher2', 'behind', 'mach', 'lariat', 'tiger', 'tiger2', 'takedown', 'headbutt', 'vanish', 'izunadrop', 'ram', 'rush', 'meteor', 'landslide', 'avalanche', 'takeover', 'follow'];
+const FAST = ['palm', 'flip2', 'chase', 'air1', 'air2', 'air3', 'launch', 'lunge', 'dashSlash', 'counter', 'runSlash', 'rising', 'rush', 'swap', 'dive', 'vault', 'vault2', 'launcher', 'launcher2', 'behind', 'mach', 'lariat', 'tiger', 'tiger2', 'takedown', 'headbutt', 'vanish', 'izunadrop', 'ram', 'rush', 'meteor', 'landslide', 'avalanche', 'takeover', 'follow', 'flipkick'];
 
 export class FighterView {
   private body: Sprite; private mirror: Sprite; private ghosts: Sprite[] = [];

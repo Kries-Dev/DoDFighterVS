@@ -40,6 +40,7 @@ export interface Fighter {
   charge: number;         // ticks a held special has been charged
   iced: number;                          // frozen: how long the ice holds
   shadow: { x: number; z: number; face: 1 | -1; t: number } | null; // Kries leaves one behind; it copies some specials
+  grit: number; gritT: number;            // damage his armour has swallowed, and ticks until it is whole again
   shield: number; shieldLeft: number; // earth shield: ticks it still stands, and shots it can still swallow
   tally: number;          // carrots pulled so far
   slow: number;           // ticks left in smoke: walks and runs at half speed

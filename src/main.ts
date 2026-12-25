@@ -215,7 +215,7 @@ function tick(): boolean {
   for (const e of events) {
     const i = match.fighters.findIndex(f => f.id === e.who);
     // a hit shows in the attacker's color
-    fx.event(e, i < 0 ? 0 : match.fighters[i].team);
+    fx.event(e, i < 0 ? 0 : match.fighters[i].team, i < 0 ? '' : match.fighters[i].char);
     if (e.kind === 'hit' || e.kind === 'knock') views[i]?.hit(e.power);
     if (i >= 0 && (e.kind === 'hit' || e.kind === 'knock' || e.kind === 'wall')) { // helpers can be gone in the same tick
       place.excite(e.kind === 'hit' ? 0.4 : 1); if (match.fighters[i].team && !match.fighters[i].summon) hud.blow(match, e.who, time); const n = (combos.get(e.who) ?? 0) + (e.kind === 'wall' ? 0 : 1); combos.set(e.who, n);

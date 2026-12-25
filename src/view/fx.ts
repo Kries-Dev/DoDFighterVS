@@ -24,6 +24,8 @@ const BITS = 260;
 const BURST = [0, 0, 1, 2, 3, 3, 9, 10, 11]; // the frames with the big black middle would hide the fighters
 
 // shot: page with its drawings, clip, light it throws on the street
+/** How much wider and higher than an ordinary fighter. */
+const BULK: Record<string, [number, number]> = { briefkees: [2.1, 1.5], cragg: [1.6, 1.5], craggex: [1.45, 1.35] };
 const HERO: Record<string, [page: string, clip: string, light: [number, number, number] | null]> = {
   pole: ['mfx', 'staff', null], staff: ['mfx', 'staff', null], tornado: ['mfx', 'tornado', [1, 0.25, 0.4]], bolt: ['mfx', 'bolt', [0.75, 0.45, 1]], flame: ['mfx', 'fire', [1, 0.5, 0.15]], guard: ['mfx', 'guard', null], quake: ['mfx', '', null],
   carrot: ['jfx', 'carrot', null], bigcarrot: ['jfx', 'carrot', null], soil: ['jfx', '', null], vine: ['jfx', 'vine', null], bug: ['jfx', 'bug', null], boom: ['jfx', '', [1, 0.6, 0.2]],
@@ -114,7 +116,9 @@ export class Effects {
   wet = true;
   reset() { this.bits = []; for (const p of this.pops) { p.on = false; p.s.mesh.visible = false; } for (const s of this.shapes) { s.on = false; s.q.visible = false; } this.shake = this.zoom = 0; }
 
-  event(e: GameEvent, team: number) {
+  /** who: the fighter it happens to; rings round the big ones are as big as they are. */
+  event(e: GameEvent, team: number, who = '') {
+    const [wide, high] = BULK[who] ?? [1, 1];
     const s = depthScale(e.z), y = ground(e.z) + e.y * s, f = ground(e.z), foe = TEAM[1 - team] ?? TEAM[0], gold: [number, number, number] = [1, 0.62, 0.12], water: [number, number, number] = this.wet ? [0.55, 0.78, 1] : [0.86, 0.72, 0.52];
     switch (e.kind) {
       case 'hit': this.pop(e.x, y, 0.13 + e.power * 0.04, 0.15); this.spray(5, e.x, y, f, e.face, 200, gold, 7); this.shake = Math.max(this.shake, 0.9); break;
@@ -123,10 +127,10 @@ export class Effects {
       case 'block': this.pop(e.x, y, 0.15, 0.13, true); this.spray(5, e.x, y, f, -e.face, 200, [0.5, 0.75, 1], 7); break;
       case 'break': this.pop(e.x, y, 0.34, 0.22, true); this.put(2, e.x, y, 78, 78, 0.3, foe); this.spray(26, e.x, y, f, e.face, 380, [0.6, 0.8, 1], 12); this.shake = Math.max(this.shake, 4); break;
       case 'parry': this.put(2, e.x, y, 92, 92, 0.35, new THREE.Vector3(1, 0.85, 0.4)); this.pop(e.x, y, 0.24, 0.17); this.spray(16, e.x, y, f, 1, 360, [1, 0.9, 0.5], 12); this.zoom = 1; break;
-      case 'cast': this.put(2, e.x, y, 64, 64, 0.25, TEAM[team] ?? TEAM[0]); break;
+      case 'cast': this.put(2, e.x - (wide > 1 ? e.face * 10 : 0), y, 64 * wide, 64 * high, 0.25, TEAM[team] ?? TEAM[0]); break;
       case 'frozen': case 'thaw': case 'frost': { const ice: [number, number, number] = [0.55, 0.9, 1]; this.splash(e.x, f, e.kind === 'frost' ? 5 : 16, 230, ice); this.spray(e.kind === 'frost' ? 3 : 12, e.x, y, f, e.face, 210, ice, 8, 0.6); if (e.kind !== 'frost') this.put(2, e.x, y, 100, 100, 0.25, new THREE.Vector3(...ice)); break; }
       case 'thud': this.put(2, e.x, f, 110 * e.power, 32 * e.power, 0.35, this.wet ? new THREE.Vector3(0.45, 0.65, 0.9) : new THREE.Vector3(0.7, 0.55, 0.38)); this.splash(e.x, f, 12 * e.power, 190, water); this.shake = Math.max(this.shake, 1.6 * e.power); break;
-      case 'land': case 'jump': this.put(2, e.x, f, 62, 18, 0.3, this.wet ? new THREE.Vector3(0.4, 0.6, 0.85) : new THREE.Vector3(0.62, 0.5, 0.36)); this.splash(e.x, f, 7, 130, water); break;
+      case 'land': case 'jump': this.put(2, e.x, f, 62 * wide, 18 * wide, 0.3, this.wet ? new THREE.Vector3(0.4, 0.6, 0.85) : new THREE.Vector3(0.62, 0.5, 0.36)); this.splash(e.x, f, 7, 130, water); break;
       case 'step': this.splash(e.x, f, 4 * e.power, 105, water); break;
       case 'burst': this.shake = Math.max(this.shake, 2.5 + e.power * 2.6); this.zoom = Math.max(this.zoom, e.power * 0.4); this.put(2, e.x, f, 150 * e.power, 44 * e.power, 0.4, TEAM[team] ?? TEAM[0]); this.splash(e.x, f, 12 * e.power, 200 + 60 * e.power, water); break;
       case 'swap': this.put(2, e.x, y, 110, 110, 0.3, new THREE.Vector3(0.3, 0.45, 1)); for (let i = 0; i < 18; i++) this.spray(1, e.x + (Math.random() - 0.5) * 24, y + (Math.random() - 0.5) * 60, f, Math.random() < 0.5 ? -1 : 1, 130, [0.05, 0.05, 0.14], 11, 0.4, 60); break;
@@ -134,10 +138,10 @@ export class Effects {
       case 'gun': this.pop(e.x + e.face * 6, ground(e.z) + 69 * s, 0.17, 0.1); this.spray(3, e.x - e.face * 30, ground(e.z) + 68 * s, f, -e.face, 110, gold, 4, 1.4); this.glowFor(e.x, 0.08, [1, 0.8, 0.45]); break;
       case 'bolt': if (e.power < 1) { this.put(2, e.x, f, 100, 30, 0.25, new THREE.Vector3(1, 0.9, 0.4)); break; } this.shake = 7; this.zoom = 1; this.put(2, e.x, f, 221, 65, 0.45, new THREE.Vector3(0.75, 0.45, 1)); this.spray(26, e.x, f + 8, f, 1, 420, [0.75, 0.5, 1], 13, 1.2); this.spray(14, e.x, f + 8, f, -1, 420, [1, 0.9, 0.6], 11, 1.2); break;
       case 'beam': this.shake = Math.max(this.shake, 4); this.put(2, e.x + e.face * 14, ground(e.z) + 68 * s, 120, 120, 0.3, new THREE.Vector3(1, 0.8, 0.3)); break;
-      case 'slam': { const q = e.power < 1 ? 0.5 : 1, n = Math.round(12 * q); // the hammer's shock is half the size of a real fall
+      case 'slam': { const q = e.power === 0.75 ? 0.6 : e.power < 1 ? 0.5 : e.power > 1 && e.power < 1.5 ? e.power : 1, n = Math.round(12 * q); // the hammer's shock is half the size of a real fall
         this.shake = Math.max(this.shake, q < 1 ? 5 : 8); this.zoom = Math.max(this.zoom, 0.8 * q); this.put(3, e.x, f, 230 * q, 74 * q, 0.8, new THREE.Vector3(0.7, 0.75, 0.9)); this.put(2, e.x, f, 280 * q, 82 * q, 0.42, new THREE.Vector3(0.6, 0.75, 1)); this.splash(e.x, f, 26 * q, 300 * q, water);
         this.spray(n, e.x, f + 4, f, 1, 300 * q, [0.35, 0.36, 0.44], 8, 1.3); this.spray(n, e.x, f + 4, f, -1, 300 * q, [0.35, 0.36, 0.44], 8, 1.3); break; }
-      case 'heal': for (let i = 0; i < 22; i++) this.spray(1, e.x + (Math.random() - 0.5) * 50, f + Math.random() * 60, -999, 1, 26, i % 3 ? [0.35, 1, 0.5] : [1, 0.9, 0.4], 7, 6, -90); this.put(2, e.x, y, 110, 110, 0.45, new THREE.Vector3(0.45, 1, 0.55)); break;
+      case 'heal': for (let i = 0; i < 22; i++) this.spray(1, e.x + (Math.random() - 0.5) * 50, f + Math.random() * 60, -999, 1, 26, i % 3 ? [0.35, 1, 0.5] : [1, 0.9, 0.4], 7, 6, -90); this.put(2, e.x, y, 110 * wide, 110 * high, 0.45, new THREE.Vector3(0.45, 1, 0.55)); break;
       case 'smoke': for (let i = 0; i < 16; i++) this.spray(1, e.x + (Math.random() - 0.5) * 60, y, f, i % 2 ? 1 : -1, 150, [0.24, 0.22, 0.32], 12, 0.7, 40); break;
       case 'coin': this.pop(e.x, ground(e.z) + 60 * s, 0.1, 0.16); this.spray(6, e.x, ground(e.z) + 58 * s, f, e.face, 140, gold, 5); break;
       case 'mach': this.shake = Math.max(this.shake, 3); this.zoom = Math.max(this.zoom, 0.6); this.put(2, e.x, y, 150, 150, 0.3, new THREE.Vector3(0.75, 0.92, 1)); this.put(2, e.x + e.face * 60, y, 70, 120, 0.34, new THREE.Vector3(1, 1, 1)); this.spray(18, e.x, y, f, -e.face, 380, [0.75, 0.9, 1], 16, 0.2, 60); this.splash(e.x, f, 14, 240, water); break;
@@ -147,11 +151,11 @@ export class Effects {
       case 'rise': this.shake = Math.max(this.shake, 5 * e.power); this.put(3, e.x, f, 190 * e.power, 56 * e.power, 0.8, new THREE.Vector3(1, 0.62, 0.2)); this.splash(e.x, f, 24, 300, [0.3, 0.3, 0.35]); this.splash(e.x, f, 8, 260, [1, 0.6, 0.15]); break;
       case 'rock': this.spray(9, e.x, y, f, 1, 240, [0.3, 0.3, 0.35], 8, 0.8); this.spray(9, e.x, y, f, -1, 240, [0.3, 0.3, 0.35], 8, 0.8); this.spray(5, e.x, y, f, 1, 200, [1, 0.6, 0.15], 6, 0.8); this.shake = Math.max(this.shake, 1.6); break;
       case 'crumble': { const n = Math.round(26 * e.power); for (let i = 0; i < 4; i++) { this.spray(n / 2, e.x, f + 20 + i * 22, f, i % 2 ? 1 : -1, 160 + 260 * e.power, [0.3, 0.3, 0.35], 13, 0.5); } this.spray(n, e.x, y, f, 1, 300 * e.power, [1, 0.6, 0.15], 8, 0.8); if (e.power >= 1) { this.shake = Math.max(this.shake, 7); this.zoom = Math.max(this.zoom, 0.8); this.put(2, e.x, f + 34, 240, 240, 0.35, new THREE.Vector3(1, 0.68, 0.3)); this.put(2, e.x, f, 260, 74, 0.4, new THREE.Vector3(0.9, 0.75, 0.5)); } break; }
-      case 'absorb': this.put(2, e.x, y, 84, 100, 0.25, new THREE.Vector3(1, 0.68, 0.2)); this.spray(8, e.x, y, f, e.face, 190, [1, 0.6, 0.15], 7); this.spray(5, e.x, y, f, e.face, 160, [0.3, 0.3, 0.35], 6); this.absorbed.set(e.who, this.now); break;
+      case 'absorb': this.put(2, e.x, y, 84 * wide, 100 * high, 0.25, new THREE.Vector3(1, 0.68, 0.2)); this.spray(8, e.x, y, f, e.face, 190, [1, 0.6, 0.15], 7); this.spray(5, e.x, y, f, e.face, 160, [0.3, 0.3, 0.35], 6); this.absorbed.set(e.who, this.now); break;
       case 'roar': this.put(2, e.x + e.face * 8, ground(e.z) + 78 * s, 170, 170, 0.45, new THREE.Vector3(1, 0.6, 0.2)); this.shake = Math.max(this.shake, 4); break;
       case 'shed': this.shake = 10; this.zoom = 1.3; this.pop(e.x, y, 0.95, 0.3); this.put(2, e.x, y, 320, 320, 0.45, new THREE.Vector3(1, 0.65, 0.2)); this.put(3, e.x, f, 280, 84, 0.9, new THREE.Vector3(1, 0.65, 0.25)); this.spray(26, e.x, y, f, 1, 480, [1, 0.6, 0.15], 14, 0.7); this.spray(26, e.x, y, f, -1, 480, [1, 0.6, 0.15], 14, 0.7); break;
       case 'spill': this.spray(9, e.x, y, f, 1, 190, [0.45, 0.8, 0.4], 7, 1); this.spray(9, e.x, y, f, -1, 190, [0.45, 0.8, 0.4], 7, 1); break;
-      case 'cash': this.put(2, e.x, y, 58, 74, 0.22, new THREE.Vector3(0.5, 1, 0.45)); this.spray(7, e.x, y, f, 1, 110, [0.55, 1, 0.45], 6, 1.4); break;
+      case 'cash': this.put(2, e.x, ground(e.z) + (e.y - 6) * s, 58 * wide, 74 * high, 0.22, new THREE.Vector3(0.5, 1, 0.45)); this.spray(7, e.x, y, f, 1, 110, [0.55, 1, 0.45], 6, 1.4); break;
       case 'jolt': this.spray(9, e.x, y, f, 1, 230, EL[2], 11, 0.6, 90); this.spray(9, e.x, y, f, -1, 230, [0.5, 0.75, 1], 11, 0.6, 90); break;
       case 'burn': { const c = EL[Math.min(2, e.power - 1)]; this.spray(4, e.x, y, f, 1, 90, c, 6, 1.6, -60); this.spray(4, e.x, y, f, -1, 90, c, 6, 1.6, -60); break; }
       case 'element': { const c = EL[e.power - 1]; this.put(2, e.x, y, 96, 96, 0.32, new THREE.Vector3(...c)); this.put(2, e.x, f, 150, 42, 0.36, new THREE.Vector3(...c)); this.spray(14, e.x, y, f, 1, 190, c, 8, 0.8, 60); this.spray(14, e.x, y, f, -1, 190, c, 8, 0.8, 60); break; }
@@ -235,7 +239,7 @@ export class Effects {
     p.a = a; p.mesh.rotation.z = 0; p.mesh.renderOrder = order; p.u.uAlpha.value = 1; p.u.uFlash.value = 0; p.u.uSwap.value = 0;
     let gx = x, wide = 200, high = 150, power = 0.5;
     switch (s.kind) {
-      case 'pole': { const from = 30, to = K.box[0] + (K.box[1] - K.box[0]) * reach * (end < 1 ? 0.4 + 0.6 * end : 1), cx = x + s.face * (from + to) / 2; p.set('staff', 0, cx, y + 64 * d, s.face, 0.135 * d); p.mesh.scale.x = to - from; p.mesh.position.x = cx; break; }
+      case 'pole': { const from = 26, to = K.box[0] + (K.box[1] - K.box[0]) * reach * (end < 1 ? 0.4 + 0.6 * end : 1), cx = x + s.face * (from + to) / 2; p.set('staff', 0, cx, y + 54 * d, s.face, 0.135 * d); p.mesh.scale.x = to - from; p.mesh.position.x = cx; break; }
       case 'staff': p.set('staff', 0, x, y + 44 * d, s.face, 0.13 * d); p.mesh.rotation.z = -s.face * t * 0.75; break;
       case 'tornado': p.set('tornado', (t * 0.55) % 7, x, y - 5, s.face, (150 / 735) * d * Math.min(1, 0.4 + t * 0.12)); p.u.uSwap.value = s.team ? 5 : 0; p.u.uAlpha.value = end; wide = 280; high = 200; if (s.team) this.tint(g, 0.3, 0.5, 1); break;
       case 'case': p.set('case', 0, x, y + 43 * d, s.face, (37 / 300) * d); p.mesh.rotation.z = -s.face * t * 0.62; if (this.emit > 0.018) this.spray(1, x - s.face * 12, y + 43 * d, f, -s.face, 70, [0.45, 0.8, 0.4], 6, 0.4, 120); break;

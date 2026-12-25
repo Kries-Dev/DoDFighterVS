@@ -17,7 +17,7 @@ describe('Void Surge lifts who lies on the floor', () => {
 });
 
 describe('the computer plays by the rules', () => {
-  it('nobody goes on swinging when he is hit', () => { for (const c of Object.keys(CHARACTERS)) { const m = duel('kries', c, 45), o = m.fighters[1]; o.state = 'move'; o.move = 'slash1'; o.t = 0; o.shield = 0; const hp = o.hp; for (const k of 'A....') step(m, { 1: K[k] }); if (o.hp < hp) expect(o.state, c).not.toBe('move'); } });
+  it('nobody goes on swinging when he is hit', () => { for (const c of Object.keys(CHARACTERS)) { const m = duel('kries', c, 45), o = m.fighters[1]; o.state = 'move'; o.move = 'slash1'; o.t = 0; o.shield = 0; o.grit = 999; const hp = o.hp; for (const k of 'A....') step(m, { 1: K[k] }); if (o.hp < hp) expect(o.state, c).not.toBe('move'); } });
   it('he needs a moment before he sees a blow', () => {
     for (const c of ['darthnox', 'eisomarto', 'evsfan']) for (let seed = 1; seed < 30; seed++) {
       const m = duel('kries', c, 50, seed); m.tick = 60; const [k, o] = m.fighters; k.state = 'move'; k.move = 'slash1'; k.t = 1; for (let i = 0; i < 5; i++) { think(m, o); expect(m.tick >= o.ai.at && o.ai.plan, `${c} ${seed}`).toBeFalsy(); m.tick++; }
