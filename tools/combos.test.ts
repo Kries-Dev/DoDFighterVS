@@ -1,5 +1,7 @@
 // The best combos the rules allow, by search, in moves a person can press. Copy to test/ and run; WHO=sjo,cod1eh MP=500 WALL=0,130 (from the victim to the wall, 0 = none) STYLE=0 OUT=/tmp/combos.json to choose.
-// Steps: A attack, UA attack with up held, J jump, rA run in and attack, jA jump in and attack, DFA... specials, hDUJ held to the full; ~6 waits six ticks first. `easy`: of 100 tries with every step up to 0.1 s late, how many still do 80% of the damage.
+// Steps: A attack, UA attack with up held, J jump, rA run in and attack, jA jump in and attack, DFA... specials, hDUJ held to the full; ~6 waits six ticks first. 
+// The victim holds block from the first hit on, so whatever is not a true combo is blocked. EASY=3: only presses that also work three ticks (a tenth of a second) after the first moment they are possible. Attack, jump and specials can be pressed 8 to 12 ticks early, so only running in and pauses need this.
+// `slack`: for every step, how many ticks after that first moment it still connects; the smallest one is what makes a combo hard.
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { CHARACTERS, HEROES } from '../src/sim/moves';
@@ -7,26 +9,31 @@ import { cloneMatch, createMatch, step } from '../src/sim/sim';
 import { Btn, type Match } from '../src/sim/types';
 const F = Btn.right, SEQ: Record<string, number> = { DFA: F, DUA: Btn.up, DDA: Btn.down, DFJ: F, DUJ: Btn.up, DDJ: Btn.down, DJA: Btn.jump };
 const busy = ['hurt', 'fall', 'wall', 'held', 'dizzy'], WIDE = 1e6, HP = 5000;
-interface Node { m: Match; path: string[]; dmg: number; mp: number; free: boolean; log: string[] }
+const EASY = Number(process.env.EASY ?? 0);
+interface Node { at?: number; m: Match; path: string[]; dmg: number; mp: number; free: boolean; log: string[] }
 function act(n: Node, token: string, late = 0): Node | null {
   const m = cloneMatch(n.m), [a, o] = m.fighters; let free = n.free, mp = n.mp, spent = a.mp; const [what, wait] = token.split('~'), start = o.hp, log: string[] = [];
-  const go = (b: number) => { if (free) return; step(m, { 1: b }); if (a.mp < spent) mp += spent - a.mp; spent = a.mp; if (o.hp < HP && !busy.includes(o.state)) free = true; };
+  let count = 0, first = -1;
+  const go = (b: number) => { if (free) return; count++; step(m, { 1: b, 2: o.hp < HP - 1 ? Btn.defend : 0 }); if (a.mp < spent) mp += spent - a.mp; spent = a.mp; if (o.hp < HP && !busy.includes(o.state)) free = true; };
   const toward = () => (o.x > a.x ? F : Btn.left), still = () => a.state === 'move' ? a.move : a.state;
   for (let i = 0; i < +(wait ?? 0) + late && !free; i++) go(0);
   let began = false, was = still(), t0 = a.t;
   const fresh = () => { const now = still(), yes = a.state === 'move' && (now !== was || a.t < t0); was = now; t0 = a.t; return yes; };
-  if (what === 'A' || what === 'UA') { const b = Btn.attack | (what === 'UA' ? Btn.up : 0); for (let i = 0; i < 34 && !began && !free; i++) { go(i % 3 ? (what === 'UA' ? Btn.up : 0) : b); began = fresh(); } }
+  if (what === 'A' || what === 'UA') { const b = Btn.attack | (what === 'UA' ? Btn.up : 0); for (let i = 0; i < 64 && !began && !free; i++) { go(i % 3 ? (what === 'UA' ? Btn.up : 0) : b); began = fresh(); } }
   else if (what === 'J') { for (let i = 0; i < 34 && !began && !free; i++) { go(i % 3 ? 0 : Btn.jump); began = fresh() || (a.state === 'air' && i > 2); } }
-  else if (what === 'rA') { for (let i = 0; i < 44 && a.state !== 'run' && !free; i++) go(i % 2 ? 0 : toward()); if (a.state !== 'run' && !free) return null; for (let i = 0; i < 40 && a.state === 'run' && !free; i++) { go(Math.abs(o.x - a.x) < 105 ? Btn.attack : a.face * (o.x - a.x) > 0 ? 0 : 0); if ((began = fresh())) break; } }
-  else if (what === 'jA') { for (let i = 0; i < 34 && a.state !== 'air' && !free; i++) go((i % 3 ? 0 : Btn.jump) | toward()); for (let i = 0; i < 30 && a.state === 'air' && !free; i++) { go(a.vy < 9 && i % 2 === 0 ? Btn.attack : 0); if ((began = fresh())) break; } }
+  else if (what === 'rA') { for (let i = 0; i < 44 && a.state !== 'run' && !free; i++) go(i % 2 ? 0 : toward()); if (a.state !== 'run' && !free) return null; first = count - 3; for (let i = 0; i < 40 && a.state === 'run' && !free; i++) { go(Math.abs(o.x - a.x) < 105 ? Btn.attack : a.face * (o.x - a.x) > 0 ? 0 : 0); if ((began = fresh())) break; } }
+  else if (what === 'jA') { for (let i = 0; i < 34 && a.state !== 'air' && !free; i++) go((i % 3 ? 0 : Btn.jump) | toward()); first = count - 4; for (let i = 0; i < 30 && a.state === 'air' && !free; i++) { go(a.vy < 9 && i % 2 === 0 ? Btn.attack : 0); if ((began = fresh())) break; } }
   else { const c = what.replace('h', ''), dir = SEQ[c] === F ? toward() : SEQ[c], end = c[2] === 'A' ? Btn.attack : Btn.jump, name = CHARACTERS[a.char].specials[c]; for (let k = 0; k < 5 && !began && !free; k++) for (const b of [Btn.defend, 0, dir, 0, end, ...(what[0] === 'h' ? [] : [0, 0])]) { go(b); if (fresh() && a.move === name) { began = true; break; } } if (began && what[0] === 'h') for (let i = 0; i < 62 && !free; i++) go(end); }
+  if (first < 0) first = count - (what === 'A' || what === 'UA' || what === 'J' ? 1 : 5);
   if (!began && !free) return null;
   const at = still(); for (let i = 0; i < 46 && !free && o.hp >= start && still() === at; i++) go(0); // until it lands
   if (o.hp < start) log.push(`${what}=${at} ${HP - o.hp}${o.state === 'wall' ? ' wall' : ''}`); else log.push(`${what}=${at}`);
-  return { m, path: [...n.path, token], dmg: HP - o.hp, mp, free, log: [...n.log, ...log] };
+  return { at: Math.max(0, first - +(wait ?? 0)), m, path: [...n.path, token], dmg: HP - o.hp, mp, free, log: [...n.log, ...log] };
 }
 /** Lets everything finish that is still under way. */
 function rest(n: Node): Node { const m = cloneMatch(n.m), o = m.fighters[1]; if (!n.free) for (let i = 0; i < 90; i++) { step(m, {}); if (o.hp < HP && !busy.includes(o.state)) break; } return { ...n, m, dmg: HP - o.hp }; }
+/** The same step, pressed `more` ticks after the first moment it works. */
+const later = (n: Node, token: string, q: Node, more: number) => act(n, token, (q.at ?? 0) + more);
 const worth = (n: Node) => n.dmg - n.path.length * 4 - n.path.filter(t => t.includes('~')).length * 3;
 it('combos', () => {
   const out: unknown[] = [], full = Number(process.env.MP ?? 500), whos = process.env.WHO?.split(',') ?? HEROES, walls = (process.env.WALL ?? '0').split(',').map(Number);
@@ -36,15 +43,15 @@ it('combos', () => {
     const tokens = base.flatMap(t => t === "J" ? [t] : [t, t + "~6", t + "~13"]); let beam: Node[] = [root], best = root, cheap = root;
     for (let depth = 0; depth < 14 && beam.length; depth++) {
       const seen = new Set<string>(), next: Node[] = [];
-      for (const n of beam) for (const t of tokens) { const q = act(n, t); if (!q || (t === 'J' && !n.dmg) || q.dmg <= n.dmg + 1 && t[0] !== 'J' && t[0] !== 'D' && t[0] !== 'h') continue; if (worth(q) > worth(best)) best = q; if (q.mp <= 200 && worth(q) > worth(cheap)) cheap = q; if (q.free) continue; const [x, y] = q.m.fighters, key = [x.state, x.move, x.t >> 1, y.state, y.y >> 3, (y.x - x.x) >> 3, x.mp >> 5, q.dmg >> 2].join(); if (seen.has(key)) continue; seen.add(key); next.push(q); }
+      for (const n of beam) for (const t of tokens) { const q = act(n, t); if (!q || (t === 'J' && !n.dmg) || q.dmg <= n.dmg + 1 && t[0] !== 'J' && t[0] !== 'D' && t[0] !== 'h') continue; if (EASY && (t[0] === 'r' || t.includes('~'))) { const l = later(n, t, q, EASY); if (!l || (q.dmg > n.dmg + 1 && l.dmg <= n.dmg + 1) || (l.free && !q.free)) continue; } if (worth(q) > worth(best)) best = q; if (q.mp <= 200 && worth(q) > worth(cheap)) cheap = q; if (q.free) continue; const [x, y] = q.m.fighters, key = [x.state, x.move, x.t >> 1, y.state, y.y >> 3, (y.x - x.x) >> 3, x.mp >> 5, q.dmg >> 2].join(); if (seen.has(key)) continue; seen.add(key); next.push(q); }
       next.sort((p, q) => (q.dmg - q.mp * 0.08) - (p.dmg - p.mp * 0.08)); const kinds: Record<string, number> = {};
       beam = next.filter(q => { const [x, y] = q.m.fighters, k = [y.state, y.y > 25, Math.min(4, Math.abs(y.x - x.x) / 40 | 0), x.state === 'move' ? x.move : x.state, q.mp <= 200].join(); return (kinds[k] = (kinds[k] ?? 0) + 1) <= 3; }).slice(0, 90);
     }
     const play = (path: string[], late = () => 0) => { let n = root; for (const t of path) { if (n.free) break; const q = act(n, t, late()); if (!q) break; n = q; } return rest(n); };
     const show = (b: Node) => {
       let path = b.path; const floor = play(path).dmg * 0.97; for (let turn = 0; turn < 2; turn++) for (let i = path.length - 1; i >= 0; i--) { const cut = path.filter((_, j) => j !== i); if (play(cut).dmg >= floor) { path = cut; continue; } if (path[i].includes('~')) { const p = path.map((q, j) => (j === i ? q.split('~')[0] : q)); if (play(p).dmg >= floor) path = p; } }
-      const end = play(path); let r = 12345, ok = 0; const rnd = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return (r >>> 0) / 4294967296; }; for (let i = 0; i < 100; i++) if (play(path, () => Math.floor(rnd() * 4)).dmg >= end.dmg * 0.8) ok++;
-      return { dmg: end.dmg, mp: end.mp, walls: end.m.fighters[1].wall, easy: ok, path: path.join(' '), log: end.log.join(' | ') };
+      const end = play(path), slack: number[] = []; { let n = root; for (const t of path) { const q = act(n, t); if (!q) break; let k = 0; while (k < 9) { const l = later(n, t, q, k + 1); if (!l || (q.dmg > n.dmg + 1 && l.dmg <= n.dmg + 1)) break; k++; } slack.push(k); n = q; if (n.free) break; } }
+      return { dmg: end.dmg, mp: end.mp, walls: end.m.fighters[1].wall, slack: slack.join(' '), path: path.join(' '), log: end.log.join(' | ') };
     };
     out.push({ who, wall, style: a.style, best: show(best), cheap: show(cheap) }); writeFileSync(process.env.OUT ?? '/tmp/combos.json', JSON.stringify(out, null, 1));
   }
