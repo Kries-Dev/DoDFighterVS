@@ -8,6 +8,12 @@ import { Rollback } from './rollback';
 /** A room of friends. The host's browser is the middle: everybody connects to it directly and it passes buttons on.
  *  A public PeerJS server only introduces the browsers to each other; nothing of the match goes through it. */
 export interface Guest { seat: number; name: string; char: string; team: number; ping: number; ready: boolean }
+/** What the referee says at the end of a ranked match. */
+export interface Outcome { winner: number; why: string; who: { seat: number; from: number; to: number }[] }
+/** Where the referee is: beside the page on our own address, otherwise there all the same. */
+export const REFEREE = (() => { const t = /[?&]ref=(\d+)/.exec(globalThis.location?.search ?? ''); return t && ['127.0.0.1', 'localhost'].includes(location.hostname) ? `127.0.0.1:${t[1]}` : 'fighter.thedodclan.com'; })();
+const local = REFEREE.startsWith('127.'); export const LADDER = `${local ? 'http' : 'https'}://${REFEREE}/ladder`;
+type Link = Pick<DataConnection, 'send' | 'close' | 'open'>;
 type Msg = Record<string, unknown> & { t: string };
 export const MAX = 6;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PREFIX = 'dodfightervs-';
@@ -20,7 +26,7 @@ const testServer = (): PeerOptions => { const p = /[?&]peer=(\d+)/.exec(location
 export type Fill = 'even' | 'two' | 'full';
 export class Room {
   code = ''; seat = 0; players: Guest[] = []; fill: Fill = 'even'; stage = -1; place = 'street'; game: Rollback | null = null; playing = false; going = false;
-  private peer!: Peer; private links = new Map<number, DataConnection>(); private sums = new Map<number, number>(); private order: number[] = [];
+  private peer!: Peer; private links = new Map<number, Link>(); private sums = new Map<number, number>(); private order: number[] = [];
   private beat = 0; private heard = new Map<number, number>(); private ahead = 0; private closed = false; private loaded = new Set<number>(); private fixedAt = 0;
   get host() { return this.seat === 0; }
   get me() { return this.players.find(p => p.seat === this.seat)!; }
@@ -50,6 +56,27 @@ export class Room {
         c.on('data', d => { const m = d as Msg; if (m?.t === 'no') fail(String(m.why)); else if (m?.t === 'seat') { this.seat = Number(m.seat); this.start(); } else if (this.seat > 0) { this.fromHost(m); if (this.me) { clearTimeout(late); yes(); } } }); // in once the host has told who is here
         c.on('close', () => { if (this.seat > 0) this.end('The host has left.'); else fail('noway'); });
       });
+    });
+  }
+  /** Ranked: the referee finds the others, passes the buttons on and decides. For a browser it is like a host who does not play. */
+  ranked: 'duel' | 'team' | null = null; wait: { n: number; secs: number; party: string[] } | null = null; outcome: Outcome | null = null;
+  rank(mode: 'duel' | 'team', char: string, token: string, party: string): Promise<void> {
+    this.ranked = mode; this.seat = -1; let ws: WebSocket;
+    return new Promise((yes, no) => {
+      const fail = (why: string) => { clearTimeout(late); if (this.closed) return; const was = this.wait; this.close(); if (was) this.hooks.lost(why); else no(new Error(why)); }, late = setTimeout(() => fail('noladder'), 15000);
+      try { ws = new WebSocket(`${local ? 'ws' : 'wss'}://${REFEREE}/ladder/play`); } catch { fail('noladder'); return; }
+      const link: Link = { get open() { return ws.readyState === 1; }, send: (m: unknown) => { ws.send(JSON.stringify(m)); }, close: () => ws.close() }; this.links.set(0, link);
+      ws.onopen = () => { ws.send(JSON.stringify({ t: 'hi', mode, char, token, party, build: __BUILD__ })); this.start(); };
+      ws.onmessage = e => {
+        let m: Msg; try { m = JSON.parse(e.data); } catch { return; } this.heard.set(0, performance.now());
+        if (m.t === 'no') fail(String(m.why)); else if (m.t === 'wait') { clearTimeout(late); this.wait = { n: Number(m.n) || 0, secs: Number(m.secs) || 0, party: ((m.party as string[]) ?? []).map(cleanName) }; yes(); this.hooks.changed(); }
+        else if (m.t === 'seat') { this.seat = Number(m.seat); yes(); clearTimeout(late); this.wait ??= { n: 0, secs: 0, party: [] }; }
+        else if (m.t === 'pace') this.ahead += ((Number(m.a) || 0) - this.ahead) * 0.3;
+        else if (m.t === 'result') { this.outcome = { winner: Number(m.winner), why: String(m.why), who: m.who as Outcome['who'] }; this.hooks.changed(); }
+        else if (m.t === 'out') this.hooks.note('Your connection was too slow'); else if (this.seat > 0 || m.t === 'ping') this.fromHost(m);
+      };
+      ws.onclose = () => { if (this.closed) return; if (!this.outcome) { if (this.playing) this.end('ranklost'); else fail('noladder'); return; }
+        clearInterval(this.beat); this.order.forEach((s, i) => { if (s !== this.seat) this.game?.leave(i); }); }; // the match is decided; what is left of it plays out here
     });
   }
   private start() { this.heard.clear(); this.beat = window.setInterval(() => this.pulse(), 500); }
@@ -128,7 +155,7 @@ export class Room {
     else if (m.t === 'begin') { this.place = String(m.place); this.prepare((m.entries as Entry[]).slice(0, MAX).map(e => ({ char: this.known(e.char), team: e.team === 1 ? 1 : 0, cpu: !!e.cpu })), (m.order as number[]).map(Number), Number(m.seed), Number(m.stage ?? -1)); }
     else if (m.t === 'go' && this.game) { this.going = true; this.hooks.go(); }
     else if (m.t === 'b' && this.game) this.take(Number(m.i), m);
-    else if (m.t === 'gone' && this.game) { const [f, b] = m.b as [number, number[]]; this.game.receive(Number(m.i), f, b); this.game.leave(Number(m.i), Number(m.f)); const n = this.nameOf(Number(m.i) + 1); if (n) this.hooks.note(`${n} left, the computer plays on`); }
+    else if (m.t === 'gone' && this.game) { const [f, b] = m.b as [number, number[]]; this.game.receive(Number(m.i), f, b); this.game.leave(Number(m.i), Number(m.f)); const n = this.nameOf(Number(m.i) + 1); if (n && !this.outcome) this.hooks.note(this.ranked === 'duel' ? `${n} left` : `${n} left, the computer plays on`); }
     else if (m.t === 'truth' && this.game) this.game.accept(Number(m.f), m.m as Match);
     else if (m.t === 'ping') this.up({ t: 'pong', at: m.at });
     else if (m.t === 'stop') this.halt();

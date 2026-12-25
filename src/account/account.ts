@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, GoogleAuthProvider, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type Auth, type User } from 'firebase/auth';
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore/lite';
+import { LADDER } from '../net/room';
 import { blank, merge, tidy, type Stats } from './record';
 
 // These values only say which project this is; what anybody may do is decided by firebase/firestore.rules.
@@ -11,7 +12,7 @@ const SAID: Record<string, string> = {
   'auth/invalid-email': 'That is not an email address.', 'auth/missing-email': 'Fill in your email address.', 'auth/missing-password': 'Fill in your password.', 'auth/email-already-in-use': 'There is already an account with this email address. Log in instead.',
   'auth/weak-password': 'Choose a password of at least 6 characters.', 'auth/password-does-not-meet-requirements': 'Choose a longer password.', 'auth/invalid-credential': 'The email address or the password is wrong.', 'auth/invalid-login-credentials': 'The email address or the password is wrong.', 'auth/wrong-password': 'The email address or the password is wrong.', 'auth/user-not-found': 'The email address or the password is wrong.',
   'auth/too-many-requests': 'Too many tries. Wait a few minutes.', 'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this page.', 'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '',
-  'auth/network-request-failed': 'No connection. Accounts do not work inside Claude: open the game on its own web page.', 'auth/unauthorized-domain': 'Google login only works on fighter.thedodclan.com.', 'auth/requires-recent-login': 'Log out, log in again, and then delete the account.', taken: 'That name is taken.', name: 'Use 3 to 14 letters, digits, - or _.', 'permission-denied': 'The server refused this. Try again later.', unavailable: 'No connection to the server.',
+  'auth/network-request-failed': 'No connection. Accounts do not work inside Claude: open the game on its own web page.', 'auth/unauthorized-domain': 'Google login only works on fighter.thedodclan.com.', 'auth/requires-recent-login': 'Log out, log in again, and then delete the account.', taken: 'That name is taken.', noladder: 'The ladder cannot be reached right now, so nothing was deleted. Try again later.', name: 'Use 3 to 14 letters, digits, - or _.', 'permission-denied': 'The server refused this. Try again later.', unavailable: 'No connection to the server.',
 };
 
 /** Who is playing. Without an account everything is kept in this browser and goes along when somebody makes one. */
@@ -26,7 +27,7 @@ export class Account {
     if (this.auth) return;
     try {
       const app = initializeApp(CONFIG); this.auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }); this.db = getFirestore(app);
-      if (import.meta.env.DEV && location.search === '?emu') { connectAuthEmulator(this.auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(this.db, '127.0.0.1', 8088); }
+      if (import.meta.env.DEV && new URLSearchParams(location.search).has('emu')) { connectAuthEmulator(this.auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(this.db, '127.0.0.1', 8088); }
       onAuthStateChanged(this.auth, u => void this.arrive(u));
     } catch { this.auth = null; this.state = 'out'; this.changed(); }
   }
@@ -53,6 +54,8 @@ export class Account {
   /** The link in the mail has been opened. */
   confirmed() { return this.run(async () => { const u = this.user!; await u.reload(); if (!u.emailVerified) { this.trouble = ''; this.said = 'Not confirmed yet. Open the link in the mail first.'; throw Object.assign(new Error(), { code: 'auth/popup-closed-by-user' }); } await u.getIdToken(true); await this.arrive(u); }); }
   async leave() { await this.save(); return this.run(() => signOut(this.auth!)); }
+  /** Proves to the referee who is playing. */
+  async token() { if (this.state !== 'in' || !this.user) throw new Error('login'); return this.user.getIdToken(); }
   /** Takes a name nobody else has. The name and the profile are written together or not at all. */
   call(name: string) {
     return this.run(async () => {
@@ -68,6 +71,7 @@ export class Account {
   erase() {
     return this.run(async () => {
       const u = this.user!; if (Date.now() - Date.parse(u.metadata.lastSignInTime ?? '') > 240000) throw Object.assign(new Error(), { code: 'auth/requires-recent-login' }); // or the profile would go and the login stay
+      { const r = await fetch(`${LADDER}/me`, { method: 'DELETE', headers: { authorization: `Bearer ${await u.getIdToken()}` } }).catch(() => null); if (r?.status !== 200 && r?.status !== 404) throw new Error('noladder'); } // out of the ladder too
       await runTransaction(this.db, async t => { const mine = doc(this.db, 'users', u.uid), old = await t.get(mine); if (old.exists()) { t.delete(doc(this.db, 'names', String(old.data().name).toLowerCase())); t.delete(mine); } });
       await deleteUser(u);
     });

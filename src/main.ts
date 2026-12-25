@@ -150,25 +150,27 @@ const input = new Input(e => {
   if ((e.target as HTMLElement)?.tagName === 'INPUT' && e.code !== 'Escape' && !e.code.startsWith('Arrow')) return;
   if (e.code === 'KeyM' && !e.repeat && !input.uses('KeyM')) { sound.muted = !sound.muted; if (menus.open) menus.draw(); }
   if (menus.open) menus.key(e);
-  if ((e.code === 'Enter' || e.code === 'Space') && playing && match.winner !== -1 && match.tick > match.overAt + 60) again();
+  if ((e.code === 'Enter' || e.code === 'Space') && playing && over()) again();
 });
+const over = () => (room?.ranked ? endShown : match.winner !== -1 && match.tick > match.overAt + 60);
 /** Once more with the same fighters; online only the host decides. */
 const goesOn = () => !!match.stage && match.winner === 0 && match.stage.n < STAGES.length - 1; // stage 1 is one road: 1-1 leads to 1-2 by itself
-function again() { if (inRoom()) { if (room!.host && !menus.open) { if (match.stage) room!.setStage(match.winner === 0 ? (match.stage.n + 1) % STAGES.length : 0); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n < 0 ? n : match.winner === 0 ? (n + 1) % STAGES.length : 0); } }
+function again() { if (room?.ranked) { if (endShown) leaveRoom(); return; } if (inRoom()) { if (room!.host && !menus.open) { if (match.stage) room!.setStage(match.winner === 0 ? (match.stage.n + 1) % STAGES.length : 0); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n < 0 ? n : match.winner === 0 ? (n + 1) % STAGES.length : 0); } }
 input.active = () => playing && !menus.open;
 const menus = new Menu(input, { account, fight: (e, train, stage, where) => { sound.unlock(); start(e, train, null, stage, where); }, resume,
+  ranked: { find: async (mode, char, party) => { sound.unlock(); const r = newRoom(); room = r; try { await r.rank(mode, char, await account.token(), party); } catch (e) { if (room === r) room = null; r.close(); throw e; } }, stop: () => { const r = room; room = null; r?.close(); } },
   mine: () => slots.map(id => match.fighters.find(f => f.id === id)?.char ?? '').filter(c => c), practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => { if (!room) start(null); else if (room.host) room.stop(); else leaveRoom(); }, sound, pads: () => {},
   online: { get room() { return room; }, host: async (n, c) => { sound.unlock(); const r = newRoom(); await r.open(n, c); room = r; }, join: async (code, n, c) => { sound.unlock(); const r = newRoom(); await r.join(code, n, c); room = r; if (r.playing) return; }, begin: () => room?.begin(), leave: () => leaveRoom() } });
 function newRoom(): Room {
-  const r: Room = new Room({ changed: () => menus.lobby(), begin: async e => { await start(e, false, r); r.ready(); say('Ready?', true); }, go: () => { accumulator = 0; opening(); }, end: () => { if (playing) start(null); }, note: t => note(t),
-    lost: why => { if (room !== r) return; room = null; if (playing) start(null).then(() => menus.online(why)); else menus.online(why); } });
+  const r: Room = new Room({ changed: () => { if (r.ranked) menus.ranking(); else menus.lobby(); }, begin: async e => { await start(e, false, r); r.ready(); say('Ready?', true); }, go: () => { accumulator = 0; opening(); }, end: () => { if (playing) start(null); }, note: t => note(t),
+    lost: why => { if (room !== r) return; room = null; if (r.ranked) { if (playing) start(null).then(() => menus.rankedPage(why)); else menus.rankedPage(why); return; } if (playing) start(null).then(() => menus.online(why)); else menus.online(why); } });
   return r;
 }
-function leaveRoom() { const r = room; room = null; r?.close(); if (playing) start(null); }
+function leaveRoom() { const r = room; room = null; r?.close(); if (playing) start(null).then(() => { if (r?.ranked) menus.rankedPage(); }); }
 let noteTimer = 0;
 function note(t: string) { const n = $('#note'); n.textContent = t; n.hidden = false; clearTimeout(noteTimer); noteTimer = window.setTimeout(() => { n.hidden = true; }, 3500); } pads.load();
 for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, () => sound.unlock(), true); // on a phone only the end of a touch counts as permission
-addEventListener('pointerdown', () => { sound.unlock(); if (playing && match.winner !== -1 && match.tick > match.overAt + 60) again(); });
+addEventListener('pointerdown', () => { sound.unlock(); if (playing && over()) again(); });
 $('#pause').onpointerdown = e => { e.stopPropagation(); sound.unlock(); }; $('#pause').onclick = e => { e.stopPropagation(); menu(); };
 document.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => { const bit = Btn[b.dataset.b as keyof typeof Btn]; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.press(bit); }; b.onpointerup = b.onpointercancel = () => input.release(bit); });
 {
@@ -253,7 +255,13 @@ function advance(real: number, render = true) {
   match.fighters.forEach((f, i) => views[i].update(f, accumulator, dt, time, place, fx.glow, f.state === 'held' ? match.fighters.find(o => o.hold === f.id) : undefined));
   fx.sync(match, accumulator, time, dt, id => views[match.fighters.findIndex(f => f.id === id)].pos); fx.update(dt);
   place.update(aim(real), time, dt, match); drawHud(dt);
-  if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) {
+  if (playing && room?.ranked) {
+    // here the referee has the last word, not this browser
+    const o = room.outcome; if (o && !endShown && (o.why !== 'fight' || (match.winner !== -1 && match.tick > match.overAt + 45))) {
+      endShown = true; const done = recorder.end(match), team = match.fighters.find(f => f.id === slots[0])?.team, me = o.who.find(w => w.seat === room!.seat), by = me ? me.to - me.from : 0; if (done) account.add(done);
+      say(o.why === 'off' ? 'No match' : o.winner === -2 ? 'Draw' : o.winner === team ? 'You win' : 'You lose', true, o.why === 'left' ? 'Nobody left on the other side' : o.why === 'off' ? 'Somebody could not load it' : '', me && o.why !== 'off' ? `${me.to} points, ${by >= 0 ? '+' : ''}${by}. ${coarse ? 'Tap' : 'Enter'} to go on` : `${coarse ? 'Tap' : 'Enter'} to go on`);
+    }
+  } else if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) {
     endShown = true; const done = playing && recorder.end(match); if (done) account.add(done);
     const on = !match.stage ? 'to go again' : match.winner === 0 ? 'to start over' : 'to start again at 1-1', next = goesOn() ? `Next: ${STAGES[match.stage!.n + 1].name} ${STAGES[match.stage!.n + 1].title}` : room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
     if (playing) say(match.stage ? (match.winner === 0 ? (match.stage.n === STAGES.length - 1 ? 'The fortress is yours' : `${STAGES[match.stage.n].name} clear`) : 'Game over') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
