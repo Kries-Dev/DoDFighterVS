@@ -4072,6 +4072,7 @@ var SHOTS = {
 		every: 99
 	},
 	bolt: {
+		lifts: 15,
 		vx: 0,
 		life: 24,
 		from: 5,
@@ -4080,12 +4081,12 @@ var SHOTS = {
 		push: 5,
 		lift: 15,
 		box: [
-			-60,
-			60,
+			-51,
+			51,
 			0,
-			220
+			187
 		],
-		z: 42,
+		z: 36,
 		pierce: true,
 		every: 99
 	},
@@ -4094,10 +4095,11 @@ var SHOTS = {
 		life: 27,
 		follow: true,
 		grow: 5,
-		dmg: 10,
+		dmg: 6,
 		stagger: 12,
-		push: 4,
+		push: 2,
 		lift: 0,
+		burn: 1.2,
 		box: [
 			20,
 			170,
@@ -4109,9 +4111,9 @@ var SHOTS = {
 		every: 5,
 		last: {
 			at: 23,
-			dmg: 20,
-			push: 14,
-			lift: 8
+			dmg: 10,
+			push: 2,
+			lift: 4
 		}
 	},
 	quake: {
@@ -4132,12 +4134,12 @@ var SHOTS = {
 		every: 99
 	},
 	guard: {
-		vx: 15,
-		life: 70,
+		vx: 8,
+		life: 125,
 		dmg: 48,
 		stagger: 90,
-		push: 17,
-		lift: 8,
+		push: 6,
+		lift: 13,
 		box: [
 			-30,
 			40,
@@ -6790,82 +6792,103 @@ var j4jc3 = {
 	tall: 58,
 	moves: {
 		slash1: {
-			ticks: 15,
-			swing: [3],
+			ticks: 21,
+			swing: [4],
 			next: {
 				move: "slash2",
-				from: 7
+				from: 10
 			},
 			drive: [{
-				from: 2,
-				to: 5,
+				from: 3,
+				to: 7,
 				vx: 4
 			}],
 			hits: [{
-				from: 4,
-				to: 7,
+				from: 6,
+				to: 9,
 				box: [
 					0,
 					62,
 					16,
 					66
 				],
-				dmg: 26,
+				dmg: 21,
 				stagger: 22,
-				push: 4,
-				stop: 4
+				push: 3,
+				stop: 5,
+				stun: 3
 			}]
 		},
 		slash2: {
-			ticks: 17,
-			swing: [3],
+			ticks: 24,
+			swing: [5],
 			next: {
 				move: "slash3",
-				from: 8
+				from: 11
 			},
 			drive: [{
-				from: 2,
-				to: 6,
+				from: 3,
+				to: 8,
 				vx: 4
 			}],
 			hits: [{
-				from: 5,
-				to: 8,
+				from: 7,
+				to: 10,
 				box: [
 					0,
 					64,
 					16,
 					68
 				],
-				dmg: 34,
+				dmg: 27,
 				stagger: 16,
-				push: 4,
-				stop: 5
+				push: 3,
+				stop: 6,
+				stun: 5
 			}]
 		},
 		slash3: {
-			ticks: 28,
-			swing: [6],
+			ticks: 34,
+			swing: [8],
 			drive: [{
-				from: 4,
-				to: 8,
+				from: 5,
+				to: 10,
 				vx: 5
 			}],
+			chase: {
+				move: "follow",
+				from: 11,
+				jump: true
+			},
 			hits: [{
-				from: 7,
-				to: 12,
+				from: 10,
+				to: 15,
 				box: [
 					0,
 					66,
 					0,
 					104
 				],
-				dmg: 58,
+				dmg: 46,
 				stagger: 90,
-				push: 10,
-				lift: 14,
+				push: 1.4,
+				lift: 17,
 				stop: 12
 			}]
+		},
+		follow: {
+			ticks: 60,
+			air: true,
+			leap: {
+				at: 1,
+				vy: 15,
+				vx: 3
+			},
+			next: {
+				move: "airSlash",
+				from: 4
+			},
+			hits: []
 		},
 		runSlash: {
 			ticks: 26,
@@ -6964,7 +6987,7 @@ var j4jc3 = {
 			shots: [{
 				at: 13,
 				kind: "bolt",
-				x: 120,
+				x: 102,
 				y: 0
 			}],
 			hits: []
@@ -7005,7 +7028,7 @@ var j4jc3 = {
 			invuln: [0, 40],
 			release: {
 				at: 38,
-				dmg: 58,
+				dmg: 46,
 				vx: 23,
 				vy: 9
 			},
@@ -7019,7 +7042,7 @@ var j4jc3 = {
 					90
 				],
 				z: 26,
-				dmg: 26,
+				dmg: 21,
 				stagger: 90,
 				push: 12,
 				lift: 8,
@@ -7060,7 +7083,7 @@ var j4jc3 = {
 			shots: [{
 				at: 14,
 				kind: "guard",
-				x: -330,
+				x: -300,
 				y: 0
 			}],
 			hits: []
@@ -12047,8 +12070,8 @@ function decide(m, f) {
 	}
 	if (f.state === "move" && f.move.startsWith("hammer")) return f.t > 18 && ax < 120 && az < 22 && foe.state !== "lie" && foe.state !== "getup" && m.tick % 3 === 0 && chance(.5) ? Btn.attack : 0;
 	if (f.state === "move" && (f.move === "shoot" || f.move.startsWith("throw"))) return ax < 300 && az < 14 && m.tick % 4 === 0 && chance(f.char === "cod1eh" ? .2 : f.ammo > 0 ? .5 : .08) ? Btn.attack : 0;
-	if (f.char === "briefkees" && f.state === "move") {
-		if (f.move === "slash3") return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(.5) ? Btn.jump : 0;
+	if ((f.char === "briefkees" || f.char === "j4jc3") && f.state === "move") {
+		if (f.move === "slash3") return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(f.char === "briefkees" ? .5 : .35) ? Btn.jump : 0;
 		if (f.move === "follow" || f.move === "air1") return m.tick % 3 === 0 && ax < 110 && chance(.6) ? Btn.attack : 0;
 	}
 	if (f.char === "kries" && f.state === "move") {
@@ -14244,8 +14267,13 @@ function shotHits(m, s) {
 		const lifts = !!k.lifts && o.state === "lie";
 		if (lifts) {
 			o.picked = 1;
-			o.juggle = 3;
-			o.wall = 1;
+			if (s.kind === "bolt") {
+				o.juggle = Math.max(o.juggle, 5);
+				o.wall = Math.max(o.wall, 1);
+			} else {
+				o.juggle = 3;
+				o.wall = 1;
+			}
 			const w = m.fighters.find((f) => f.id === s.owner);
 			if (w?.move === "surge") w.t = Math.max(w.t, 25);
 		}
@@ -14273,7 +14301,7 @@ function shotHits(m, s) {
 			stop: closing ? 9 : k.every < 9 ? 2 : 5
 		}, null, s.kind, m.fighters.find((f) => f.id === s.owner) ?? null);
 		if (o.state !== "defend" && o.hp > 0) {
-			if (k.burn) hurts(o, c.dmg * crowd * k.burn, s.kind.endsWith("0") ? 0 : 2);
+			if (k.burn) hurts(o, c.dmg * crowd * k.burn, s.kind.endsWith("2") ? 2 : 0);
 			if (k.chill) o.slow = Math.max(o.slow, k.chill);
 			if (k.pays) {
 				const w = m.fighters.find((f) => f.id === s.owner);
@@ -14413,7 +14441,10 @@ function strike(m, o, fromX, dir, h, by, how = by ? `${by.char}:${by.move}` : ""
 		if (h.spike) o.vy = -h.spike;
 		if (o.juggle >= JUGGLE_MAX) o.invuln = plain(o) ? 20 : 60;
 		o.y = Math.max(o.y, .1);
-	} else enter(o, "hurt");
+	} else {
+		enter(o, "hurt");
+		o.t = -(h.stun ?? 0);
+	}
 	m.events.push({
 		kind: down ? "knock" : "hit",
 		x: o.x - dir * 8,
@@ -14737,7 +14768,7 @@ function seat(sides, mode, now) {
 		try {
 			writeFileSync(`${TAPES}/${Date.now()}.json.gz`, gzipSync(JSON.stringify({
 				mode,
-				build: "ab0ed29",
+				build: "8413c0e",
 				result: r,
 				...table.tape
 			})));
@@ -14888,7 +14919,7 @@ new import_websocket_server.default({
 		asked = true;
 		(async () => {
 			if (closing) return no("update");
-			if (m.build !== "ab0ed29") return no("version");
+			if (m.build !== "8413c0e") return no("version");
 			const uid = await whois(m.token), name = uid && await nameOf(uid).catch(() => null);
 			if (!uid || !name) return no("login");
 			if (link.readyState !== 1) return;
@@ -14930,7 +14961,7 @@ new import_websocket_server.default({
 		if (me.table) me.table.leave(me.table.seats.indexOf(me), Date.now());
 	});
 });
-web.listen(PORT, "127.0.0.1", () => console.log(`Referee ab0ed29 on ${PORT}, ${Object.keys(ladder.duel).length} players, copy in Firebase ${backup.on ? "on" : "off"}`));
+web.listen(PORT, "127.0.0.1", () => console.log(`Referee 8413c0e on ${PORT}, ${Object.keys(ladder.duel).length} players, copy in Firebase ${backup.on ? "on" : "off"}`));
 var self = fileURLToPath(import.meta.url);
 var born = statSync(self).mtimeMs;
 setInterval(() => {
