@@ -49,6 +49,11 @@ export interface Fighter {
   summon: number;         // 0 = a real fighter, else ticks this helper still stays
   cash: number; cashT: number;            // money he has picked up, and ticks until it starts to run out
   combo: number; room: number;            // damage taken since he last stood free, and how much of it counts in full
+  style: number;                          // the element in use: 0 fire, 1 ice, 2 lightning
+  gift: number; giftT: number;            // what an element gives him, and how many ticks more: 0 hits harder, 1 is hurt less, 2 his hits run through the victim
+  ache: number; acheBy: number; acheIs: number; // damage that is still coming bit by bit, how much at a time, and of which element
+  bubble: number;                         // ticks left of the time bubble round him
+  jolt: number;                           // held by a current, not by ice
   picked: number;                         // already lifted off the floor since he last stood
   ai: { until: number; buttons: number; calm: boolean; seen: number; seenT: number; at: number; plan: number; cover: boolean }; // calm: the computer is catching its breath
 }
@@ -68,11 +73,12 @@ export interface Shot {
   power: number;          // the shadow's copies are weaker
   dead: boolean;
   done: boolean;          // the closing cut has landed
+  drag?: number;          // slowed down by a time bubble: the share of its speed it still has
 }
 
 // Things that happened this tick, for the view and the sound. Never read by the simulation.
 export interface GameEvent {
-  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar' | 'cash' | 'spill';
+  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar' | 'cash' | 'spill' | 'jolt' | 'burn' | 'element' | 'gift' | 'bubble' | 'warp' | 'topple';
   x: number; y: number; z: number;
   face: number; power: number; who: number;
   with?: string; // what did it: 'kries:slash3' for a blow, 'skull' for a shot

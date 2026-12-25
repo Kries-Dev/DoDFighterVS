@@ -3,20 +3,20 @@ import type { Fighter, GameEvent } from '../sim/types';
 /** name of the recording, volume, speed, delay in seconds */
 export type Cue = [name: string, vol?: number, rate?: number, delay?: number];
 
-const WOMEN = ['mathilde'];
+const WOMEN = ['mathilde', 'iamkaos'];
 const voice = (f: Fighter | undefined, what: 'effort' | 'hurt'): string => !f ? `${what}_m` : WOMEN.includes(f.char) ? `${what}_f` : `${what}_m`;
 /** J4Jc3 is a deep little barrel; everybody has his own height of voice. */
-const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, cragg: 0.78, craggex: 0.76, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72, urrbot: 0.84, dss: 1.02, benniwr: 0.96, eisomarto: 0.9, briefkees: 0.74 };
+const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, cragg: 0.78, craggex: 0.76, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72, urrbot: 0.84, dss: 1.02, benniwr: 0.96, eisomarto: 0.9, briefkees: 0.74, iamkaos: 0.9 };
 const FISTS = ['slash1', 'slash2', 'slash3', 'launch', 'air1', 'air2', 'air3', 'runSlash', 'airSlash', 'dashSlash'].map(m => `kries:${m}`);
-const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'dagger', 'edge', 'knife', 'iceball', 'icicle', 'bigicicle'];
-const TICKING = ['flame', 'beam', 'sphere', 'cut', 'ray'];
+const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'dagger', 'edge', 'knife', 'iceball', 'icicle', 'bigicicle', 'kblast1', 'kball1', 'kdisc0', 'kdisc1', 'kdisc2'];
+const TICKING = ['flame', 'beam', 'sphere', 'cut', 'ray', 'kdisc0', 'kdisc1', 'kdisc2', 'ktotem0'];
 
 /** What a blow or shot is made of. */
 export function material(how: string): 'blade' | 'wood' | 'heavy' | 'fist' {
   const [char, move] = how.split(':');
   if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' || char === 'slug' || char === 'carrot' || char === 'vine' ? 'fist' : 'heavy';
   if (char === 'darthnox' || char === 'ironhide' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind' || how === 'eisomarto:blade') return 'blade';
-  if (char === 'mathilde' || char === 'jeth') return move === 'slash3' || move === 'scoop' ? 'heavy' : 'wood';
+  if (char === 'mathilde' || char === 'jeth' || char === 'iamkaos') return move === 'slash3' || move === 'scoop' ? 'heavy' : 'wood';
   return char === 'j4jc3' || char === 'cragg' || (char === 'briefkees' && move !== 'slash1') || how === 'craggex:slash4' || how === 'craggex:runSlash' || how === 'craggex:landslide' || how === 'craggex:avalanche' || how === 'sjo:mach' || how === 'sjo:turn' || how === 'sjo:runSlash' ? 'heavy' : 'fist';
 }
 const swish = (f?: Fighter): Cue => {
@@ -48,7 +48,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'dry': return [['empty', 0.6]];
     case 'throw': return f?.char === 'mathilde' ? [['swish_staff', 0.8, 0.85]] : [['throw', 0.7]];
     case 'whirl': return [['wind', 0.8]];
-    case 'bolt': return [['thunder', 1]];
+    case 'bolt': return e.power < 1 ? [['thunder', 0.45, 1.5, 0.18]] : [['thunder', 1]];
     case 'fire': return f?.char === 'godschalk' ? [['skull', 0.8]] : [['fire', 0.9]];
     case 'beam': return [['laser', 0.8]];
     case 'slam': return f?.char === 'godschalk' ? [['safe', 1]] : [['slam', 0.55 + Math.min(2, e.power) * 0.22]];
@@ -78,6 +78,13 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'thaw': return [['guard_break', 0.8, 1.35]];
     case 'cash': return [['coin', 0.55, 1.15]];
     case 'spill': return [['coin', 0.4, 0.8], ['swish_staff', 0.35, 1.4]];
+    case 'jolt': return [['thunder', 0.35, 1.9]];
+    case 'burn': return [];
+    case 'element': return [['blink', 0.5, 1.35], [e.power === 1 ? 'fire' : e.power === 2 ? 'guard_blade' : 'thunder', e.power === 1 ? 0.4 : e.power === 2 ? 0.4 : 0.28, e.power === 2 ? 1.6 : 1.5]];
+    case 'gift': return [['heal', 0.55, 1.15]];
+    case 'bubble': return e.power < 1 ? [['blink', 0.35, 0.7]] : [['dark', 0.7, 1.5], ['heal', 0.35, 0.6]];
+    case 'warp': return [['blink', 0.7, 1.1]];
+    case 'topple': return [['fall', 0.8, 0.85], ['hit_wood', 0.7, 0.7]];
     case 'nomp': return [['empty', 0.3, 0.7]];
   }
 }

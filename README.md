@@ -80,6 +80,15 @@ Huge businessman on thin legs, briefcase as weapon; the look is Kries's own shee
 Money (`Match.money`, `spill()`, `cash()` in `sim.ts`): falls out of the thrown case and on heavy hits with it; only he picks it up. Each bundle: 1% larger (`sizeOf`, his wish), 1% faster, 1.5% harder; at most 20; runs out nine seconds after the last one.
 D>A case (short range, knocks down), D^A overhead smash (`behind`), DvA grab and stamp (`carry: 'pin'`) are his brief. After his playtest (2026-12-25): 20% smaller, 10% less damage; the third plain hit is a launcher straight up, jump follows (`chase.jump`, `follow`, `air1`, `air2`); stamp and overhead smash send them up high enough to go on. Ours, with Mundo and Sion in mind: D>J Hostile takeover (harder the longer he runs, `lane`), D^J Deadline (hold jump), DvJ Payday (`cashout`: money into health), DJA You're fired (shout, throws them away, breaks shots).
 
+## IamKaos (2026-12-25)
+
+Openly trans sorceress with staff and orb, moves after Kries's brief; named after a friend of his. The look is our own drawing: nothing of the photo or the game picture he sent was used. Flag colours in sash, lining, ribbon and orb, light stubble (his wishes); the baker makes the light blue and pink stronger so that they survive the street light. AutoSprite "IamKaos stubble" `cmy2h2yoe006su30esniuzpcl`, poses "Guard" `cmy2h3420007bu30ef9isqg8l`, "Guard small" `cmy2h34wu007du30ejo16zznf`, "Lying low" `cmy2h5yfd006flrd3qu2tm3qm`, "Lying small" `cmy2h5z9q006jlrd3zdmobkdx`; originals in `art/source/ka`, bakers `bake_fighter.py iamkaos`, `bake_kaos.py` (page `efx`).
+`Fighter.style` 0 fire, 1 ice, 2 lightning (`styled` shots: kind + number). `KAOS` in `sim.ts` holds the bubble and the gifts. Slow blast (plain attack), D>A ball, DvA totem (one at a time, two blows break it), D^A disc that stays, DvJ time bubble (7 s; enemies lose two ticks of five, their shots fly at 40%, she and friends inside take 25% less), D^J jump to a friend with a gift for both (10 s), DJA next element. Ours: without a friend D^J jumps away from the enemy; staff blow from a run. No D>J: he gave none. `ache` is damage that comes bit by bit and never beats anybody by itself.
+
+## Choice of fighters and move list (2026-12-25)
+
+His wish: hover or select shows Power, Vitality, Speed and Range (1 to 100, `src/stats.ts`, worked out from the fight's own numbers) and the fighter as he stands in the game (`tools/bake_idle.py`, run it after a new bake). On a touch screen the first tap shows, the second tap or Choose picks. Move list, flavour line and hint are in the pause menu now.
+
 ## Combos (2026-12-25)
 
 Kries likes long combos, but they must be hard to do and need walls. `wear()` in `sim.ts`: the first 120 damage of a combo count in full (`Character.combo`: Kries 150, SJO 90, Cod1eh 65), then every blow does less, down to a quarter; a wall bounce gives 45 back. `tools/combos.test.ts` searches the best combos the rules allow (copy it to `test/` to run it).

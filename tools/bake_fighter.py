@@ -247,6 +247,34 @@ JETH={
  'lariat':('lariat',[10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50],'cell','ground'),
  'plop':('release',[8,10,11,12,14,20,24,28,46,48],'cell','ground'),
 }
+IAMKAOS={
+ 'idle':('guardk',range(4,50,4),'cell','ground'),
+ 'walk':('walk',range(8,50,3),'cell','ground'),
+ 'run':('run',range(10,24),'clip','ground'),
+ 'roll':('roll',[18,20,22,24,26,28,30,32,34,36,42,46],'cell','ground'),
+ 'squat':('jump',[6,8],'cell','ground'),
+ 'rise':('jump',[14,16],'mid','body'),
+ 'apex':('jump',[18,22,28],'mid','body'),
+ 'down':('jump',[34],'mid','body'),
+ 'land':('jump',[36,42],'mid','ground'),
+ 'block':('block',[22,24,28],'cell','ground'),
+ 'hurt':('hurt',[20,22,26,32,42],'cell','ground'),
+ 'fly':('knock',[16,17,18,20],'mid','body'),
+ 'drop':('knock',[21,22,24],'mid','body'),
+ 'thud':('knock',[26,28,30,32],'mid','ground'),
+ 'lie':('knock',[50],'mid','ground'),
+ 'wall':('wall',[28,30,32,36,40,44,48],'mid','body'),
+ 'getup':('getup',[4,10,14,16,18,20,24,28,31,34,38],'blend','ground'),
+ 'blast':('blast',[8,12,16,20,24,25,26,30,38,46],'cell','ground'),
+ 'swing':('swing',[8,12,14,16,18,20,22,28,34,38,42],'cell','ground'),
+ 'airs':('airs',[22,24,26,28,30,32,38,46],'mid','body'),
+ 'ball':('ball',[10,13,15,17,19,22,24,26,30,38,50,54],'cell','ground'),
+ 'totem':('totem',[8,10,12,14,16,19,22,23,24,28,34,44,54],'cell','ground'),
+ 'disc':('disc',[12,14,16,18,22,26,28,30,32,34,36,40,46,50],'cell','ground'),
+ 'bubble':('bubble',[4,8,12,16,20,22,24,28,32,38,44,50],'cell','ground'),
+ 'blink':('blink',range(22,54,2),'cell','ground'),
+ 'switch':('switch',[8,12,15,16,18,20,24,28,32,34,36,40,46],'cell','ground'),
+}
 BRIEFKEES={
  'idle':('guardk',range(4,50,4),'cell','ground'),
  'walk':('walk',range(0,28,2),'cell','ground'),
@@ -508,10 +536,11 @@ EISOMARTO={
  'spin':('rise', [26, 27, 28, 29, 30, 32, 34, 36, 38, 39, 41, 43, 45], 'mid', 'body'),
 }
 BOSSES={'urrbot':(URRBOT,'raw/u',14,1.05),'dss':(DSS,'raw/d',12,1.05),'benniwr':(BENNIWR,'raw/w',12,1.05),'eisomarto':(EISOMARTO,'raw/o',12,1.07)}
-CFG={**BOSSES,'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'briefkees':(BRIEFKEES,'raw/bk',9,1.016),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
+CFG={**BOSSES,'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,1),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'briefkees':(BRIEFKEES,'raw/bk',9,1.016),'iamkaos':(IAMKAOS,'raw/ka',0,1.03),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
 WHO=sys.argv[1] if len(sys.argv)>1 else 'nox'; C,DIR,KNOCK,SIZE=CFG[WHO]; OLD=WHO in('nox','kries'); CACHE=f'raw/cache/{WHO}'; os.makedirs(CACHE,exist_ok=True)
 BOSS=WHO in BOSSES
 if BOSS: PPU=6.0                                                                         # the last stage shows them all at once
+if WHO=='iamkaos': PPU=6.6                                                               # long staff, wide drawings
 if WHO.startswith('cragg') or WHO=='briefkees': PPU=6.3                                                      # two sets of drawings for one fighter: a little less sharp, a lot less memory
 EVS=WHO.startswith('evs') or WHO=='ironhide'                                          # drawn larger: 9.07 px a unit, feet where the clip says
 if EVS: NAT={768:5.9 if WHO=='ironhide' else 9.07}
@@ -523,7 +552,7 @@ def body(f):
     m=(f[...,3]>170).astype('uint8') if WHO=='sjo' or BOSS else ((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
     n,l,s,_=cv2.connectedComponentsWithStats(m); return l==1+np.argmax(s[1:,4])
 items=[]; meta={}; same={}
-BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {'swing2':5.28*.74} if WHO=='briefkees' else {}      # sheets in another scale: px a unit, feet where the clip says
+BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {'swing2':5.28*.74} if WHO=='briefkees' else dict.fromkeys(('jump','knock','swing','airs','ball','totem','disc','bubble'),5.28*.8) if WHO=='iamkaos' else {}      # sheets in another scale: px a unit, feet where the clip says
 N0,F0=dict(NAT),dict(FOOT)
 for clip,(sh,fr,ax,ay) in C.items():
     if not os.path.exists(f'{DIR}/{sh}.png'): print('MISSING',sh); continue
@@ -544,7 +573,9 @@ for clip,(sh,fr,ax,ay) in C.items():
                         ring=cv2.dilate((l==q).astype('uint8'),np.ones((15,15),'uint8'))>0
                         if bow[ring].mean()>.05: f[cv2.dilate((l==q).astype('uint8'),np.ones((3,3),'uint8'))>0,3]=0
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0; b=body(f); ys,xs=np.where(b)
-        if not OLD and not EVS and (sh in('wall','jump','roll','getup') or sh=='knock'):                      # bright loose bits: dust and flashes
+        if WHO=='iamkaos':                                                                         # her orb floats beside her and stays, except when she is thrown
+            if sh=='wall' or sh=='knock' and k<32: n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
+        elif not OLD and not EVS and (sh in('wall','jump','roll','getup') or sh=='knock'):                      # bright loose bits: dust and flashes
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); main=l[ys[len(ys)//2],xs[len(xs)//2]]
             for q in range(1,n):
                 if q!=main and (s[q,4]<60 or f[...,:3][l==q].min(1).mean()>95 or k<=KNOCK and sh=='knock' and s[q,4]<900): f[l==q]=0
@@ -567,7 +598,7 @@ for clip,(sh,fr,ax,ay) in C.items():
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
         if WHO=='craggex' and (sh!='rip' or k>51) or WHO=='cragg' and sh!='strain' or WHO=='briefkees':
             n,l,s,_=cv2.connectedComponentsWithStats((f[...,3]>20).astype('uint8')); f[l!=1+np.argmax(s[1:,4])]=0
-        if clip=='air' and not BOSS and WHO not in('sjo','jeth','craggex','briefkees'):                                             # landing dust doesn't belong in the air
+        if clip=='air' and not BOSS and WHO not in('sjo','jeth','craggex','briefkees','iamkaos'):                                             # landing dust doesn't belong in the air
             low=(f[...,:3].min(2)>120)&(np.arange(N)[:,None]>bot-N*.09); f[low]=0
         e=np.minimum(np.arange(N),np.arange(N)[::-1]); e=np.clip(np.minimum(e[None],e[:,None])/(8 if WHO.startswith('cragg') or WHO=='briefkees' else 40),0,1)
         if (not EVS or WHO=='ironhide') and sh not in BIG: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
@@ -594,6 +625,10 @@ for clip,(sh,fr,ax,ay) in C.items():
         if WHO=='jeth': v=(big/255.)**1.3; g=v.mean(2,keepdims=True); big=(np.clip(g+(v-g)*1.15,0,1)*255).astype('uint8')          # earthy half-tones go pale in the street light
         out=np.dstack([big,(A*255).astype('uint8')]); cv2.imwrite(key+'.png',out); items.append((out,(sh,fr[i])))
     meta[clip]=[None]*len(L); print(clip,len(L),flush=True)
+if WHO=='iamkaos':                                                  # the light blue and pink of her flag would go white in the street light
+    for n,(f,k) in enumerate(items):
+        c=f[...,:3].astype(np.float32)/255; hi=c.max(2,keepdims=True); d=hi-c; s=d.max(2,keepdims=True); cool=(c[...,0:1]>=c[...,1:2]) # pink and blue both have more blue than green; gold and skin do not
+        w=np.clip((hi-.5)/.15,0,1)*np.clip((s-.035)/.05,0,1)*cool; g=np.minimum(2.3,.62/np.maximum(s,.01)); c=c*(1-w)+np.clip((hi-d*np.maximum(g,1))*.94,0,1)*w; items[n]=(np.dstack([(c*255).astype('uint8'),f[...,3]]),k)
 # shelves, tallest first
 P=4096; items.sort(key=lambda t:-t[0].shape[0]); pages=[]; X=Y=SH=0; pg=None; turns=[]
 if EVS: sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from evs_text import turned

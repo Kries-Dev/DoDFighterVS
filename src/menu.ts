@@ -1,5 +1,6 @@
 import { CHARACTERS } from './sim/moves';
 import type { Entry } from './sim/sim';
+import { stats } from './stats';
 import type { Practice } from './sim/types';
 import { Action, ACTIONS, Input } from './view/input';
 import { isCode, MAX, type Room } from './net/room';
@@ -27,6 +28,7 @@ const ROSTER: Record<string, { line: string; moves: Record<string, string>; hint
   sjo: { line: 'Gentleman boxer who wrestles. No shots, but he punches straight through yours.', hint: 'Keep pressing attack for four hits; the uppercut sends them up. Press attack again during Tiger knee for a second one. The throw and the takedown go through a block. The throw leaves the enemy in the air for you, the takedown ends on the floor.', moves: { mach: 'Mach punch, breaks shots', tiger: 'Tiger knee, again with attack', heave: 'Throw into the air', takedown: 'Takedown and fists', turn: 'Turn punch, hold jump to wind up', sway: 'Slip and flurry' } },
   jeth: { line: 'Wandering gardener with a long shovel. Slow swings, far reach, and the garden fights along.', hint: 'Every third carrot is a giant one with double damage. The line of soil stops under the first enemy it meets. Walk while you spin: nothing thrown can hit you. The caterpillar goes off after three and a half seconds, so keep them near it.', moves: { carrot: 'Carrot, the third is giant', furrow: 'Line of soil, then the vine', scoop: 'Shovel uppercut, launches', lariat: 'Shovel lariat, dodges shots', friend: 'Caterpillar with TNT' } },
   briefkees: { line: 'Businessman with a briefcase, far too big for his legs. His money makes him grow.', hint: 'The third hit sends them straight up: press jump to go after them, then attack twice. Money falls out of the briefcase when you throw it or land a heavy hit with it. Every bundle you pick up makes you 1% bigger and faster and your hits 1.5% harder, up to 20 bundles, and it lasts nine seconds after the last one. Payday turns all of it into health. The contract goes through a block.', moves: { throwcase: 'Briefcase throw', overhead: 'Overhead smash, up and behind you', sign: 'Signed and stamped, grabs', takeover: 'Hostile takeover, steer up and down', deadline: 'Deadline, hold jump to charge', bonus: 'Payday, money into health', fired: "You're fired!" } },
+  iamkaos: { line: 'Sorceress with staff and orb. She fights from afar in three elements, and every spell costs a lot.', hint: 'Fire burns, ice freezes and slows, lightning stuns for a moment and keeps hurting. The disc flies out, stays there and cuts everybody who stands in it. The dragon totem breathes fire, the wolf sends a whirlwind, the bird calls lightning on the nearest enemy; two blows break it. In the time bubble enemies and their shots are slow, and you and your friends take 25% less damage. The jump to a friend gives you both a gift for ten seconds: fire 10% more damage, ice 10% less damage taken, lightning makes your hits hurt 30% more over time. Without a friend she jumps away and keeps the gift for herself.', moves: { ball: 'Elemental ball', totem: 'Totem: fire, whirlwind or thunder', disc: 'Disc that stays and cuts', bubble: 'Time bubble', warp: 'Jump to a friend, gift for both', turnover: 'Next element' } },
   cragg: { line: 'Quarryman in a mining suit, with a drill for a horn. The slowest and by far the toughest.', hint: 'The pillar blocks the way and stops shots. Send them flying into it and they bounce off, or smash it yourself: when it breaks it hurts enemies next to it. The shield swallows four shots from the front and pays you energy for each. With half your health gone you can shed the armor. It bursts off him, hurts everybody close, and Cragg EX has six moves of his own.', moves: { ram: 'Horn ram, into the wall', stomp: 'Shockwave', hornup: 'Horn upper, launches', skygrab: 'Sky slam, grabs', pillar: 'Earth pillar', shield: 'Earth shield, eats shots', shed: 'Shed the armor, at half health' } },
   craggex: { line: 'Cragg without the suit.', hint: 'Keep pressing attack for four hits. He is much faster now, but nothing softens a blow anymore.', moves: { rush: 'Boulder rush', fault: 'Fault line', landslide: 'Landslide uppercut', meteor: 'Meteor dive', boulder: 'Rip out a boulder and throw it', avalanche: 'Avalanche of fists' } },
 };
@@ -43,11 +45,12 @@ export const drill: { does: Practice['does']; energy: boolean } = { does: 'stand
 
 /** Main menu, fighter choice and controls. */
 export class Menu {
+  private armed = ''; private listed = 0;
   private together = false; private page = 'main'; private mode: Mode = 'duel'; private picks: string[] = []; private shown = ids[0]; paused = false;
-  constructor(private input: Input, private hooks: { fight(entries: Entry[], practice: boolean, stage: number, where?: string): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; sound: { muted: boolean; music: boolean }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
+  constructor(private input: Input, private hooks: { fight(entries: Entry[], practice: boolean, stage: number, where?: string): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; mine(): string[]; sound: { muted: boolean; music: boolean }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
     input.onLabels = () => this.draw();
     $('#menu').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'); if (b) this.act(b.dataset.do!, b.dataset.v ?? ''); };
-    const look = (e: Event) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do=pick]'); if (b && b.dataset.v !== this.shown) { this.shown = b.dataset.v!; this.info(); } };
+    const look = (e: Event) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do=pick]'); if (b && b.dataset.v !== this.shown && !(e.type === 'pointerover' && (e as PointerEvent).pointerType === 'touch')) { this.shown = b.dataset.v!; this.info(); } };
     $('#menu').onpointerover = look; $('#menu').addEventListener('focusin', look);
     $('#menu').addEventListener('input', e => { const i = e.target as HTMLInputElement; if (i.id === 'name') remember('dod-name-1', i.value); if (i.id === 'code') { i.value = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); this.code = i.value; } });
     $('#menu').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target as HTMLElement).id === 'code') this.act('join', ''); });
@@ -68,9 +71,12 @@ export class Menu {
   show(paused: boolean) { this.paused = paused; this.go('main'); $('#menu').hidden = false; }
   hide() { this.input.cancel(); $('#menu').hidden = true; }
   back() { if (this.page === 'place') { this.picks.pop(); this.go('pick'); return; } if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('stage')) { this.go('stage'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
-  private go(p: string) { this.input.cancel(); this.page = p; this.draw(); $('#menu').scrollTop = 0; }
+  private go(p: string) { this.input.cancel(); this.armed = ''; this.page = p; this.draw(); $('#menu').scrollTop = 0; }
   private act(what: string, v: string) {
     const room = this.hooks.online.room;
+    if (what === 'who') { this.listed = +v; this.draw(v); return; }
+    // on a touch screen there is no hovering: the first tap shows somebody, the second one or the button chooses
+    if (what === 'pick' && matchMedia('(pointer:coarse)').matches && v !== 'random' && this.armed !== v) { this.armed = this.shown = v; document.querySelectorAll('.cards button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.v === v)); this.info(); return; }
     if (what === 'online') { this.together = v === 'together'; this.mode = 'online'; this.trouble = ''; this.go('online'); }
     if (what === 'host' || what === 'join') { void this.connect(what); return; }
     if (what === 'begin') { this.hooks.online.begin(); return; }
@@ -90,7 +96,7 @@ export class Menu {
     if (what === 'energy') { drill.energy = v === 'endless'; this.hooks.drill(); this.draw(v); }
     if (what === 'middle') this.hooks.middle();
     if (what === 'quit') this.hooks.quit();
-    if (what === 'pick') { this.picks.push(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); if (this.picks.length === (this.mode === 'team' || this.mode === 'stage' ? 1 : 2)) { if (this.mode.startsWith('stage')) this.fight(); else { this.go('place'); const last = remember('dod-place-1'); if (last) this.draw(last); } } else this.draw(); }
+    if (what === 'pick') { this.picks.push(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); if (this.picks.length === (this.mode === 'team' || this.mode === 'stage' ? 1 : 2)) { if (this.mode.startsWith('stage')) this.fight(); else { this.go('place'); const last = remember('dod-place-1'); if (last) this.draw(last); } } else this.go('pick'); }
     if (what === 'key') { const [p, a] = v.split('.'), el = $(`[data-v="${v}"]`); document.querySelectorAll('.wait').forEach(o => o.classList.remove('wait')); this.input.rebind(+p, a as Action).then(() => { if (this.page === 'keys') this.draw(v); }); el.classList.add('wait'); el.textContent = 'Press a key'; }
     if (what === 'reset') { this.input.reset(); this.draw(); }
     if (what === 'sound') { this.hooks.sound.muted = !this.hooks.sound.muted; this.draw('sound'); }
@@ -108,7 +114,13 @@ export class Menu {
     return [...code].map((c, i) => `<b>${this.input.label(p, i === 1 && c === 'D' ? 'down' : a[c])}</b>`).join('');
   }
   private moves(id: string, p: number) { const c = CHARACTERS[id]; return '<ul class="moves">' + Object.entries(c.specials).filter(([, m], i, all) => all.findIndex(([, n]) => n === m) === i).map(([k, m]) => `<li><span>${this.combo(p, k)}</span>${ROSTER[id].moves[m]}</li>`).join('') + '</ul>'; }
-  private info() { const el = document.querySelector('#info'); if (!el) return; const id = ROSTER[this.shown] ? this.shown : ids[0], p = this.mode === 'local' || this.mode === 'stage2' ? this.picks.length : 0; el.innerHTML = this.shown === 'random' ? '<h3>Random</h3><p>Let fate decide.</p>' : `<h3>${CHARACTERS[id].name}</h3><p>${ROSTER[id].line}</p>${this.moves(id, p)}${ROSTER[id].hint ? `<p class="hint">${ROSTER[id].hint}</p>` : ''}`; }
+  /** What the chosen fighter is good at, and how he looks in the fight. */
+  private info() {
+    const el = document.querySelector('#info'); if (!el) return; const id = this.shown;
+    if (id === 'random' || !ROSTER[id]) { el.innerHTML = id === 'random' ? '<div class="model q">?</div><div class="stats"><h3>Random</h3></div>' : ''; return; }
+    const s = stats(id), bar = (t: string, n: number) => `<li><span>${t}</span><u><i style="--n:${n}"></i></u><b>${n}</b></li>`;
+    el.innerHTML = `<div class="stats"><h3>${CHARACTERS[id].name}</h3><ul>${bar('Power', s.power)}${bar('Vitality', s.vitality)}${bar('Speed', s.speed)}${bar('Range', s.range)}</ul>${this.armed === id ? `<button class="take" data-do="pick" data-v="${id}">Choose</button>` : ''}</div><div class="model" style="background-image:url(art/idle_${id}.webp)" role="img" aria-label="${CHARACTERS[id].name}"></div>`;
+  }
   /** The move list that stays on screen in practice. */
   sheet(id: string) { return this.moves(id, 0) + (ROSTER[id].hint ? `<p>${ROSTER[id].hint}</p>` : ''); }
   private drillRows() {
@@ -117,7 +129,7 @@ export class Menu {
   }
   draw(focus = '') {
     const m = $('#menu'); m.className = 'on-' + this.page; const L = (a: Action) => `<b>${this.input.label(0, a)}</b>`, back = '<button class="back" data-do="back">Back</button>';
-    if (this.page === 'main') m.innerHTML = `${this.paused ? '' : '<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">' + '<i></i>'.repeat(16) + '</div>'}<h1>${this.paused ? 'Paused' : 'Deities of Death <span>FIGHTER</span>'}</h1><nav>${this.paused ? '<button data-do="resume">Continue</button>' + (this.hooks.practising() ? '<button data-do="middle">Back to the middle</button><button data-do="mode" data-v="practice">Other fighters</button>' : '') + `<button data-do="page" data-v="keys">Controls</button><button data-do="quit">${this.hooks.online.room ? (this.hooks.online.room.host ? 'Back to the room, everybody' : 'Leave the room') : this.hooks.practising() ? 'Stop practice' : 'Stop this fight'}</button>`
+    if (this.page === 'main') m.innerHTML = `${this.paused ? '' : '<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">' + '<i></i>'.repeat(16) + '</div>'}<h1>${this.paused ? 'Paused' : 'Deities of Death <span>FIGHTER</span>'}</h1><nav>${this.paused ? '<button data-do="resume">Continue</button>' + (this.hooks.practising() ? '<button data-do="middle">Back to the middle</button><button data-do="mode" data-v="practice">Other fighters</button>' : '') + `<button data-do="page" data-v="moves">Move list</button><button data-do="page" data-v="keys">Controls</button><button data-do="quit">${this.hooks.online.room ? (this.hooks.online.room.host ? 'Back to the room, everybody' : 'Leave the room') : this.hooks.practising() ? 'Stop practice' : 'Stop this fight'}</button>`
       : '<button data-do="page" data-v="stage">Stage mode</button><button data-do="mode" data-v="duel">1 vs 1</button><button data-do="mode" data-v="team">3 vs 3</button><button class="nokeys" data-do="mode" data-v="local">2 players</button><button data-do="online">Online</button><button data-do="mode" data-v="practice">Practice</button><button data-do="page" data-v="keys">Controls</button>'}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
       <p class="hint keys">${L('left')}${L('right')}${L('up')}${L('down')} move, tap a side twice to run. ${L('attack')} attack ${L('jump')} jump ${L('defend')} defend. Esc pauses.</p>`;
     if (this.page === 'stage') m.innerHTML = `${back}<h2>Stage 1</h2><ol class="road">${STAGES.map(s => `<li><img src="${PICS[s.id]}" alt=""><span><small>${s.name}</small>${s.title}</span></li>`).join('')}</ol>
@@ -139,6 +151,10 @@ export class Menu {
     if (this.page === 'pick') {
       const n = this.mode === 'online' ? 0 : this.picks.length, title = this.mode === 'local' || this.mode === 'stage2' ? `Player ${n + 1}, choose your fighter` : n ? (this.mode === 'practice' ? 'Choose the dummy' : 'Choose your opponent') : 'Choose your fighter';
       m.innerHTML = `${back}<h2>${title}</h2><div class="cards">${ids.map(id => `<button data-do="pick" data-v="${id}"><img src="${FACES[id]}" alt=""><span>${CHARACTERS[id].name}</span></button>`).join('')}<button data-do="pick" data-v="random"><i>?</i><span>Random</span></button></div><div id="info"></div>`; this.info();
+    }
+    if (this.page === 'moves') {
+      const all = this.hooks.mine(), n = Math.min(this.listed, all.length - 1), id = all[n] ?? ids[0], r = ROSTER[id];
+      m.innerHTML = `${back}<h2>Move list</h2>${all.length > 1 ? `<div class="row">${all.map((c, i) => `<button data-do="who" data-v="${i}" aria-pressed="${i === n}">Player ${i + 1}: ${CHARACTERS[c].name}</button>`).join('')}</div>` : ''}<div class="list"><img src="${FACES[id]}" alt=""><div><h3>${CHARACTERS[id].name}</h3><p>${r.line}</p>${this.moves(id, n)}${r.hint ? `<p class="hint">${r.hint}</p>` : ''}</div></div>`;
     }
     if (this.page === 'keys') m.innerHTML = `${back}<h2>Controls</h2><div class="keys"><p>Click a key, then press the one you want. A key that is already taken trades places.</p>
       <table><thead><tr><th></th><th>Player 1</th><th>Player 2</th></tr></thead><tbody>${ACTIONS.map(a => `<tr><th>${TITLES[a]}</th>${[0, 1].map(p => `<td><button data-do="key" data-v="${p}.${a}" aria-label="${TITLES[a]}, player ${p + 1}">${this.input.label(p, a)}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>

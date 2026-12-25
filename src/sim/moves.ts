@@ -48,6 +48,9 @@ export interface Move {
   slips?: [number, number];               // everything that is shot or thrown passes through him
   lane?: number;                          // can be steered up and down while it lasts
   cash?: number;                          // bundles of money that fall when it hits
+  switches?: number;                      // tick at which the element changes: fire, ice, lightning
+  bubble?: { at: number; ticks: number }; // time runs slower for enemies and their shots around the caster
+  warp?: { at: number; far: number; alone: number }; // to the nearest friend within `far`, or without one this far away from the enemy; brings the gift of the element
   cashout?: { at: number; base: number; each: number }; // turns the money he carries into health
   steer?: number;                         // can be moved while it lasts
   parry?: [number, number];
@@ -67,6 +70,7 @@ export interface ShotSpec {
   seek?: number;                          // opens on the nearest foe ahead within this distance
   levels?: boolean;                       // kind + 1, 2 or 3 by charge
   vz?: number; back?: boolean;
+  styled?: boolean;                       // kind + 0, 1 or 2 by element
   third?: string;                         // every third one is this instead
 }
 
@@ -89,6 +93,11 @@ export interface ShotKind {
   creeps?: boolean;                       // walks after the nearest foe, and only its time ends it
   cash?: number;                          // bundles of money that fall out of it
   clash?: boolean;                        // two of these break each other
+  burn?: number;                          // this share of the damage comes again, bit by bit: he burns, or the current runs through him
+  jolt?: number;                          // whoever it hits standing cannot move for this many ticks
+  chill?: number;                         // slows whoever it hits for this many ticks
+  pays?: number;                          // energy for the owner when it lands
+  totem?: { every: number; from: number; kind: string; seek?: number; x?: number }; // stands there and sends these out; two blows break it
 }
 
 export interface Character {
@@ -104,6 +113,8 @@ export interface Character {
   range?: [number, number];               // the distance the computer likes to keep
   tall?: number;                          // height of the body that can be hit, default 78
   step?: number;                          // speed of the roll; his roll is a flicker that leaves a shadow
+  styles?: string[];                      // elements to switch between; shown next to the name
+  eager?: number;                         // how often the computer uses the plain attack from afar
   combo?: number;                         // damage of one combo that counts in full, default 120; after that every blow does less and less
   cash?: number;                          // picks up money, at most this much: each piece makes him 1% larger and faster and his blows 1.5% harder
   armor: number;                          // damage taken multiplier
@@ -171,6 +182,24 @@ export const SHOTS: Record<string, ShotKind> = {
   crash1: { vx: 0, life: 10, dmg: 34, stagger: 90, push: 8, lift: 10, box: [-46, 48, 0, 60], z: 22, pierce: true, every: 99, cash: 2 },
   crash2: { vx: 0, life: 11, dmg: 50, stagger: 90, push: 9, lift: 12, box: [-58, 62, 0, 74], z: 27, pierce: true, every: 99, cash: 3 },
   crash3: { vx: 0, life: 12, dmg: 72, stagger: 90, push: 11, lift: 15, box: [-70, 78, 0, 90], z: 32, pierce: true, every: 99, cash: 4 },
+  // IamKaos: 0 fire, 1 ice, 2 lightning
+  kblast0: { vx: 12, life: 17, dmg: 32, stagger: 40, push: 13, lift: 0, burn: 0.2, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
+  kblast1: { vx: 12, life: 17, dmg: 32, stagger: 40, push: 13, lift: 0, chill: 50, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
+  kblast2: { vx: 15, life: 14, dmg: 32, stagger: 40, push: 13, lift: 0, burn: 0.25, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
+  kdrop0: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 27, stagger: 90, push: 8, lift: 6, burn: 0.2, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
+  kdrop1: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 27, stagger: 90, push: 8, lift: 6, chill: 50, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
+  kdrop2: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 27, stagger: 90, push: 8, lift: 6, burn: 0.25, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
+  kball0: { vx: 14, life: 32, dmg: 40, stagger: 90, push: 11, lift: 7, burn: 0.5, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
+  kball1: { vx: 12, life: 37, dmg: 42, stagger: 24, push: 2, lift: 0, ice: 44, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
+  kball2: { vx: 19, life: 24, dmg: 42, stagger: 24, push: 2, lift: 0, burn: 0.5, jolt: 26, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
+  kdisc0: { vx: 14, stop: 14, life: 84, dmg: 13, stagger: 9, push: 1, lift: 0, burn: 0.4, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 16, last: { at: 80, dmg: 20, push: 10, lift: 7 } },
+  kdisc1: { vx: 14, stop: 14, life: 84, dmg: 16, stagger: 9, push: 1, lift: 0, chill: 60, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 16, last: { at: 80, dmg: 24, push: 10, lift: 7 } },
+  kdisc2: { vx: 14, stop: 14, life: 84, dmg: 12, stagger: 8, push: 1, lift: 0, burn: 0.3, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 13, last: { at: 80, dmg: 20, push: 10, lift: 7 } },
+  ktotem0: { vx: 0, life: 118, from: 14, dmg: 12, stagger: 9, push: 5, lift: 0, burn: 0.4, box: [6, 126, 0, 84], z: 20, pierce: true, every: 13, last: { at: 108, dmg: 16, push: 10, lift: 6 } },
+  ktotem1: { vx: 0, life: 118, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-14, 14, 0, 84], z: 16, pierce: true, every: 99, totem: { every: 200, from: 14, kind: 'kwhirl', x: 26 } },
+  ktotem2: { vx: 0, life: 118, dmg: 0, stagger: 0, push: 0, lift: 0, box: [-14, 14, 0, 84], z: 16, pierce: true, every: 99, totem: { every: 32, from: 16, kind: 'kzap', seek: 240 } },
+  kwhirl: { vx: 3, life: 96, from: 5, dmg: 30, stagger: 90, push: 1.2, lift: 11, chill: 70, box: [-34, 34, 0, 110], z: 24, pierce: true, every: 30 },
+  kzap: { vx: 0, life: 18, from: 7, dmg: 30, stagger: 24, push: 2, lift: 0, burn: 0.3, jolt: 12, box: [-26, 26, 0, 200], z: 20, pierce: true, every: 99 },
   // Godschalk
   bullet: { vx: 42, life: 7, dmg: 13, stagger: 10, push: 2, lift: 0, box: [-24, 24, 46, 68], z: 13, pierce: false, every: 99 },
   beam: { vx: 0, life: 27, follow: true, grow: 3, dmg: 9, stagger: 9, push: 4, lift: 0, box: [44, 250, 40, 74], z: 17, pierce: true, every: 4, last: { at: 23, dmg: 26, push: 17, lift: 8 } },
@@ -748,5 +777,36 @@ const briefkees: Character = {
   specials: { DFA: 'throwcase', DUA: 'overhead', DDA: 'sign', DFJ: 'takeover', DUJ: 'deadline', DDJ: 'bonus', DJA: 'fired' },
 };
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };
+// A sorceress with staff and orb: three elements, everything from afar, and hardly anything up close.
+const iamkaos: Character = {
+  name: 'IamKaos', styles: ['Fire', 'Ice', 'Lightning'],
+  hp: 470, mp: 500,
+  walk: 5, walkZ: 2.7, run: 9.4, runZ: 1.7, step: 5.6, tall: 80, range: [130, 205], eager: 0.2,
+  jumpV: 15.6, jumpVx: 7.4, jumpVz: 3, dashV: 10, dashVx: 14,
+  armor: 1,
+  moves: {
+    // slow, but it reaches a good way
+    slash1: { ticks: 33, sounds: [[4, 'draw']], swing: [12], shots: [{ at: 14, kind: 'kblast', x: 46, y: 0, styled: true }], hits: [] },
+    // the staff is only there to make room
+    runSlash: { ticks: 30, swing: [5], drive: [{ from: 0, to: 9, vx: 9 }],
+      hits: [{ from: 7, to: 12, box: [0, 96, 28, 78], dmg: 34, stagger: 90, push: 18, lift: 7, stop: 8 }] },
+    airSlash: { ticks: 30, air: true, swing: [6], shots: [{ at: 8, kind: 'kdrop', x: 34, y: 26, styled: true }], hits: [] },
+    dashSlash: { ticks: 30, air: true, swing: [6], shots: [{ at: 8, kind: 'kdrop', x: 38, y: 26, styled: true }], hits: [] },
+    // D > A
+    ball: { ticks: 36, mp: 110, swing: [12], shots: [{ at: 14, kind: 'kball', x: 60, y: 0, styled: true }], hits: [] },
+    // D v A
+    totem: { ticks: 40, mp: 190, sounds: [[15, 'slam']], shots: [{ at: 16, kind: 'ktotem', x: 52, y: 0, styled: true }], hits: [] },
+    // D ^ A
+    disc: { ticks: 38, mp: 140, swing: [14], shots: [{ at: 16, kind: 'kdisc', x: 44, y: 0, styled: true }], hits: [] },
+    // D v J: seven seconds
+    bubble: { ticks: 34, mp: 200, bubble: { at: 13, ticks: 190 }, hits: [] },
+    // D ^ J
+    warp: { ticks: 26, mp: 130, invuln: [3, 15], warp: { at: 9, far: 700, alone: 190 }, hits: [] },
+    // D J A
+    turnover: { ticks: 16, mp: 10, switches: 6, hits: [] },
+  },
+  specials: { DFA: 'ball', DDA: 'totem', DUA: 'disc', DDJ: 'bubble', DUJ: 'warp', DJA: 'turnover' },
+};
+
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto };
 export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt && !CHARACTERS[c].form);

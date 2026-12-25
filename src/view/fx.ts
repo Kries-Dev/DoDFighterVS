@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import foodPic from '../assets/ui/food.webp?inline';
 import { SHOTS } from '../sim/moves';
-import { PILLAR } from '../sim/sim';
+import { KAOS, PILLAR } from '../sim/sim';
 import type { GameEvent, Match, Shot } from '../sim/types';
 import { Atlas, BLEND, depthScale, ground, quad, Sprite, VERT } from './atlas';
 
@@ -12,6 +12,8 @@ void main(){ vec2 p = vUv * 2. - 1.; float l = length(p); float a = 0., add = 0.
   if (uKind < .5) { a = pow(max(0., 1. - l), 2.) * uK; add = 1.; }
   else if (uKind < 1.5) { a = smoothstep(1., .35, l) * uK; }
   else if (uKind < 2.5) { float R = 1. - pow(1. - uK, 3.); float w = .10 * (1. - uK); a = smoothstep(w, w * .5, abs(l - R * .85)); vec3 ink = vec3(.03, .03, .08); c = mix(ink, uC * 1.05, smoothstep(w * .62, w * .4, abs(l - R * .85))); a *= smoothstep(1., .7, uK); }
+  else if (uKind > 4.5) { a = (smoothstep(.62, .97, l) * .34 + .035 + .16 * smoothstep(.55, .0, length(p - vec2(-.42, .5)))) * smoothstep(1., .985, l) * uK; c = mix(uC, vec3(1.), smoothstep(.93, .98, l) * .8); }
+  else if (uKind > 3.5) { float an = atan(p.y, p.x) / 6.2832 + .5, r1 = smoothstep(.035, .012, abs(l - .95)), r2 = smoothstep(.022, .008, abs(l - .72)), tk = step(abs(fract(an * 12.) - .5), .07) * step(.76, l) * step(l, .92); float hand = smoothstep(.03, .01, abs(sin((an - uSeed) * 6.2832)) * l) * step(cos((an - uSeed) * 6.2832), 0.) * step(l, .68), h2 = smoothstep(.035, .012, abs(sin((an - uSeed * .14) * 6.2832)) * l) * step(cos((an - uSeed * .14) * 6.2832), 0.) * step(l, .45); a = (max(max(r1, r2 * .7), max(tk, max(hand, h2))) * .85 + .10 * step(l, .95)) * uK; }
   else { float an = atan(p.y, p.x) / 6.2832 + .5, n = 13., s = floor(an * n), f = fract(an * n) - .5; float len = .45 + .55 * h(s + uSeed); float st = l * 8., j0 = h(floor(st) + s * 3. + uSeed), j1 = h(floor(st) + 1. + s * 3. + uSeed); float jag = (mix(j0, j1, fract(st)) - .5) * .8; float w = (.02 * (1. - l / len) + .006) ; float d = abs(f - jag * smoothstep(0., .3, l)) * l; a = step(l, len) * smoothstep(w, w * .5, d) * step(.05, l); float cr = smoothstep(.02, .0, abs(l - .38 - .06 * h(s + 5.)) ) * step(.35, h(s + 2.)); a = max(a, cr); c = mix(vec3(.02, .02, .05), uC, smoothstep(w * .5, w * .2, d) * .9); a *= uK; }
   gl_FragColor = vec4(c * a, a * (1. - add)); }`;
 
@@ -29,6 +31,11 @@ const HERO: Record<string, [page: string, clip: string, light: [number, number, 
   iceball: ['bfx', 'iceball', [0.35, 0.8, 1]], icicle: ['bfx', 'icicle', [0.35, 0.8, 1]], bigicicle: ['bfx', 'icicle', [0.35, 0.8, 1]], fireball: ['bfx', 'fire', [1, 0.5, 0.15]], violet: ['bfx', 'ki', [0.65, 0.3, 1]], ray: ['bfx', '', [0.65, 0.3, 1]], slug: ['bfx', '', null], knife: ['bfx', 'knife', null],
   star: ['gfx', 'star', null], kunai: ['gfx', 'kunai', null], smoke: ['gfx', 'smoke', null], rope: ['gfx', 'kunai', null], bullet: ['gfx', '', null], beam: ['gfx', '', [1, 0.75, 0.25]], skull: ['gfx', 'skull', [0.45, 0.95, 0.25]], angel: ['gfx', 'angel', [1, 0.85, 0.4]], coin: ['gfx', 'coin', null], safe: ['gfx', 'safe', null],
 };
+
+const EL: [number, number, number][] = [[1, 0.5, 0.12], [0.5, 0.88, 1], [1, 0.9, 0.35]]; // fire, ice, lightning
+const LIT: [number, number, number][] = [[1, 0.5, 0.15], [0.35, 0.8, 1], [0.55, 0.65, 1]];
+for (const e of [0, 1, 2]) { HERO[`kblast${e}`] = HERO[`kdrop${e}`] = HERO[`kball${e}`] = ['efx', `ball${e}`, LIT[e]]; HERO[`kdisc${e}`] = ['efx', `disc${e}`, LIT[e]]; HERO[`ktotem${e}`] = ['efx', `totem${e}`, LIT[e]]; }
+HERO.kwhirl = ['efx', 'whirl', LIT[1]]; HERO.kzap = ['efx', 'bolt', LIT[2]];
 
 export class Effects {
   group = new THREE.Group(); shake = 0; zoom = 0;
@@ -85,6 +92,23 @@ export class Effects {
       }
     });
   }
+  private domes: { g: THREE.Mesh; d: THREE.Mesh }[] = [];
+  /** Time bubbles, and what the elements do to somebody. */
+  private magic(m: Match, part: number, time: number, at: (id: number) => { x: number; y: number; z: number }) {
+    const on = m.fighters.filter(f => f.bubble > 0 && f.hp > 0); while (this.domes.length < on.length) this.domes.push({ g: this.shape(4, 46), d: this.shape(5, 330) });
+    this.domes.forEach((o, i) => {
+      const f = on[i]; o.g.visible = o.d.visible = !!f; if (!f) return; const p = at(f.id), y = ground(p.z), left = f.bubble - part, k = Math.min(1, (KAOS.bubble - left) / 7, left / 10) , grow = 0.6 + 0.4 * Math.max(0, k), out = left < 45 && Math.floor(time * 9) % 2 ? 0.55 : 1;
+      for (const q of [o.g, o.d]) { const u = (q.material as THREE.ShaderMaterial).uniforms; u.uK.value = Math.max(0, k) * out; u.uC.value.set(...(f.team ? [1, 0.55, 0.75] : [0.68, 0.7, 1]) as [number, number, number]); u.uSeed.value = -time * 0.16; }
+      o.g.position.set(p.x, y, 0); o.g.scale.set(KAOS.wide * 2 * grow, KAOS.deep * 1.12 * grow, 1); o.d.position.set(p.x, y + 48, 0); o.d.scale.set(KAOS.wide * 2 * grow, 190 * grow, 1);
+    });
+    if (this.emit <= 0.018) return;
+    for (const f of m.fighters) {
+      if (f.hp <= 0) continue; const p = at(f.id), y = ground(p.z) + p.y;
+      if (f.giftT > 0 && (f.giftT > 40 || f.giftT % 8 < 4) && Math.random() < 0.45) this.spray(1, p.x + (Math.random() - 0.5) * 36, y + Math.random() * 40, -999, 1, 14, EL[f.gift], 6, 5, -70);
+      if (f.ache > 0 && Math.random() < 0.5) this.spray(1, p.x + (Math.random() - 0.5) * 30, y + 15 + Math.random() * 55, -999, Math.random() < 0.5 ? 1 : -1, f.acheIs === 2 ? 130 : 30, EL[f.acheIs], f.acheIs === 2 ? 9 : 7, f.acheIs === 2 ? 0.3 : 4, f.acheIs === 2 ? 0 : -90);
+      if (f.state === 'dizzy' && f.jolt) this.spray(2, p.x + (Math.random() - 0.5) * 34, y + 10 + Math.random() * 65, -999, Math.random() < 0.5 ? 1 : -1, 170, Math.random() < 0.5 ? EL[2] : [0.5, 0.75, 1], 12, 0.3, 0);
+    }
+  }
   private bottles: { s: Sprite; g: THREE.Mesh }[] = [];
   /** Rain on the ground, or dust. */
   wet = true;
@@ -108,7 +132,7 @@ export class Effects {
       case 'swap': this.put(2, e.x, y, 110, 110, 0.3, new THREE.Vector3(0.3, 0.45, 1)); for (let i = 0; i < 18; i++) this.spray(1, e.x + (Math.random() - 0.5) * 24, y + (Math.random() - 0.5) * 60, f, Math.random() < 0.5 ? -1 : 1, 130, [0.05, 0.05, 0.14], 11, 0.4, 60); break;
       case 'click': this.pop(e.x + e.face * 8, y - 2, 0.12, 0.14, true); break;
       case 'gun': this.pop(e.x + e.face * 6, ground(e.z) + 69 * s, 0.17, 0.1); this.spray(3, e.x - e.face * 30, ground(e.z) + 68 * s, f, -e.face, 110, gold, 4, 1.4); this.glowFor(e.x, 0.08, [1, 0.8, 0.45]); break;
-      case 'bolt': this.shake = 7; this.zoom = 1; this.put(2, e.x, f, 260, 76, 0.45, new THREE.Vector3(0.75, 0.45, 1)); this.spray(26, e.x, f + 8, f, 1, 420, [0.75, 0.5, 1], 13, 1.2); this.spray(14, e.x, f + 8, f, -1, 420, [1, 0.9, 0.6], 11, 1.2); break;
+      case 'bolt': if (e.power < 1) { this.put(2, e.x, f, 100, 30, 0.25, new THREE.Vector3(1, 0.9, 0.4)); break; } this.shake = 7; this.zoom = 1; this.put(2, e.x, f, 260, 76, 0.45, new THREE.Vector3(0.75, 0.45, 1)); this.spray(26, e.x, f + 8, f, 1, 420, [0.75, 0.5, 1], 13, 1.2); this.spray(14, e.x, f + 8, f, -1, 420, [1, 0.9, 0.6], 11, 1.2); break;
       case 'beam': this.shake = Math.max(this.shake, 4); this.put(2, e.x + e.face * 14, ground(e.z) + 68 * s, 120, 120, 0.3, new THREE.Vector3(1, 0.8, 0.3)); break;
       case 'slam': { const q = e.power < 1 ? 0.5 : 1, n = Math.round(12 * q); // the hammer's shock is half the size of a real fall
         this.shake = Math.max(this.shake, q < 1 ? 5 : 8); this.zoom = Math.max(this.zoom, 0.8 * q); this.put(3, e.x, f, 230 * q, 74 * q, 0.8, new THREE.Vector3(0.7, 0.75, 0.9)); this.put(2, e.x, f, 280 * q, 82 * q, 0.42, new THREE.Vector3(0.6, 0.75, 1)); this.splash(e.x, f, 26 * q, 300 * q, water);
@@ -128,6 +152,13 @@ export class Effects {
       case 'shed': this.shake = 10; this.zoom = 1.3; this.pop(e.x, y, 0.95, 0.3); this.put(2, e.x, y, 320, 320, 0.45, new THREE.Vector3(1, 0.65, 0.2)); this.put(3, e.x, f, 280, 84, 0.9, new THREE.Vector3(1, 0.65, 0.25)); this.spray(26, e.x, y, f, 1, 480, [1, 0.6, 0.15], 14, 0.7); this.spray(26, e.x, y, f, -1, 480, [1, 0.6, 0.15], 14, 0.7); break;
       case 'spill': this.spray(9, e.x, y, f, 1, 190, [0.45, 0.8, 0.4], 7, 1); this.spray(9, e.x, y, f, -1, 190, [0.45, 0.8, 0.4], 7, 1); break;
       case 'cash': this.put(2, e.x, y, 58, 74, 0.22, new THREE.Vector3(0.5, 1, 0.45)); this.spray(7, e.x, y, f, 1, 110, [0.55, 1, 0.45], 6, 1.4); break;
+      case 'jolt': this.spray(9, e.x, y, f, 1, 230, EL[2], 11, 0.6, 90); this.spray(9, e.x, y, f, -1, 230, [0.5, 0.75, 1], 11, 0.6, 90); break;
+      case 'burn': { const c = EL[Math.min(2, e.power - 1)]; this.spray(4, e.x, y, f, 1, 90, c, 6, 1.6, -60); this.spray(4, e.x, y, f, -1, 90, c, 6, 1.6, -60); break; }
+      case 'element': { const c = EL[e.power - 1]; this.put(2, e.x, y, 96, 96, 0.32, new THREE.Vector3(...c)); this.put(2, e.x, f, 150, 42, 0.36, new THREE.Vector3(...c)); this.spray(14, e.x, y, f, 1, 190, c, 8, 0.8, 60); this.spray(14, e.x, y, f, -1, 190, c, 8, 0.8, 60); break; }
+      case 'gift': { const c = EL[e.power - 1]; this.put(2, e.x, y, 130, 130, 0.45, new THREE.Vector3(...c)); for (let i = 0; i < 18; i++) this.spray(1, e.x + (Math.random() - 0.5) * 46, f + Math.random() * 60, -999, 1, 26, c, 8, 6, -90); break; }
+      case 'warp': { const c = EL[e.power - 1]; this.put(2, e.x, y, 70, 150, 0.3, new THREE.Vector3(...c)); this.put(2, e.x, f, 120, 34, 0.34, new THREE.Vector3(1, 1, 1)); for (let i = 0; i < 16; i++) this.spray(1, e.x + (Math.random() - 0.5) * 34, f + Math.random() * 90, -999, i % 2 ? 1 : -1, 40, i % 3 ? c : [1, 0.75, 0.9], 9, 5, -60); break; }
+      case 'bubble': this.put(2, e.x, y, 270 * e.power, 220 * e.power, 0.4, new THREE.Vector3(0.75, 0.65, 1)); this.put(2, e.x, f, 270, 76, 0.4, new THREE.Vector3(0.9, 0.85, 1)); break;
+      case 'topple': this.spray(12, e.x, y, f, 1, 260, [0.36, 0.26, 0.18], 12, 0.6); this.spray(12, e.x, y, f, -1, 260, [0.36, 0.26, 0.18], 12, 0.6); this.spray(8, e.x, y, f, 1, 220, gold, 6, 0.8); this.splash(e.x, f, 14, 220, [0.4, 0.38, 0.36]); this.shake = Math.max(this.shake, 2.5 * e.power); break;
       case 'grab': this.pop(e.x, y, 0.18, 0.14, true); break;
       case 'whistle': this.put(2, e.x + e.face * 14, ground(e.z) + 50 * s, 60, 60, 0.25, new THREE.Vector3(1, 1, 1)); break;
       case 'ko': this.pop(e.x, y, 0.62, 0.4); this.put(2, e.x, y, 150, 150, 0.6, new THREE.Vector3(1, 0.7, 0.35)); this.spray(40, e.x, y, f, e.face, 520, gold, 18); this.shake = 9; this.zoom = 1.6; break;
@@ -153,7 +184,7 @@ export class Effects {
     this.shadows.forEach((q, i) => { const f = m.fighters[i]; q.visible = !!f && !(f.state === 'dead' && f.t > 75); if (!f) return; const p = at(f.id), k = 1 / (1 + p.y / 90), flat = f.state === 'lie' || f.state === 'dead' ? 1.5 : 1; q.position.set(p.x, ground(p.z) + 1, 0); q.scale.set(66 * k * flat, 15 * k, 1); (q.material as THREE.ShaderMaterial).uniforms.uK.value = 0.75 * k; });
     const waves = m.shots.filter(s => s.kind === 'crescent' || s.kind === 'edge'), odd = m.shots.filter(s => s.kind !== 'crescent' && s.kind !== 'edge');
     while (this.waves.length < waves.length) { const s = new Sprite({ ...this.a, ppu: 6.4 }, 300), r = new Sprite({ ...this.a, ppu: 6.4 }, 41); r.u.uMirror.value = 1; r.u.uAlpha.value = 0.8; this.group.add(s.mesh, r.mesh); this.waves.push({ s, m: r, g: this.shape(0, 46) }); }
-    this.glow = null; this.emit += dt; this.stone(m, part, time, at);
+    this.glow = null; this.emit += dt; this.stone(m, part, time, at); this.magic(m, part, time, at);
     const food = m.stage?.food ?? []; while (this.bottles.length < food.length) { const s = new Sprite(this.drawn, 90); this.group.add(s.mesh); this.bottles.push({ s, g: this.shape(0, 46) }); }
     this.bottles.forEach((o, i) => { const b = food[i]; o.s.mesh.visible = o.g.visible = !!b; if (!b) return; const f = ground(b.z), fall = Math.max(0, 1 - (b.t + part) / 14), y = f + 260 * fall * fall + (fall ? 0 : 2 + 2 * Math.sin(time * 4 + i)); o.s.set(b.kind, 0, b.x, y, 1, 30 / 2048); o.s.mesh.renderOrder = 100 + b.z; const u = (o.g.material as THREE.ShaderMaterial).uniforms; u.uC.value.set(1, 0.95, 0.8); u.uK.value = 0.5 + 0.2 * Math.sin(time * 5); o.g.position.set(b.x, f + 14, 0); o.g.scale.set(90, 80, 1); });
     // money: a loose note while it flies, a bundle on the floor
@@ -172,7 +203,7 @@ export class Effects {
     for (const f of m.fighters) if (f.state === 'move' && f.move === 'beam' && f.t < 32 && this.emit > 0.018) { // light gathers in BenniWr's hands
       const p = at(f.id), d = depthScale(p.z), x = p.x - f.face * 16, y = ground(p.z) + 46 * d, k = f.t / 32, c: [number, number, number] = [0.7, 0.35, 1]; this.pop(x, y, 0.06 + 0.2 * k, 0.07, true); this.put(2, x, y, 20 + 90 * (1 - (f.t % 8) / 8), 20 + 90 * (1 - (f.t % 8) / 8), 0.08, new THREE.Vector3(...c)); this.spray(1, x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 90 * k, c, 5); this.glow = { x, c: new THREE.Vector3(...c) };
     }
-    const ice = this.art.bfx; if (ice) for (const f of m.fighters) if (f.state === 'dizzy' && f.iced) { // frozen to the floor
+    const ice = this.art.bfx ?? this.art.efx; if (ice) for (const f of m.fighters) if (f.state === 'dizzy' && f.iced && !f.jolt) { // frozen to the floor
       const p = at(f.id), d = depthScale(p.z), k = Math.min(1, f.t / 3); for (const [dx, h, flip] of [[-15, 62, -1], [13, 74, 1]]) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(ice, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = ice; q.mesh.visible = true; q.mesh.rotation.z = 0; q.u.uSwap.value = 0; q.u.uTail.value = 0; q.u.uAlpha.value = 0.62; q.set('icicle', 0, p.x + dx, ground(p.z) - 4, flip as 1 | -1, (h / 452) * d, k); q.mesh.renderOrder = 101 + p.z; }
     }
     this.waves.forEach((w, i) => {
@@ -192,7 +223,7 @@ export class Effects {
   /** Everything the four newer fighters throw. */
   private hero(p: Sprite, g: THREE.Mesh, s: Shot, t: number, part: number, time: number, at: (id: number) => { x: number; y: number; z: number }) {
     const K = SHOTS[s.kind], [page, clip, light] = HERO[s.kind], a = this.art[page], d = depthScale(s.z), f = ground(s.z), end = Math.max(0, Math.min(1, (K.life - t) / 4)), own = K.follow ? at(s.owner) : null;
-    const x = own ? own.x + s.face * s.off : s.x - s.vx * (1 - part), y = f + (own ? own.y : s.y - (K.g ? s.vy * (1 - part) : 0)) * d, reach = K.grow ? Math.min(1, t / K.grow) : 1, order = 101 + s.z;
+    const x = own ? own.x + s.face * s.off : s.x - s.vx * (s.drag ?? 1) * (1 - part), y = f + (own ? own.y : s.y - (K.g ? s.vy * (s.drag ?? 1) * (1 - part) : 0)) * d, reach = K.grow ? Math.min(1, t / K.grow) : 1, order = 101 + s.z;
     p.mesh.visible = !!a && !!clip; g.visible = !!light; if (!a) return;
     p.a = a; p.mesh.rotation.z = 0; p.mesh.renderOrder = order; p.u.uAlpha.value = 1; p.u.uFlash.value = 0; p.u.uSwap.value = 0;
     let gx = x, wide = 200, high = 150, power = 0.5;
@@ -229,6 +260,14 @@ export class Effects {
         const P: [string, number, number, number, number][] = [['horn', 6.4, 13.5, 0.3, 0.17], ['plate', -5.8, 10.5, 0.24, 0.14], ['plate', 7.4, 7.5, -0.3, 0.14], ['fist', 4, 9, 0.35, 0.13], ['fist', -7.2, 6.5, -0.32, 0.13], ['slab', -3, 13, 0.26, 0.13], ['slab', 2, 6, -0.2, 0.13], ['piston', -4.6, 8.6, 0.4, 0.12]];
         for (const [name, vx, vy, spin, size] of P) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } const h = 48 + vy * t - 0.68 * t * t; q.a = a; q.mesh.visible = true; q.set(name, 0, x + vx * t, f + Math.max(8, h) * d, vx > 0 ? 1 : -1, size * d); q.mesh.rotation.z = -spin * Math.min(t, 19); q.u.uTail.value = 0; q.u.uSwap.value = s.team ? 11 : 0; q.u.uAlpha.value = end; q.mesh.renderOrder = order + 1; }
         wide = 420; high = 260; power = 0.6 * end; break; }
+      case 'kblast0': case 'kblast1': case 'kblast2': p.set(clip, 0, x, y + 57 * d, s.face, (0.155 + 0.01 * Math.sin(t * 2.3)) * d * Math.min(1, 0.6 + t * 0.12)); p.u.uAlpha.value = end; wide = 150; high = 110; power = 0.4; break;
+      case 'kdrop0': case 'kdrop1': case 'kdrop2': p.set(clip, 0, x, y + 10 * d, s.face, 0.155 * d); p.mesh.rotation.z = -s.face * 0.54; wide = 150; high = 110; power = 0.4; break;
+      case 'kball0': case 'kball1': case 'kball2': p.set(clip, 0, x, y + 55 * d, s.face, (0.25 + 0.012 * Math.sin(t * 2.3)) * d); p.mesh.rotation.z = 0.05 * Math.sin(t * 1.7); break;
+      case 'kdisc0': case 'kdisc1': case 'kdisc2': { const still = t > (K.stop ?? 0), closing = K.last ? t - K.last.at : -1; p.set(clip, 0, x, y + (40 + (still ? 2 * Math.sin(time * 7) : 0)) * d, still && Math.floor(t / 2) % 2 ? (s.face > 0 ? -1 : 1) : s.face, 0.36 * d * (closing > 0 ? 1.25 : 1)); p.u.uFlash.value = closing > 0 && closing < 2.5 ? 0.6 : 0; p.u.uAlpha.value = end; break; }
+      case 'ktotem0': case 'ktotem1': case 'ktotem2': { const up = Math.min(1, t / 7), k = up < 1 ? 1.1 * Math.sin(up * 1.9) : 1, down = Math.min(1, (K.life - t) / 8); p.set(clip, 0, x, y - 3 - 20 * (1 - down), s.face, (100 / 480) * d, Math.max(0.03, k * (0.3 + 0.7 * down))); p.u.uAlpha.value = down; p.u.uFlash.value = Math.max(0, 0.6 - t * 0.09); p.mesh.renderOrder = 100 + s.z; wide = 160; high = 150; power = 0.35;
+        if (s.kind === 'ktotem0' && t > 12 && t < K.life - 6) { const q = this.extra(a), on = Math.min(1, (t - 12) / 7) * Math.min(1, (K.life - 6 - t) / 5); q.set('fire', (t * 0.6) % 8, x + s.face * (22 + 54 * on), y + (76 - 14 * on) * d, s.face, (118 / 426) * on * d, 1.2); q.mesh.rotation.z = -s.face * 0.3; q.mesh.renderOrder = order; gx = x + s.face * 70; wide = 330; power = 0.55 * on; } break; }
+      case 'kwhirl': p.set('whirl', (t * 0.55) % 7, x, y - 4, s.face, (122 / 500) * d * Math.min(1, 0.4 + t * 0.12)); p.u.uAlpha.value = Math.min(1, (K.life - t) / 8) * 0.95; wide = 220; break;
+      case 'kzap': { const from = K.from ?? 0; p.mesh.visible = t >= from; if (t < from) { power = 0.3; wide = 110; high = 60; break; } p.set('bolt', Math.min(7, (t - from) * 0.75), x, y - 9, s.face, (150 / 432) * d, 1.5); p.u.uFlash.value = t < from + 2 ? 0.6 : 0; wide = 260; high = 220; power = 0.6 * end; break; }
       case 'coin': p.set('coin', 0, x, y + 6 * d, s.face, 0.085 * d); p.mesh.scale.x *= Math.max(0.12, Math.abs(Math.cos(t * 0.7))); break;
       case 'safe': { p.set('safe', 0, x, y + 38 * d, 1, 0.135 * d); p.mesh.rotation.z = 0.06 * Math.sin(s.id * 7); p.mesh.renderOrder = order + 20; const u = (g.material as THREE.ShaderMaterial).uniforms; g.visible = true; u.uKind.value = 1; u.uC.value.set(0, 0, 0.02); u.uK.value = Math.max(0.2, 0.8 - s.y / 330); g.position.set(x, f, 0); g.scale.set(110, 26, 1); return; }
     }
@@ -236,6 +275,8 @@ export class Effects {
     const u = (g.material as THREE.ShaderMaterial).uniforms; if ((s.kind !== 'tornado' && s.kind !== 'spike') || !s.team) u.uC.value.set(...light); u.uK.value = power; g.position.set(gx, f + 20, 0); g.scale.set(wide, high, 1); this.glow = { x: gx, c: u.uC.value };
     if (this.emit > 0.018 && s.kind !== 'beam' && s.kind !== 'ray') this.spray(1, gx + (Math.random() - 0.5) * wide * 0.4, y + Math.random() * 80, f, Math.random() < 0.5 ? -1 : 1, 90, [u.uC.value.x, u.uC.value.y, u.uC.value.z], 6, 0.9, 80);
   }
+  /** One more drawing for this picture. */
+  private extra(a: Atlas) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(a, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = a; q.mesh.visible = true; q.mesh.rotation.z = 0; q.u.uSwap.value = 0; q.u.uTail.value = 0; q.u.uAlpha.value = 1; q.u.uFlash.value = 0; return q; }
   /** A row of dug-up earth between two points. */
   private soil(a: Atlas, x0: number, x1: number, f: number, d: number, order: number, alpha: number) {
     const len = Math.abs(x1 - x0), n = Math.max(1, Math.round(len / 62)), step = len / n;

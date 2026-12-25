@@ -3,7 +3,7 @@ import { cloneMatch, createMatch, step } from '../src/sim/sim';
 import { Btn } from '../src/sim/types';
 import { checksum, DELAY, LEFT, Rollback } from '../src/net/rollback';
 
-const CHARS = ['darthnox', 'kries', 'mathilde', 'cod1eh', 'j4jc3', 'godschalk', 'sjo', 'jeth', 'briefkees', 'cragg'];
+const CHARS = ['darthnox', 'kries', 'mathilde', 'cod1eh', 'j4jc3', 'godschalk', 'sjo', 'jeth', 'briefkees', 'iamkaos', 'cragg'];
 const rand = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 /** Players with late, shuffled and lost messages between them. */
 function play(players: number, ticks: number, lag: number, seed: number, quit?: { seat: number; at: number }) {

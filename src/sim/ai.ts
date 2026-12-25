@@ -22,6 +22,8 @@ const HABITS: Record<string, Habit[]> = {
   cragg: [['DJA', 0, 420, 190, 0, 0.1, f => f.hp <= CHARACTERS.cragg.hp / 2], ['DUA', 0, 82, 18, 80, 0.14, up(20)], ['DUA', 0, 76, 16, 160, 0.012, low], ['DVA', 0, 84, 30, 80, 0.02, low], ['DUJ', 0, 66, 15, 120, 0.035, low], ['DFA', 60, 150, 16, 100, 0.03], ['DVJ', 64, 112, 18, 150, 0.02, (f, _, m) => !m.pillars.some(p => p.owner === f.id)]],
   craggex: [['DUA', 0, 76, 18, 90, 0.12, up(20)], ['DUA', 0, 70, 16, 180, 0.012, low], ['DUJ', 0, 78, 15, 150, 0.025, low], ['DFA', 90, 230, 16, 90, 0.03], ['DVA', 60, 210, 16, 90, 0.025, low], ['DFJ', 110, 240, 18, 100, 0.02], ['DVJ', 180, 420, 16, 100, 0.025]],
   briefkees: [['DUA', 0, 80, 18, 80, 0.12, up(20)], ['DUA', 0, 74, 16, 130, 0.018, low], ['DVA', 0, 62, 15, 100, 0.035, low], ['DFA', 80, 170, 15, 70, 0.028], ['DFJ', 110, 280, 16, 130, 0.02, low], ['DUJ', 20, 95, 20, 170, 0.01, low], ['DJA', 0, 100, 24, 100, 0.012], ['DVJ', 130, 900, 190, 60, 0.05, f => f.cash > 5 && f.hp < 380]],
+  iamkaos: [['DUJ', 0, 85, 60, 135, 0.09, (f, o) => o.state !== 'hurt' && o.state !== 'dizzy' && o.state !== 'fall'], ['DUJ', 0, 900, 190, 380, 0.02, (f, _, m) => !f.giftT && m.fighters.some(o => o !== f && o.team === f.team && o.hp > 0)], ['DVJ', 0, 190, 80, 260, 0.04, f => !f.bubble],
+    ['DFA', 80, 330, 15, 110, 0.06], ['DVA', 45, 190, 40, 190, 0.1, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('ktotem'))], ['DUA', 90, 260, 17, 140, 0.08, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('kdisc'))], ['DJA', 130, 900, 190, 20, 0.02]],
   godschalk: [['DFA', 110, 290, 13, 190, 0.06], ['DUA', 200, 600, 120, 220, 0.035], ['DUJ', 150, 900, 190, 260, 0.05, hurt], ['DVA', 220, 900, 190, 160, 0.02, f => f.hp < 330], ['DVJ', 90, 230, 24, 80, 0.04], ['DJA', 0, 110, 40, 170, 0.045]],
 };
 
@@ -152,6 +154,13 @@ function decide(m: Match, f: Fighter): number {
     let near = 190, go = null as { x: number; z: number } | null; for (const b of m.money) { const d = Math.abs(b.x - f.x) + Math.abs(b.z - f.z) * 1.6; if (b.t > 8 && d < near) { near = d; go = b; } }
     if (go) { const gx = go.x - f.x, gz = go.z - f.z; return (Math.abs(gx) > 12 ? (gx > 0 ? Btn.right : Btn.left) : 0) | (Math.abs(gz) > 8 ? (gz > 0 ? Btn.down : Btn.up) : 0); }
   }
+  // who fights from afar shoots whenever the line is free, and gets away from whoever stands on her toes
+  const kite = CHARACTERS[f.char].eager; if (kite && ready && !peril && !waiting && foe.state !== 'lie' && foe.state !== 'getup' && foe.y < 30) {
+    const room = dx > 0 ? f.x > 230 : f.x < m.width - 230;
+    if (ax < 75 && room && foe.state !== 'hurt' && foe.state !== 'dizzy' && f.state !== 'run' && chance(0.12)) return seq(away, away);
+    if (ax > 34 && ax < 250 && az < 15 && f.state !== 'run' && chance(foe.state === 'dizzy' ? 0.7 : kite)) return f.face * dx < 0 ? toward : Btn.attack;
+    if (ax < 260 && az > 9 && az < 60 && f.state !== 'run' && chance(0.5)) return dz > 0 ? Btn.down : Btn.up; // into the same line
+  }
   // a new intention now and then, and every so often a breather
   if (m.tick >= f.ai.until) { f.ai.calm = !f.ai.calm && random(m) < 0.4; f.ai.until = m.tick + (f.ai.calm ? 14 : 24) + Math.floor(random(m) * 26); }
   const down = foe.state === 'lie' || foe.state === 'getup' || foe.invuln > 0, rest = (f.ai.calm || waiting) && !f.summon;
@@ -166,9 +175,11 @@ function decide(m: Match, f: Fighter): number {
   let b = 0;
   if (down) { if (ax < 110) b |= away; }
   else if (rest && f.state !== 'run') { const stay = waiting ? 170 : 95; if (ax < stay - 15) b |= away; else if (ax > stay + 40) b |= toward; else if (f.face * dx < 0) b |= toward; if (waiting) return b; }
+  else if (f.state === 'run' && CHARACTERS[f.char].eager && f.face * dx < 0) { if (ax < 200 && (dx > 0 ? f.x > 110 : f.x < m.width - 110)) b |= az < 40 ? (f.z > m.depth / 2 ? Btn.up : Btn.down) : 0; else b |= toward; } // she runs until there is room, then turns round
   else if (f.state === 'run') { if (f.face * dx < 0) b |= toward; else if (ax < 95 && az < 18 && chance(0.4)) b |= Btn.attack; else if (ax < 60) b |= away; }
+  else if (keep && CHARACTERS[f.char].eager && ready && ax < 125 && ax > 30 && foe.state !== 'dizzy' && (dx > 0 ? f.x > 260 : f.x < m.width - 260) && chance(0.12)) return seq(away, away);
   else if (keep && ax < keep[0] && foe.state !== 'dizzy' && foe.state !== 'wall' && f.x > 90 && f.x < m.width - 90 && ax > 40) b |= away;
-  else if (keep && ax < keep[1] + 60 && ax > keep[0]) { if (f.face * dx < 0) b |= toward; else if (az < 12 && chance(grunt ? 0.05 : f.char === 'cod1eh' ? 0.05 : f.ammo > 0 ? 0.24 : 0.02)) b |= Btn.attack; if (ax > keep[1]) b |= toward; }
+  else if (keep && ax < keep[1] + 60 && ax > keep[0]) { if (f.face * dx < 0) b |= toward; else if (az < 12 && chance(CHARACTERS[f.char].eager ?? (grunt ? 0.05 : f.char === 'cod1eh' ? 0.05 : f.ammo > 0 ? 0.24 : 0.02))) b |= Btn.attack; if (ax > keep[1]) b |= toward; }
   else if (ax > 260 && az < 60 && chance(0.05)) return seq(toward, toward);
   else if (ax > 52) b |= toward;
   if (az > 7 && f.state !== 'run') b |= dz > 0 ? Btn.down : Btn.up;
