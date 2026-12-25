@@ -37,7 +37,7 @@ export class Hud {
   /** A boss has his own bar on top for the whole fight; when several come, they share the place. */
   enter(m: Match, f: Fighter) {
     this.bars = this.bars.filter(b => b.id !== f.id && b.id !== this.target && (!this.bosses.includes(b.id) || m.fighters.some(o => o.id === b.id && o.hp > 0))); this.target = 0; this.bosses = [...this.bosses.filter(id => this.bars.some(b => b.id === id)), f.id];
-    const b = this.make(f, false, bossHp(m, f.char)); this.bars.push(b); const all = this.bars.filter(o => this.bosses.includes(o.id)); for (const o of all) o.el.classList.toggle('small', all.length > 1); $('#right').replaceChildren(...all.map(o => o.el));
+    const b = this.make(f, false, bossHp(m, f.char)); this.bars.push(b); const all = this.bars.filter(o => this.bosses.includes(o.id)); for (const o of all) { o.el.classList.toggle('pair', all.length === 2); o.el.classList.toggle('pack', all.length > 2); } $('#right').replaceChildren(...all.map(o => o.el));
   }
   /** He has become somebody else: new face, new name. */
   turn(f: Fighter) { const b = this.bars.find(o => o.id === f.id); if (!b) return; b.el.querySelector<HTMLElement>('.face i')!.style.backgroundImage = `url(${FACES[f.char]})`; b.el.querySelector('.n strong')!.textContent = CHARACTERS[f.char].name; }
@@ -51,7 +51,7 @@ export class Hud {
       b.el.classList.toggle('low', k > 0 && k < 0.3); b.el.classList.toggle('gone', f.hp <= 0); b.el.classList.toggle('charged', e >= CELLS - 0.01);
       if (c.cash) { const q = b.el.querySelector<HTMLElement>('.cash')!, n = String(f.cash); if (q.dataset.n !== n) { q.dataset.n = n; q.hidden = !f.cash; q.textContent = `+${n}%`; q.classList.remove('up'); void q.offsetWidth; q.classList.add('up'); } }
       if (c.styles) { const q = b.el.querySelector<HTMLElement>('.el')!; if (q.dataset.n !== String(f.style)) { q.dataset.n = String(f.style); q.textContent = c.styles[f.style]; } }
-      const g = b.el.querySelector<HTMLElement>('.gift')!, gift = f.giftT > 0 ? `${f.gift}` : ''; if ((g.dataset.n ?? '') !== gift) { g.dataset.n = gift; g.hidden = !gift; g.textContent = gift ? ['+10% damage', '-10% hurt', 'Shock'][f.gift] : ''; }
+      const g = b.el.querySelector<HTMLElement>('.gift')!, gift = f.rage > 1 ? '3' : f.giftT > 0 ? `${f.gift}` : ''; if ((g.dataset.n ?? '') !== gift) { g.dataset.n = gift; g.hidden = !gift; g.textContent = gift ? ['+10% damage', '-10% hurt', 'Shock', 'Rage'][+gift] : ''; }
       if (b.ammo && b.ammo.dataset.n !== String(f.ammo)) { b.ammo.dataset.n = String(f.ammo); b.ammo.innerHTML = '<b></b>'.repeat(f.ammo) + '<s></s>'.repeat(c.magazine! - f.ammo); }
     }
     const s = m.stage; if (!s) return; $('#go').hidden = !s.go || m.winner !== -1;

@@ -107,6 +107,7 @@ export class Effects {
     if (this.emit <= 0.018) return;
     for (const f of m.fighters) {
       if (f.hp <= 0) continue; const p = at(f.id), y = ground(p.z) + p.y;
+      if (f.rage > 1 && Math.random() < 0.55) this.spray(1, p.x + (Math.random() - 0.5) * 44, y + Math.random() * 60, -999, 1, 18, [1, 0.16, 0.08], 8, 5, -90);
       if (f.giftT > 0 && (f.giftT > 40 || f.giftT % 8 < 4) && Math.random() < 0.45) this.spray(1, p.x + (Math.random() - 0.5) * 36, y + Math.random() * 40, -999, 1, 14, EL[f.gift], 6, 5, -70);
       if (f.ache > 0 && Math.random() < 0.5) this.spray(1, p.x + (Math.random() - 0.5) * 30, y + 15 + Math.random() * 55, -999, Math.random() < 0.5 ? 1 : -1, f.acheIs === 2 ? 130 : 30, EL[f.acheIs], f.acheIs === 2 ? 9 : 7, f.acheIs === 2 ? 0.3 : 4, f.acheIs === 2 ? 0 : -90);
       if (f.state === 'dizzy' && f.jolt) this.spray(2, p.x + (Math.random() - 0.5) * 34, y + 10 + Math.random() * 65, -999, Math.random() < 0.5 ? 1 : -1, 170, Math.random() < 0.5 ? EL[2] : [0.5, 0.75, 1], 12, 0.3, 0);
@@ -153,6 +154,7 @@ export class Effects {
       case 'rock': this.spray(9, e.x, y, f, 1, 240, [0.3, 0.3, 0.35], 8, 0.8); this.spray(9, e.x, y, f, -1, 240, [0.3, 0.3, 0.35], 8, 0.8); this.spray(5, e.x, y, f, 1, 200, [1, 0.6, 0.15], 6, 0.8); this.shake = Math.max(this.shake, 1.6); break;
       case 'crumble': { const n = Math.round(26 * e.power); for (let i = 0; i < 4; i++) { this.spray(n / 2, e.x, f + 20 + i * 22, f, i % 2 ? 1 : -1, 160 + 260 * e.power, [0.3, 0.3, 0.35], 13, 0.5); } this.spray(n, e.x, y, f, 1, 300 * e.power, [1, 0.6, 0.15], 8, 0.8); if (e.power >= 1) { this.shake = Math.max(this.shake, 7); this.zoom = Math.max(this.zoom, 0.8); this.put(2, e.x, f + 34, 240, 240, 0.35, new THREE.Vector3(1, 0.68, 0.3)); this.put(2, e.x, f, 260, 74, 0.4, new THREE.Vector3(0.9, 0.75, 0.5)); } break; }
       case 'absorb': this.put(2, e.x, y, 84 * wide, 100 * high, 0.25, new THREE.Vector3(1, 0.68, 0.2)); this.spray(8, e.x, y, f, e.face, 190, [1, 0.6, 0.15], 7); this.spray(5, e.x, y, f, e.face, 160, [0.3, 0.3, 0.35], 6); this.absorbed.set(e.who, this.now); break;
+      case 'rage': this.put(2, e.x, ground(e.z) + 60 * s, 260, 260, 0.6, new THREE.Vector3(1, 0.12, 0.08)); this.shake = Math.max(this.shake, 9); for (let i = 0; i < 34; i++) this.spray(1, e.x + (Math.random() - 0.5) * 60, f + Math.random() * 80, -999, Math.random() < 0.5 ? 1 : -1, 90, [1, 0.2, 0.1], 10, 6, -110); break;
       case 'roar': this.put(2, e.x + e.face * 8, ground(e.z) + 78 * s, 170, 170, 0.45, new THREE.Vector3(1, 0.6, 0.2)); this.shake = Math.max(this.shake, 4); break;
       case 'shed': this.shake = 10; this.zoom = 1.3; this.pop(e.x, y, 0.95, 0.3); this.put(2, e.x, y, 320, 320, 0.45, new THREE.Vector3(1, 0.65, 0.2)); this.put(3, e.x, f, 280, 84, 0.9, new THREE.Vector3(1, 0.65, 0.25)); this.spray(26, e.x, y, f, 1, 480, [1, 0.6, 0.15], 14, 0.7); this.spray(26, e.x, y, f, -1, 480, [1, 0.6, 0.15], 14, 0.7); break;
       case 'spill': this.spray(9, e.x, y, f, 1, 190, [0.45, 0.8, 0.4], 7, 1); this.spray(9, e.x, y, f, -1, 190, [0.45, 0.8, 0.4], 7, 1); break;

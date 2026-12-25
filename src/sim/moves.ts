@@ -683,7 +683,7 @@ const evshunt: Character = {
 
 // The boss of 1-1: beard, purple EVS shirt and a sword as long as he is tall.
 const ironhide: Character = {
-  ...thug, name: 'Ironhide', boss: true, hp: 480, mp: 300, walk: 3.5, walkZ: 2.2, run: 8.6, runZ: 1.5, tall: 90,
+  ...thug, name: 'Ironhide', boss: true, hp: 720, mp: 300, walk: 3.5, walkZ: 2.2, run: 8.6, runZ: 1.5, tall: 90,
   moves: {
     slash1: { ticks: 26, swing: [8], next: { move: 'slash2', from: 15 }, drive: [{ from: 6, to: 11, vx: 5 }], hits: [{ from: 9, to: 13, box: [-10, 86, 20, 90], z: 20, dmg: 26, stagger: 34, push: 7, stop: 5 }] },
     slash2: { ticks: 40, swing: [11], drive: [{ from: 8, to: 13, vx: 6 }], hits: [{ from: 12, to: 17, box: [0, 86, 0, 120], z: 20, dmg: 39, stagger: 90, push: 13, lift: 8, stop: 11 }] },
@@ -710,7 +710,7 @@ const blows = (k: number): Record<string, Move> => ({
   dashSlash: { ticks: 24, air: true, swing: [4], hits: [{ from: 5, to: 15, box: [0, 80, -6, 74], dmg: 31 * k, stagger: 90, push: 14, lift: 7, stop: 7 }] },
 });
 const urrbot: Character = {
-  ...chief, ...slow, name: 'Urrbot', hp: 500, mp: 320,
+  ...chief, ...slow, name: 'Urrbot', hp: 760, mp: 320,
   moves: {
     ...blows(0.95),
     ball: { ticks: 40, mp: 50, sounds: [[8, 'draw']], swing: [15], shots: [{ at: 17, kind: 'iceball', x: 44, y: 0 }], hits: [] },
@@ -722,7 +722,7 @@ const urrbot: Character = {
 };
 // 1-3: kicks. A somersault that he can turn into a second one, and three kicks with a punch behind them.
 const dss: Character = {
-  ...chief, ...quick, name: 'DSS', hp: 510, mp: 340,
+  ...chief, ...quick, name: 'DSS', hp: 780, mp: 340,
   moves: {
     ...blows(0.95),
     ball: { ticks: 38, mp: 50, swing: [12], shots: [{ at: 14, kind: 'fireball', x: 48, y: 0 }], hits: [] },
@@ -735,7 +735,7 @@ const dss: Character = {
 };
 // 1-4: karate and violet light; the long ray costs him nearly everything he has.
 const benniwr: Character = {
-  ...chief, ...quick, name: 'BenniWr', hp: 540, mp: 420,
+  ...chief, ...quick, name: 'BenniWr', hp: 840, mp: 420,
   moves: {
     ...blows(1),
     ball: { ticks: 34, mp: 45, swing: [10], shots: [{ at: 12, kind: 'violet', x: 48, y: 0 }], hits: [] },
@@ -750,7 +750,7 @@ const benniwr: Character = {
 // 1-5: the commander. Bullets from his fingers, knives from his sleeves.
 const rain = [20, 24, 28, 32, 36, 40].flatMap((at, i) => [-6, -3, 0, 3, 6].map((vz, k) => ({ at, kind: 'slug', x: 40, y: 0, vz: vz * (i % 2 ? 0.55 : 1), back: k % 2 === i % 2 })));
 const eisomarto: Character = {
-  ...chief, ...quick, name: 'Eisomarto', hp: 600, mp: 480,
+  ...chief, ...quick, name: 'Eisomarto', hp: 900, mp: 480,
   moves: {
     ...blows(1),
     bullets: { ticks: 40, mp: 50, shots: [10, 16, 22].map(at => ({ at, kind: 'slug', x: 56, y: 0 })), hits: [] },

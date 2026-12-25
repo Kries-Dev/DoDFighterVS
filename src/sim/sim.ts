@@ -1,18 +1,19 @@
 import { Btn, Fighter, GameEvent, Match, Money, Pillar, Practice, Shot } from './types';
 import { CHARACTERS, Hit, Move, SHOTS, ShotSpec } from './moves';
 import { think } from './ai';
-import { enterStage, stageStep, wallAt } from './stage';
+import { RAGE } from './rage';
+import { crowd, enterStage, stageStep, wallAt } from './stage';
 
 const GRAVITY = 1.7;
 const body = (f: Fighter): [number, number, number, number] => { const k = sizeOf(f); return [-17 * k, 17 * k, 0, (CHARACTERS[f.char].tall ?? 78) * k]; };
 /** What money does to BriefKees: 1% larger and faster and 1.5% harder blows with every bundle. */
 export const sizeOf = (f: Fighter) => 1 + f.cash * 0.01;
-const might = (f: Fighter) => (1 + f.cash * 0.015) * (f.giftT > 0 && f.gift === 0 ? 1.1 : 1);
+const might = (f: Fighter) => (1 + f.cash * 0.015) * (f.giftT > 0 && f.gift === 0 ? 1.1 : 1) * (f.rage > 1 ? RAGE.might : 1);
 /** IamKaos: what the elements do, and the bubble in which time drags. */
 export const KAOS = { bubble: 190, gift: 270, shock: 0.3, frost: 0.9, wide: 130, deep: 62, shots: 0.4, calm: 0.75, ache: 15 };
 const inBubble = (b: Fighter, x: number, z: number) => b.bubble > 0 && b.hp > 0 && ((x - b.x) / KAOS.wide) ** 2 + ((z - b.z) / KAOS.deep) ** 2 < 1;
 /** The share of a blow that gets through to him: frost armor, and a friend's bubble round him. */
-const soft = (m: Match, o: Fighter) => (o.giftT > 0 && o.gift === 1 ? KAOS.frost : 1) * (m.fighters.some(b => b.team === o.team && inBubble(b, o.x, o.z)) ? KAOS.calm : 1);
+const soft = (m: Match, o: Fighter) => (m.stage && o.team === 0 ? crowd(m) : 1) * (o.giftT > 0 && o.gift === 1 ? KAOS.frost : 1) * (m.fighters.some(b => b.team === o.team && inBubble(b, o.x, o.z)) ? KAOS.calm : 1);
 /** Damage that comes bit by bit over about four seconds. It never beats anybody by itself. */
 function hurts(o: Fighter, dmg: number, is: number) { if (dmg <= 0 || o.hp <= 0) return; o.ache = Math.min(60, o.ache + dmg); o.acheBy = Math.max(1, Math.round(o.ache / 8)); o.acheIs = is; }
 const GRIT = 180; // ticks without a blow until the armour is whole again
@@ -50,7 +51,7 @@ function fighter(m: Match, e: Entry, x: number, z: number, face: 1 | -1): Fighte
   const c = CHARACTERS[e.char];
   return { id: m.nextId++, char: e.char, team: e.team, cpu: e.cpu, x, y: 0, z, vx: 0, vy: 0, vz: 0, face, state: 'idle', t: 0, move: '', hits: {},
     hp: c.hp, redHp: c.hp, mp: 200, guard: 0, stagger: 0, wall: 0, juggle: 0, invuln: 0, freeze: 0, buttons: 0, taps: [], buffer: 0, jumpBuf: 0, defBuf: 0, want: '', wantUntil: 0, landed: false,
-    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, grit: 0, gritT: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
+    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, grit: 0, gritT: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, rage: 0, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
 }
 
 /** Stage mode: all players on one side against the waves of stage n. */
@@ -148,6 +149,10 @@ export function step(m: Match, inputs: Record<number, number>): void {
   for (const f of m.fighters) if (f.summon && (--f.summon === 0 || f.hp <= 0 || m.winner !== -1)) { f.summon = -1; emit(m, 'swap', f, 0, 40); }
   if (m.fighters.some(f => f.summon < 0)) m.fighters = m.fighters.filter(f => f.summon >= 0);
   if (m.practice) drill(m, m.practice);
+  if (m.stage) for (const f of m.fighters) if (f.rage === 1 && f.hp > 0 && f.y <= 0 && ['idle', 'walk', 'run', 'defend', 'getup'].includes(f.state)) {
+    f.rage = 2; f.mp = CHARACTERS[f.char].mp; f.invuln = Math.max(f.invuln, 24); emit(m, 'rage', f, 0, 50, 2);
+    m.shots.push({ id: m.nextId++, kind: 'roar', owner: f.id, team: f.team, x: f.x, y: 0, z: f.z, vx: 0, vy: 0, vz: 0, off: 0, by: 'rage', face: f.face, t: 0, hits: {}, power: 0.6, dead: false, done: false });
+  }
   if (m.stage) stageStep(m, (char, x, z, face) => { const f = fighter(m, { char, team: 1, cpu: true }, x, z, face); m.fighters.push(f); return f; }, () => random(m), (kind, x, z, who) => m.events.push({ kind, x, y: 50, z, face: 1, power: 1, who }));
   else if (m.winner === -1) {
     const alive = [...new Set(m.fighters.filter(f => f.hp > 0 && !f.summon).map(f => f.team))];
@@ -343,7 +348,7 @@ function control(m: Match, f: Fighter, held: number) {
   if (f.stagger > 0 && f.state !== 'hurt') f.stagger = Math.max(0, f.stagger - 1);
   if (f.hp > 0) {
     if (m.tick % 12 === 0 && f.hp < f.redHp) f.hp = Math.min(f.redHp, f.hp + 1);
-    if (m.tick % 3 === 0) f.mp = Math.min(c.mp, f.mp + (f.hp < c.hp / 3 ? 2 : 1));
+    if (m.tick % 3 === 0) f.mp = Math.min(c.mp, f.mp + (m.stage && c.boss ? f.rage > 1 ? 4 : 2 : f.hp < c.hp / 3 ? 2 : 1));
   }
 
   const dx = (held & Btn.right ? 1 : 0) - (held & Btn.left ? 1 : 0);
@@ -672,7 +677,7 @@ function attack(m: Match, f: Fighter) {
   for (let i = 0; i < v.hits.length; i++) {
     const boost = v.charge?.boost, full = !!boost && f.charge >= v.charge!.levels[1], h = boost ? { ...v.hits[i], dmg: Math.round(v.hits[i].dmg * (1 + boost * Math.min(1, f.charge / v.charge!.levels[1]))), unblockable: full } : { ...v.hits[i] };
     if (v.charge?.blast) { const k = Math.min(1, f.charge / v.charge.levels[1]); h.push *= 1 + (v.charge.blast * k); h.lift = (h.lift ?? 0) + Math.round(5 * k * k); if (full) h.stop = 20; }
-    if (f.cash || f.giftT) { const k = sizeOf(f); h.dmg = Math.round(h.dmg * might(f)); h.box = h.box.map(n => n * k) as Hit['box']; }
+    if (f.cash || f.giftT || f.rage > 1) { const k = sizeOf(f); h.dmg = Math.round(h.dmg * might(f)); h.box = h.box.map(n => n * k) as Hit['box']; }
     if (f.t < h.from || f.t > h.to) continue;
     for (const s of m.shots) if (s.team !== f.team && !s.dead && s.kind.startsWith('ktotem') && !f.hits[-9000 - s.id] && Math.abs(s.z - f.z) <= (h.z ?? 16) + 6 && overlap(f.x, f.y, f.face, h.box, s.x, s.y, [-16, 16, 0, 84])) { // two blows and it falls
       f.hits[-9000 - s.id] = 9999; f.freeze = Math.max(f.freeze, 3); s.hits[-1] = (s.hits[-1] ?? 0) + (h.lift ? 2 : 1); const down = s.hits[-1] >= 2; if (down) s.dead = true; m.events.push({ kind: down ? 'topple' : 'rock', x: s.x, y: 44, z: s.z, face: f.face, power: 1, who: s.owner });

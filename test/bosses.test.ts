@@ -34,9 +34,18 @@ describe('the chiefs of stage 1', () => {
     const { m, o } = act('urrbot', 'ball', 160); let iced = 0; for (let i = 0; i < 100; i++) { step(m, {}); if (o.state === 'dizzy' && o.iced) iced++; } expect(iced).toBeGreaterThan(30); expect(iced).toBeLessThan(50); expect(o.state).toBe('idle');
     const b = act('urrbot', 'ball', 160, 'dss'); b.o.team = 0; let cold = 0; for (let i = 0; i < 100; i++) { step(b.m, {}); if (b.o.state === 'dizzy') cold++; } expect(cold).toBeGreaterThan(30);
   });
-  it('they have less health when they come together, and more against more heroes', () => {
-    const m = createStage([{ char: 'kries', team: 0, cpu: false }], 1, 4), full = bossHp(m, 'urrbot'); m.stage!.wave = 4; expect(bossHp(m, 'urrbot')).toBeLessThan(full * 0.5);
+  it('they have as much health as a hero when they come together, and more against more heroes', () => {
+    const m = createStage([{ char: 'kries', team: 0, cpu: false }], 1, 4), full = bossHp(m, 'urrbot'); expect(full).toBeGreaterThan(700); m.stage!.wave = 4; for (const c of CHIEFS) expect(bossHp(m, c)).toBe(CHARACTERS.kries.hp);
     const two = createStage([{ char: 'kries', team: 0, cpu: false }, { char: 'jeth', team: 0, cpu: false }], 1, 1); expect(bossHp(two, 'urrbot')).toBeGreaterThan(CHARACTERS.urrbot.hp * 1.4);
+  });
+  const hall = () => { const m = createStage([{ char: 'kries', team: 0, cpu: false }], 1, 4), s = m.stage!; s.wave = 4; s.left = [...STAGES[4].waves[4].one]; s.gate = 2400; s.start = 0; s.go = false; m.fighters[0].x = 1800; return m; };
+  it('in the hall all five stand there at once', () => {
+    const m = hall(); let most = 0; for (let i = 0; i < 260; i++) { step(m, {}); m.fighters[0].hp = 500; most = Math.max(most, m.fighters.filter(f => CHARACTERS[f.char].boss && f.hp > 0).length); } expect(most).toBe(5); expect(new Set(m.fighters.filter(f => CHARACTERS[f.char].boss).map(f => f.char)).size).toBe(5);
+  });
+  it('below half his health a chief breaks out once, and can still be stopped by a blow', () => {
+    const m = createStage([{ char: 'kries', team: 0, cpu: false }], 1, 1), s = m.stage!; s.wave = 5; s.left = ['urrbot']; s.gate = 2400; s.start = 0; s.go = false; m.fighters[0].x = 1800; let roars = 0; for (let i = 0; i < 400; i++) { step(m, {}); m.fighters[0].hp = 500; const b = m.fighters.find(f => f.char === 'urrbot'); if (i === 200) { expect(b!.rage).toBe(0); b!.hp = 300; } roars += m.events.filter(e => e.kind === 'rage').length; }
+    const b = m.fighters.find(f => f.char === 'urrbot')!, k = m.fighters[0], struck = () => b.state === 'hurt'; expect(b.rage).toBe(2); expect(roars).toBe(1);
+    b.cpu = false; b.state = 'idle'; b.y = 0; b.vx = b.vy = b.vz = 0; b.invuln = b.freeze = 0; k.state = 'move'; k.move = 'slash1'; k.t = 0; k.hits = {}; k.freeze = 0; k.y = 0; k.x = b.x - 40; k.z = b.z; k.face = 1; let hurt = false; for (let i = 0; i < 12; i++) { step(m, {}); if (struck()) hurt = true; } expect(hurt).toBe(true);
   });
   it('enemies never do what they have no drawings for', () => {
     for (const c of FOES) {

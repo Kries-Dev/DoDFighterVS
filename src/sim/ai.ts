@@ -32,8 +32,8 @@ const HABITS: Record<string, Habit[]> = {
 const keys = (input: string, toward: number) => { const k = { D: Btn.defend, F: toward, U: Btn.up, V: Btn.down, A: Btn.attack, J: Btn.jump } as Record<string, number>; return [...input].map(c => k[c]); };
 const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', craggex: 'DUJ', briefkees: 'DVA', godschalk: 'DFJ' }; // a guard does not help against these
 interface Head { react: number; guard: number; wary: number; punish: number; string: number; special: number }
-const GRUNT: Head = { react: 8, guard: 0.45, wary: 0.05, punish: 0.1, string: 0.5, special: 0 }, HERO: Head = { react: 5, guard: 0.75, wary: 0.2, punish: 0.3, string: 0.85, special: 0.3 }, CHIEF: Head = { react: 5, guard: 0.8, wary: 0.22, punish: 0.36, string: 0.9, special: 0.45 };
-const headOf = (f: Fighter) => { const c = CHARACTERS[f.char]; return c.boss ? CHIEF : c.grunt || f.summon ? GRUNT : HERO; };
+const GRUNT: Head = { react: 8, guard: 0.45, wary: 0.05, punish: 0.1, string: 0.5, special: 0 }, HERO: Head = { react: 5, guard: 0.75, wary: 0.2, punish: 0.3, string: 0.85, special: 0.3 }, CHIEF: Head = { react: 5, guard: 0.8, wary: 0.22, punish: 0.42, string: 0.92, special: 0.55 }, RAGING: Head = { react: 4, guard: 0.85, wary: 0.22, punish: 0.6, string: 0.95, special: 0.75 };
+const headOf = (f: Fighter) => { const c = CHARACTERS[f.char]; return c.boss ? f.rage > 1 ? RAGING : CHIEF : c.grunt || f.summon ? GRUNT : HERO; };
 const lastHit = (o: Fighter) => { const v = CHARACTERS[o.char].moves[o.move]; return v ? Math.max(0, ...v.hits.map(h => h.to), ...(v.shots ?? []).map(s => s.at)) : 0; };
 /** He has swung and cannot take it back yet, or he is reeling. */
 const isOpen = (o: Fighter) => o.y <= 5 && (o.state === 'hurt' || o.state === 'dizzy' || (o.state === 'move' && o.t > lastHit(o) + 1 && CHARACTERS[o.char].moves[o.move].ticks - o.t > 4));
@@ -83,7 +83,8 @@ function decide(m: Match, f: Fighter): number {
   if (!foe) return 0;
   const goal = foe, boss = !!CHARACTERS[f.char].boss, grunt = !!CHARACTERS[f.char].grunt && !boss;
   // one at a time: whoever is closest fights, the others wait their turn a few steps away
-  const waiting = !f.summon && !boss && (grunt || (Math.floor(m.tick / 50) + f.id) % 4 > 0) && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && !a.summon && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 120 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length > (grunt ? 1 : 0);
+  const waiting = !f.summon && !boss && (grunt || (Math.floor(m.tick / 50) + f.id) % 4 > 0) && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && !a.summon && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 120 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length > (grunt ? 1 : 0)
+    || boss && !!m.stage && m.fighters.filter(a => a !== f && a.team === f.team && a.hp > 0 && CHARACTERS[a.char].boss && !['fall', 'lie', 'getup', 'wall'].includes(a.state) && Math.abs(a.x - goal.x) < 130 && Math.abs(a.x - goal.x) < Math.abs(f.x - goal.x)).length >= 1; // one chief at a time up close per hero, the others from a distance
   const dx = foe.x - f.x, dz = foe.z - f.z;
   const ax = Math.abs(dx), az = Math.abs(dz);
   const toward = dx > 0 ? Btn.right : Btn.left, away = dx > 0 ? Btn.left : Btn.right;
@@ -177,8 +178,9 @@ function decide(m: Match, f: Fighter): number {
   if (m.tick >= f.ai.until) { f.ai.calm = !f.ai.calm && random(m) < 0.4; f.ai.until = m.tick + (f.ai.calm ? 14 : 24) + Math.floor(random(m) * 26); }
   const down = foe.state === 'lie' || foe.state === 'getup' || foe.invuln > 0, rest = (f.ai.calm || waiting) && !f.summon;
   if (ready && f.char === 'kries' && foe.state === 'lie' && !foe.picked && f.mp >= 75 && ax < 62 && az < 24 && chance(0.12)) return seq(Btn.defend, Btn.up, Btn.jump); // up again
-  if (ready && !down && !f.summon && (!rest || foe.y > 20)) for (const [input, lo, hi, reach, mp, p, when] of HABITS[f.char] ?? []) {
-    if (ax < lo || ax > hi || az > reach || f.mp < mp || (when && !when(f, foe, m)) || !chance(p * (open ? (lo >= 80 ? 1.3 : 3) : foe.state === 'defend' ? (GRABS[f.char] === input ? 3 : 0.4) : foe.y > 20 ? 1.3 : 0.9))) continue;
+  const pace = boss && m.stage ? (f.rage > 1 ? 2 : 1.35) * (waiting ? 0.15 : 1) : 1;
+  if (ready && !down && !f.summon && (!rest || foe.y > 20 || (boss && m.stage))) for (const [input, lo, hi, reach, mp, p, when] of HABITS[f.char] ?? []) {
+    if (ax < lo || ax > hi || az > reach || f.mp < mp || (when && !when(f, foe, m)) || !chance(p * pace * (open ? (lo >= 80 ? 1.3 : 3) : foe.state === 'defend' ? (GRABS[f.char] === input ? 3 : 0.4) : foe.y > 20 ? 1.3 : 0.9))) continue;
     return seq(...keys(input, toward));
   }
   if (ready && head !== GRUNT && !rest && !down && !peril && foe.state !== 'move' && CHARACTERS[f.char].moves.airSlash && ax > 95 && ax < 175 && az < 12 && chance(0.012)) return seq(toward | Btn.jump, toward); // in from above
@@ -214,6 +216,6 @@ function hunt(m: Match, f: Fighter, foe: Fighter, waiting: boolean, down: boolea
   if (waiting && ax < 150) { if (m.tick % 90 < 45 === (f.id % 2 === 0) && f.z > 14) b |= Btn.up; else if (f.z < m.depth - 14) b |= Btn.down; return b; } // round and round, looking for an opening
   b |= lane; if (down) return b;
   if (c.range && ahead && ax > 70 && ax < c.range[1] + 30 && az < 12) return chance(0.07) ? Btn.attack : b;
-  if (ahead && ax < (c.boss ? 88 : 74) && az < 15 && chance(c.boss ? 0.12 : 0.075)) return Btn.attack;
+  if (ahead && ax < (c.boss ? 88 : 74) && az < 15 && chance(c.boss ? f.rage > 1 ? 0.24 : 0.16 : 0.075)) return Btn.attack;
   return b;
 }

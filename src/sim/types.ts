@@ -56,6 +56,7 @@ export interface Fighter {
   bubble: number;                         // ticks left of the time bubble round him
   jolt: number;                           // held by a current, not by ice
   rep: Record<string, number>;            // how often a limited move has hit him in this combo
+  rage: number;                           // a chief below half his health: 1 it is about to break out, 2 it has
   picked: number;                         // already lifted off the floor since he last stood
   ai: { until: number; buttons: number; calm: boolean; seen: number; seenT: number; at: number; plan: number; cover: boolean }; // calm: the computer is catching its breath
 }
@@ -81,7 +82,7 @@ export interface Shot {
 
 // Things that happened this tick, for the view and the sound. Never read by the simulation.
 export interface GameEvent {
-  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar' | 'cash' | 'spill' | 'jolt' | 'burn' | 'element' | 'gift' | 'bubble' | 'warp' | 'topple' | 'spit';
+  kind: 'swing' | 'hit' | 'block' | 'break' | 'knock' | 'thud' | 'jump' | 'land' | 'cast' | 'parry' | 'ko' | 'step' | 'nomp' | 'wall' | 'draw' | 'burst' | 'click' | 'swap' | 'tear' | 'gun' | 'dry' | 'frozen' | 'thaw' | 'frost' | 'bolt' | 'fire' | 'beam' | 'slam' | 'heal' | 'throw' | 'whirl' | 'rope' | 'smoke' | 'coin' | 'whistle' | 'grab' | 'mach' | 'dig' | 'pull' | 'vine' | 'boom' | 'rise' | 'rock' | 'crumble' | 'absorb' | 'shed' | 'roar' | 'rage' | 'cash' | 'spill' | 'jolt' | 'burn' | 'element' | 'gift' | 'bubble' | 'warp' | 'topple' | 'spit';
   x: number; y: number; z: number;
   face: number; power: number; who: number;
   with?: string; // what did it: 'kries:slash3' for a blow, 'skull' for a shot

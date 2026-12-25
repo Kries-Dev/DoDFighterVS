@@ -71,6 +71,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'rock': return [['hit_wood', 0.6, 0.6], ['fall', 0.4, 1.3]];
     case 'crumble': return [['fall', 0.5 + e.power * 0.5, 0.75], ['guard_break', 0.35 * e.power, 0.6], ...(e.power >= 1 ? [['slam', 0.9, 1.1] as Cue] : [])];
     case 'absorb': return [['guard', 0.7, 0.7], ['hit_wood', 0.4, 0.7]];
+    case 'rage': return [['ko', 1, 0.5], ['fire', 0.6, 0.55], ['slam', 0.5, 0.8]];
     case 'roar': return [['ko', 0.8, 0.62], ['fire', 0.35, 0.7]];
     case 'shed': return [['guard_break', 1, 0.75], ['slam', 1, 0.85], ['guard_blade', 0.6, 0.6, 0.12]];
     case 'frost': return [['guard_blade', 0.45, 1.5], ['smoke', 0.4, 1.4]];
