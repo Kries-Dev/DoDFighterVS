@@ -66,6 +66,8 @@ export class Sound {
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     void this.startSong(); void this.quiet.then(() => this.fetchAll());
   }
+  /** The browser lets us be heard. */
+  get awake() { return !this.ctx || this.ctx.state === 'running'; }
   /** Browsers only allow sound after a click or key press. */
   unlock() { this.prepare(); if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume(); }
 

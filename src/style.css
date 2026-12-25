@@ -215,3 +215,5 @@ body{font-size:16px}#sheet{display:none}#drill{gap:16px;font-size:13px}#drill b{
 .starters .done::after{content:"";position:absolute;right:4px;top:3px;width:7px;height:13px;border:solid #8fe07a;border-width:0 3px 3px 0;transform:rotate(42deg)}
 @media(max-height:480px){.list h4{font-size:15px;margin:8px 0 4px}.starters{gap:5px}.starters li{font-size:14px}}
 @media(max-height:480px){#sheet{display:block;font-size:13px}#sheet[hidden],#sheet .moves,#sheet h4{display:none}body:has(#sheet:not([hidden])) #comboL{top:44%;left:auto;right:36%}}
+
+.press{font:400 clamp(24px,2.8vw,40px)/1.2 Poster,Impact,sans-serif;letter-spacing:.04em;color:var(--bone);margin-top:clamp(12px,4vh,44px);animation:press 1.6s ease-in-out infinite}@keyframes press{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.press{animation:none}}#menu.on-title{cursor:pointer}

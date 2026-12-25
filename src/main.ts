@@ -283,7 +283,7 @@ function advance(real: number, render = true) {
     const effects = await atlas(fxData, ['art/fx.webp'], 1, half), dark = await atlas(kfxData, ['art/kfx.webp'], 1, half); await street.load(effects, half); scene.add(street.group); fx = new Effects(effects, dark); scene.add(fx.group);
     for (const a of [effects, dark]) for (const t of a.tex) renderer.initTexture(t);
   } catch (e) { $('#load').textContent = 'The game could not start. Try another browser.'; throw e; }
-  resize(); await start(null); sound.settled(); account.open(); if (menus.invited) menus.online();
+  resize(); await start(null); sound.settled(); account.open(); { const on = () => { if (menus.invited) menus.online(); else menus.show(false); }; if (!sound.awake && location.hash !== '#test') menus.title(on); else if (menus.invited) on(); }
   if (location.hash === '#test') (window as unknown as Record<string, unknown>).dod = { account, start, get room() { return room; }, menus, advance, get match() { return match; }, input, views, camera };
   else requestAnimationFrame(t => { last = t; frame(t); });
 })();

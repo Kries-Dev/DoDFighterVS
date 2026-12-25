@@ -50,7 +50,7 @@ export const drill: { does: Practice['does']; energy: boolean } = { does: 'stand
 export class Menu {
   private armed = ''; private listed = 0;
   private together = false; private page = 'main'; private mode: Mode = 'duel'; private picks: string[] = []; private shown = ids[0]; paused = false;
-  constructor(private input: Input, private hooks: { account: Account; ranked: { find(mode: 'duel' | 'team', char: string, party: string): Promise<void>; stop(): void }; fight(entries: Entry[], practice: boolean, stage: number, where?: string): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; mine(): string[]; sound: { muted: boolean; music: boolean }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
+  constructor(private input: Input, private hooks: { account: Account; ranked: { find(mode: 'duel' | 'team', char: string, party: string): Promise<void>; stop(): void }; fight(entries: Entry[], practice: boolean, stage: number, where?: string): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; mine(): string[]; sound: { muted: boolean; music: boolean; unlock(): void }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
     input.onLabels = () => this.draw();
     $('#menu').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'); if (b) this.act(b.dataset.do!, b.dataset.v ?? ''); };
     const look = (e: Event) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do=pick]'); if (b && b.dataset.v !== this.shown && !(e.type === 'pointerover' && (e as PointerEvent).pointerType === 'touch')) { this.shown = b.dataset.v!; this.info(); } };
@@ -60,6 +60,14 @@ export class Menu {
     this.draw();
   }
   private code = /^#room-([a-z0-9]{4})$/i.exec(location.hash)?.[1].toUpperCase() ?? ''; private trouble = ''; private trying = ''; private char = Object.hasOwn(ROSTER, remember('dod-char-1')) ? remember('dod-char-1') : ids[0];
+  /** Browsers stay silent until somebody clicks or presses a key. So the game asks for one, and the music comes with the menu. */
+  title(then: () => void) {
+    this.go('title'); const on = (e: Event) => {
+      const k = e as KeyboardEvent; if (e.type === 'keydown' && (['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(k.key) || k.ctrlKey || k.altKey || k.metaKey || /^F\d/.test(k.key))) { e.stopImmediatePropagation(); return; } // these do not count for the browser
+      e.preventDefault(); e.stopImmediatePropagation(); removeEventListener('keydown', on, true); removeEventListener('click', on, true); this.hooks.sound.unlock(); then();
+    };
+    addEventListener('keydown', on, true); addEventListener('click', on, true);
+  }
   /** Somebody opened a friend's link. */
   get invited() { return !!this.code; }
   online(trouble = '') { this.trouble = trouble; this.trying = ''; this.mode = 'online'; this.go(this.hooks.online.room ? 'room' : 'online'); $('#menu').hidden = false; }
@@ -176,6 +184,7 @@ export class Menu {
     if (this.page === 'account') m.innerHTML = back + accountPage(this.hooks.account, { mail: this.mail });
     if (this.page === 'profile') m.innerHTML = back + profilePage(this.hooks.account, this.sure, this.own);
     if (this.page === 'ranked') m.innerHTML = back + rankedPage({ kind: this.kind, char: this.char, name: CHARACTERS[this.char].name, account: this.hooks.account, table: this.table, finding: this.finding, wait: this.finding ? this.hooks.online.room?.wait ?? null : null, party: this.party, trouble: this.trouble });
+    if (this.page === 'title') m.innerHTML = `<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">${'<i></i>'.repeat(16)}</div><h1>Deities of Death <span>FIGHTER</span></h1><p class="press">${matchMedia('(pointer:coarse)').matches ? 'Tap to start' : 'Press any key'}</p>`;
     if (this.page === 'teams') m.innerHTML = `${back}<h2>Team games</h2><nav><button data-do="mode" data-v="team2">2 vs 2</button><button data-do="mode" data-v="team">3 vs 3</button></nav>`;
     if (this.page === 'stage') m.innerHTML = `${back}<h2>Stage 1</h2><ol class="road">${STAGES.map(s => `<li><img src="${PICS[s.id]}" alt=""><span><small>${s.name}</small>${s.title}</span></li>`).join('')}</ol>
       <nav><button data-do="mode" data-v="stage">Alone</button><button class="nokeys" data-do="mode" data-v="stage2">2 players</button><button data-do="online" data-v="together">With friends online</button></nav>`;
