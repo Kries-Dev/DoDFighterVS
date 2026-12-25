@@ -75,6 +75,7 @@ export interface Shot {
   power: number;          // the shadow's copies are weaker
   dead: boolean;
   done: boolean;          // the closing cut has landed
+  aim?: number;           // id of the fighter it goes for first
   drag?: number;          // slowed down by a time bubble: the share of its speed it still has
 }
 

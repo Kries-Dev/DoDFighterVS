@@ -51,7 +51,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'bolt': return e.power < 1 ? [['thunder', 0.45, 1.5, 0.18]] : [['thunder', 1]];
     case 'fire': return f?.char === 'godschalk' ? [['skull', 0.8]] : [['fire', 0.9]];
     case 'beam': return [['laser', 0.8]];
-    case 'slam': return f?.char === 'godschalk' ? [['safe', 1]] : [['slam', 0.55 + Math.min(2, e.power) * 0.22]];
+    case 'slam': return f?.char === 'godschalk' && e.power >= 1 ? [['safe', 1]] : [['slam', 0.55 + Math.min(2, e.power) * 0.22]];
     case 'heal': return f?.move === 'milk' ? [['drink', 0.9], ['heal', 0.5, 1, 0.35]] : [['heal', 0.6]];
     case 'rope': return [['whip', 0.7]];
     case 'smoke': return [['smoke', 0.8]];

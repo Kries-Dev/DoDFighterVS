@@ -141,6 +141,7 @@ By place: Arctic "Artic Rhymes", mine "Gold Rush" (the liked one), café "Miyako
 
 ## Godschalk after his first playtest (2026-12-23)
 A bullets: the second in a row knocks down; at most 2 bullets hit one fighter until he is back up (`Fighter.shot`). Beam starts at tick 24 and reaches 300 (was 11 and 640). Skulls at 25 and 34 (was 11 and 16). Reload after 240 ticks (8 s) without attacking, jumping, blocking or being hit. J4Jc3's hammer shock: 55 to each side (was 110).
+Since 2026-12-25, his wishes: skulls leave at once (tick 5, the beam keeps its delay) and grow with the enemies, `swarm()`: 2, then 3 against two, 4 against three, at most 6; each looks for another enemy first (`Shot.aim`). Run attack is a slide (clip `slide`), D>J a judo hip throw (`carry: 'hip'`, clip `hip`, goes through a block).
 
 ## Online (2026-12-24)
 Friends meet through a 4-character room code or the link `#room-CODE`, up to 6 players, the computer fills empty places. No server of our own: browsers connect to each other (WebRTC), introduced by the free public PeerJS server; the host's browser passes buttons on.

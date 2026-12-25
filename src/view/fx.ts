@@ -198,11 +198,11 @@ export class Effects {
       if (air) { q.set('note', 0, b.x + b.vx * part, f + (b.y + 8) * d, 1, (24 / 300) * d, 0.35 + 0.65 * Math.abs(Math.cos(t * 0.42 + b.id))); q.mesh.rotation.z = Math.sin(t * 0.33 + b.id * 2.1) * 0.8; } else { q.set('bundle', 0, b.x, f - 3, b.id % 2 ? 1 : -1, (25 / 340) * d * Math.min(1.15, 0.8 + t * 0.02)); q.mesh.rotation.z = 0; }
       q.mesh.renderOrder = 99 + b.z;
     }
-    // sparks gather at the muzzle before the beam and the skulls, so the other side sees them coming
-    for (const f of m.fighters) if (f.state === 'move' && (f.move === 'laser' || f.move === 'chasers') && f.t < 24 && this.emit > 0.018) {
-      const p = at(f.id), d = depthScale(p.z), x = p.x + f.face * 44, y = ground(p.z) + 69 * d, k = f.t / 24, green = f.move === 'chasers';
-      if (Math.random() < 0.7) this.pop(x, y, 0.05 + 0.13 * k, 0.07); this.put(2, x, y, 14 + 60 * (1 - (f.t % 8) / 8), 14 + 60 * (1 - (f.t % 8) / 8), 0.08, new THREE.Vector3(...(green ? [0.4, 1, 0.25] : [1, 0.8, 0.3]) as [number, number, number]));
-      this.spray(1, x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 90 * k, green ? [0.4, 1, 0.25] : [1, 0.8, 0.3], 5); this.glow = { x, c: green ? new THREE.Vector3(0.4, 1, 0.25) : new THREE.Vector3(1, 0.8, 0.3) };
+    // sparks gather at the muzzle before the beam, so the other side sees them coming
+    for (const f of m.fighters) if (f.state === 'move' && f.move === 'laser' && f.t < 24 && this.emit > 0.018) {
+      const p = at(f.id), d = depthScale(p.z), x = p.x + f.face * 44, y = ground(p.z) + 69 * d, k = f.t / 24;
+      if (Math.random() < 0.7) this.pop(x, y, 0.05 + 0.13 * k, 0.07); this.put(2, x, y, 14 + 60 * (1 - (f.t % 8) / 8), 14 + 60 * (1 - (f.t % 8) / 8), 0.08, new THREE.Vector3(1, 0.8, 0.3));
+      this.spray(1, x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 90 * k, [1, 0.8, 0.3], 5); this.glow = { x, c: new THREE.Vector3(1, 0.8, 0.3) };
     }
     for (const f of m.fighters) if (f.state === 'move' && f.move === 'beam' && f.t < 32 && this.emit > 0.018) { // light gathers in BenniWr's hands
       const p = at(f.id), d = depthScale(p.z), x = p.x - f.face * 16, y = ground(p.z) + 46 * d, k = f.t / 32, c: [number, number, number] = [0.7, 0.35, 1]; this.pop(x, y, 0.06 + 0.2 * k, 0.07, true); this.put(2, x, y, 20 + 90 * (1 - (f.t % 8) / 8), 20 + 90 * (1 - (f.t % 8) / 8), 0.08, new THREE.Vector3(...c)); this.spray(1, x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 90 * k, c, 5); this.glow = { x, c: new THREE.Vector3(...c) };

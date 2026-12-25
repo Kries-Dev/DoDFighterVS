@@ -24,13 +24,13 @@ const HABITS: Record<string, Habit[]> = {
   briefkees: [['DUA', 0, 80, 18, 80, 0.12, up(20)], ['DUA', 0, 74, 16, 80, 0.05, low], ['DVA', 0, 62, 15, 100, 0.05, low], ['DFA', 80, 170, 15, 70, 0.028], ['DFJ', 110, 280, 16, 130, 0.03, low], ['DUJ', 20, 95, 24, 130, 0.03, low], ['DJA', 0, 100, 24, 100, 0.012], ['DVJ', 130, 900, 190, 60, 0.05, f => f.cash > 5 && f.hp < 380]],
   iamkaos: [['DUJ', 0, 85, 60, 135, 0.09, (f, o) => o.state !== 'hurt' && o.state !== 'dizzy' && o.state !== 'fall'], ['DUJ', 0, 900, 190, 380, 0.02, (f, _, m) => !f.giftT && m.fighters.some(o => o !== f && o.team === f.team && o.hp > 0)], ['DVJ', 0, 190, 80, 260, 0.04, f => !f.bubble],
     ['DFA', 80, 330, 15, 110, 0.06], ['DVA', 45, 190, 40, 190, 0.1, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('ktotem'))], ['DUA', 90, 260, 17, 140, 0.08, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('kdisc'))], ['DJA', 130, 900, 190, 20, 0.02]],
-  godschalk: [['DFA', 110, 290, 13, 190, 0.06], ['DUA', 200, 600, 120, 220, 0.035], ['DUJ', 150, 900, 190, 260, 0.05, hurt], ['DVA', 220, 900, 190, 160, 0.02, f => f.hp < 330], ['DVJ', 90, 230, 24, 80, 0.04], ['DJA', 0, 110, 40, 170, 0.045]],
+  godschalk: [['DFA', 110, 290, 13, 190, 0.06], ['DUA', 130, 600, 120, 200, 0.055], ['DUJ', 150, 900, 190, 260, 0.05, hurt], ['DVA', 220, 900, 190, 160, 0.02, f => f.hp < 330], ['DVJ', 90, 230, 24, 80, 0.04], ['DJA', 0, 110, 40, 170, 0.045], ['DFJ', 0, 60, 14, 80, 0.05, low]],
 };
 
 /** How good he is. Everybody sees a blow only after `react` ticks, like a person, and presses the same buttons as a player;
  *  a better one reads more of them, uses every opening and carries on only when he hits. */
 const keys = (input: string, toward: number) => { const k = { D: Btn.defend, F: toward, U: Btn.up, V: Btn.down, A: Btn.attack, J: Btn.jump } as Record<string, number>; return [...input].map(c => k[c]); };
-const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', briefkees: 'DVA' }; // a guard does not help against these
+const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', briefkees: 'DVA', godschalk: 'DFJ' }; // a guard does not help against these
 interface Head { react: number; guard: number; wary: number; punish: number; string: number; special: number }
 const GRUNT: Head = { react: 8, guard: 0.45, wary: 0.05, punish: 0.1, string: 0.5, special: 0 }, HERO: Head = { react: 5, guard: 0.75, wary: 0.2, punish: 0.3, string: 0.85, special: 0.3 }, CHIEF: Head = { react: 5, guard: 0.8, wary: 0.22, punish: 0.36, string: 0.9, special: 0.45 };
 const headOf = (f: Fighter) => { const c = CHARACTERS[f.char]; return c.boss ? CHIEF : c.grunt || f.summon ? GRUNT : HERO; };

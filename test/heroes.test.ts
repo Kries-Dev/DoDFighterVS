@@ -75,7 +75,10 @@ describe('Godschalk', () => {
     const near = duel('godschalk', 250); play(near, 'DFA', 20); expect(lost(near)).toBe(0); play(near, '', 40); expect(lost(near)).toBeGreaterThan(20);
     const far = duel('godschalk', 340); play(far, 'DFA', 80); expect(lost(far)).toBe(0);
   });
-  it('skulls leave late', () => { const m = duel('godschalk', 400); play(m, 'DUA', 22); expect(m.shots.length).toBe(0); play(m, '', 14); expect(m.shots.filter(s => s.kind === 'skull').length).toBe(2); });
+  it('skulls leave at once, and there are more of them against more enemies, each for another one', () => {
+    for (const [foes, want] of [[1, 2], [2, 3], [3, 4], [5, 6]]) { const m = createMatch([{ char: 'godschalk', team: 0, cpu: false }, ...Array.from({ length: foes }, () => ({ char: 'darthnox', team: 1, cpu: false }))], 5); m.fighters.forEach((f, i) => { f.x = i ? 900 + i * 30 : 400; f.z = 40 + i * 20; }); m.fighters[0].mp = 500; const seen = new Map<number, number>(); play(m, 'DUA', 2); for (let i = 0; i < 24; i++) { step(m, {}); for (const s of m.shots) if (s.kind === 'skull') seen.set(s.id, s.aim ?? 0); if (i === 5) expect(seen.size).toBeGreaterThan(0); } expect(seen.size, `${foes}`).toBe(want); expect(new Set(seen.values()).size).toBe(Math.min(foes, want)); }
+  });
+  it('the hip throw goes through a block and slams', () => { const m = duel('godschalk', 48); m.fighters[1].face = -1; const seen: string[] = []; for (let i = 0; i < 50; i++) { step(m, { 1: i < 6 ? (i % 2 ? 0 : [Btn.defend, Btn.right, Btn.jump][i / 2]) : 0, 2: Btn.defend }); seen.push(...m.events.map(e => e.kind)); } expect(seen).toContain('grab'); expect(lost(m)).toBeGreaterThan(40); expect(m.fighters[1].x).toBeGreaterThan(m.fighters[0].x); });
   it('has five free shots, then pays, and reloads', () => {
     const m = duel('godschalk', 500); const g = m.fighters[0]; for (let i = 0; i < 45; i++) step(m, { 1: i % 4 === 0 ? Btn.attack : 0 }); expect(g.ammo).toBeLessThan(2);
     for (let i = 0; i < 225; i++) step(m, {}); expect(g.ammo).toBeLessThan(5); step(m, { 1: Btn.jump }); for (let i = 0; i < 230; i++) step(m, {}); expect(g.ammo).toBeLessThan(5); for (let i = 0; i < 60; i++) step(m, {}); expect(g.ammo).toBe(5);

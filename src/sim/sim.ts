@@ -194,6 +194,7 @@ function fly(m: Match, s: Shot) {
     for (const o of m.fighters) {
       if (o.hp <= 0 || (k.heal ? o.team !== s.team || o.summon : o.team === s.team || !canBeHit(o))) continue;
       const d = k.heal ? (o.hp / CHARACTERS[o.char].hp) * 1000 + Math.abs(o.x - s.x) * 0.01 : Math.abs(o.x - s.x) + Math.abs(o.z - s.z) * 2;
+      if (o.id === s.aim) { goal = o; break; }
       if (d < best) { best = d; goal = o; }
     }
     if (goal && s.t > 6) {
@@ -233,6 +234,7 @@ function grips(m: Match) {
     if (v.carry === 'swing') { const a = f.t * 0.62; o.x = clamp(f.x + f.face * Math.cos(a) * 66, EDGE, wallAt(m, f, EDGE)); o.z = clamp(f.z + Math.sin(a) * 15, 0, m.depth); o.y = 16; o.face = Math.cos(a) * f.face > 0 ? -1 : 1; }
     if (v.carry === 'drop') { o.x = f.x + f.face * 14; o.z = Math.max(0, f.z - 1); o.y = f.y + 4; o.face = f.face === 1 ? -1 : 1; }
     if (v.carry === 'hug') { o.x = clamp(f.x + f.face * 27, EDGE, wallAt(m, f, EDGE)); o.z = Math.max(0, f.z - 1); o.y = f.y + 13; o.face = f.face === 1 ? -1 : 1; }
+    if (v.carry === 'hip') { const k = clamp((f.t - 5) / 12, 0, 1); o.x = clamp(f.x + f.face * (30 - 34 * Math.sin(Math.PI * k) + 12 * k), EDGE, wallAt(m, f, EDGE)); o.z = Math.max(0, f.z - 1); o.y = 4 + 52 * Math.sin(Math.PI * k); o.face = f.face === 1 ? -1 : 1; }
     if (v.reel) {
       const gap = Math.abs(o.x - f.x); o.x += (f.x > o.x ? 1 : -1) * Math.min(v.reel, Math.max(0, gap - 46)); o.y = Math.max(0, o.y - 6); o.z += clamp(f.z - o.z, -2, 2);
       if (gap <= 47) { f.hold = 0; const fresh = o.combo <= 30; enter(o, fresh ? 'dizzy' : 'hurt'); if (!fresh) o.t = 4; o.iced = o.jolt = 0; enter(f, 'idle'); } // dizzy only when the rope came first
@@ -483,11 +485,14 @@ function startMove(m: Match, f: Fighter, name: string) {
 const FIRED: Record<string, GameEvent['kind']> = { kblast0: 'fire', kblast1: 'frost', kblast2: 'jolt', kdrop0: 'fire', kdrop1: 'frost', kdrop2: 'jolt', kball0: 'fire', kball1: 'frost', kball2: 'jolt', kdisc: 'throw', ktotem: 'rise', case: 'throw', crash: 'slam', iceball: 'frost', icicle: 'frost', bigicicle: 'frost', fireball: 'fire', violet: 'fire', ray: 'beam', slug: 'gun', knife: 'throw', burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', carrot: 'throw', bigcarrot: 'throw', quake: 'slam', tremor: 'slam', crater: 'slam', spike: 'dig', boulder: 'throw', arrow: 'throw', edge: 'tear', roar: 'slam', skull: 'fire', angel: 'heal' };
 const leaveShadow = (f: Fighter) => { f.shadow = { x: f.x, z: f.z, face: f.face, t: 0 }; };
 
+/** Godschalk's skulls: two, and half a skull more for every enemy, rounded down: 3 against two, 4 against three, never more than 6. */
+export const swarm = (foes: number) => Math.min(6, Math.max(2, Math.floor(foes * 1.5)));
 function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; face: 1 | -1 }, y: number, power = 1) {
   const c = CHARACTERS[f.char];
   if (s.kind === 'bullet' && c.magazine && f.move === 'shoot') {
     if (f.ammo > 0) { f.ammo--; f.reload = 0; } else if (f.mp >= 20) f.mp -= 20; else { emit(m, 'dry', f, 50, 56); return; }
   }
+  let aim: number | undefined; if (s.nth !== undefined) { const foes = m.fighters.filter(o => o.team !== f.team && o.hp > 0 && !o.summon).sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x) || a.id - b.id); if (s.nth >= swarm(foes.length)) return; aim = foes[s.nth % Math.max(1, foes.length)]?.id; }
   if (s.kind === 'star') { if (f.mp < STARS.cost) { emit(m, 'nomp', f, 0, 90); return; } f.mp -= STARS.cost; }
   const lv = CHARACTERS[f.char].moves[f.move].charge?.levels, kind = s.styled ? s.kind + f.style : s.third && ++f.tally % 3 === 0 ? s.third : s.levels && lv ? s.kind + (f.charge >= lv[1] ? 3 : f.charge >= lv[0] ? 2 : 1) : s.kind, k = SHOTS[kind];
   let x = from.x + from.face * s.x, z = from.z, best = s.seek ?? 0;
@@ -499,7 +504,7 @@ function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; f
   const face: 1 | -1 = s.back ? (from.face === 1 ? -1 : 1) : from.face;
   if (s.back) x = from.x + face * s.x;
   if (kind.startsWith('ktotem')) for (const o of m.shots) if (o.owner === f.id && o.kind.startsWith('ktotem')) { o.dead = true; m.events.push({ kind: 'topple', x: o.x, y: 40, z: o.z, face: 1, power: 0.6, who: f.id }); } // one at a time
-  m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * k.vx, vy: k.vy ?? 0, vz: s.vz ?? 0, off: s.x, by: f.move, face, t: 0, hits: {}, power: power * might(f), dead: false, done: false });
+  m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * k.vx, vy: k.vy ?? 0, vz: s.vz ?? 0, off: s.x, by: f.move, face, t: 0, hits: {}, power: power * might(f), dead: false, done: false, ...(aim ? { aim } : {}) });
   const noise = FIRED[kind] ?? FIRED[kind.replace(/\d$/, '')];
   if (noise) m.events.push({ kind: noise, x: k.follow ? f.x + f.face * 40 : x, y: 40, z, face, power: kind === 'burst3' ? 3 : kind === 'burst2' ? 2 : kind === 'quake' ? 0.5 : kind === 'tremor' ? 0.7 : kind === 'crash1' ? 0.75 : kind === 'crash2' ? 1.1 : kind === 'crash3' ? 1.25 : 1, who: f.id });
 }

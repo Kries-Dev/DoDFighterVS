@@ -32,7 +32,7 @@ export interface Move {
   jump?: { move: string; from: number };  // pressing jump goes on into this
   most?: number;                          // catches the same victim at most this often in one combo
   grab?: { from: number; to: number; box: [number, number, number, number]; z?: number; then: string }; // catches through a block
-  carry?: 'swing' | 'drop' | 'lift' | 'mount' | 'hug' | 'pin';               // what happens to the one in his grip
+  carry?: 'swing' | 'drop' | 'lift' | 'mount' | 'hug' | 'pin' | 'hip';               // what happens to the one in his grip
   release?: { at: number; dmg: number; vx: number; vy: number };
   pounds?: { at: number[]; dmg: number };  // blows on the one he sits on
   slam?: { dmg: number; vy: number };     // landing drives the one in his grip into the ground
@@ -73,6 +73,7 @@ export interface ShotSpec {
   seek?: number;                          // opens on the nearest foe ahead within this distance
   levels?: boolean;                       // kind + 1, 2 or 3 by charge
   vz?: number; back?: boolean;
+  nth?: number;                           // one of a swarm, counted from 0: how many come depends on the number of enemies, and each looks for another one
   styled?: boolean;                       // kind + 0, 1 or 2 by element
   third?: string;                         // every third one is this instead
 }
@@ -445,18 +446,21 @@ const godschalk: Character = {
       hits: [{ from: 3, to: 6, box: [0, 70, 30, 78], dmg: 28, stagger: 14, push: 3, stop: 4 }] },
     slash3: { ticks: 22, swing: [5], drive: [{ from: 3, to: 7, vx: 5 }],
       hits: [{ from: 6, to: 10, box: [0, 74, 0, 104], dmg: 50, stagger: 90, push: 15, lift: 8, stop: 9 }] },
-    runSlash: { ticks: 22, swing: [4], drive: [{ from: 0, to: 8, vx: 10 }],
-      hits: [{ from: 5, to: 10, box: [0, 76, 0, 100], dmg: 48, stagger: 90, push: 17, lift: 8, stop: 9 }] },
+    runSlash: { ticks: 27, swing: [2], drive: [{ from: 0, to: 14, vx: 12 }], // a slide along the ground
+      hits: [{ from: 4, to: 15, box: [0, 74, 0, 34], dmg: 48, stagger: 90, push: 17, lift: 8, stop: 9 }] },
     airSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 3, to: 11, box: [0, 78, 0, 74], dmg: 38, stagger: 62, push: 11, lift: 7, stop: 5 }] },
     dashSlash: { ticks: 22, air: true, swing: [3], hits: [{ from: 3, to: 13, box: [0, 80, 0, 76], dmg: 54, stagger: 90, push: 17, lift: 8, stop: 9 }] },
     laser: { ticks: 59, mp: 170, shots: [{ at: 24, kind: 'beam', x: 0, y: 0 }], hits: [] },
-    chasers: { ticks: 50, mp: 200, shots: [{ at: 25, kind: 'skull', x: 30, y: 26, vz: -3 }, { at: 34, kind: 'skull', x: 30, y: 26, vz: 3 }], hits: [] },
+    chasers: { ticks: 32, mp: 200, shots: [0, 1, 2, 3, 4, 5].map(nth => ({ at: 5 + nth * 3, kind: 'skull', x: 30, y: 26, vz: nth % 2 ? 3 : -3, nth })), hits: [] },
+    // D > J: over the hip and flat on the ground
+    hipgrab: { ticks: 26, mp: 70, swing: [3], drive: [{ from: 2, to: 7, vx: 5 }], grab: { from: 4, to: 9, box: [0, 50, 0, 85], z: 16, then: 'hipthrow' }, hits: [] },
+    hipthrow: { ticks: 38, carry: 'hip', invuln: [0, 18], swing: [8], sounds: [[17, 'slam']], release: { at: 17, dmg: 62, vx: 7, vy: 8 }, hits: [] },
     milk: { ticks: 46, mp: 150, heal: { at: 28, hp: 90 }, hits: [] },
     angels: { ticks: 38, mp: 240, shots: [10, 15, 20].map((at, i) => ({ at, kind: 'angel', x: [-20, 20, 0][i], y: 40, vz: [-3, 3, 0][i] })), hits: [] },
     coin: { ticks: 26, mp: 60, shots: [{ at: 7, kind: 'coin', x: 30, y: 52 }], hits: [] },
     spin: { ticks: 36, mp: 150, swing: [6, 14, 22], shots: [7, 14, 21].flatMap(at => [false, true].flatMap(back => [-4, 0, 4].map(vz => ({ at, kind: 'bullet', x: 44, y: 0, vz, back })))), hits: [] },
   },
-  specials: { DFA: 'laser', DUA: 'chasers', DDA: 'milk', DUJ: 'angels', DDJ: 'coin', DJA: 'spin' },
+  specials: { DFA: 'laser', DUA: 'chasers', DFJ: 'hipgrab', DDA: 'milk', DUJ: 'angels', DDJ: 'coin', DJA: 'spin' },
 };
 
 // Gentleman boxer who also wrestles: no shots at all, but he breaks other people's and his grabs keep a combo going.
