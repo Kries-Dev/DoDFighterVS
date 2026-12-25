@@ -46,6 +46,7 @@ import { ARENAS, Scene } from './view/scenes';
 import { Hud } from './hud';
 import { Room } from './net/room';
 import { Menu, drill, pads } from './menu';
+import { Coach } from './combos';
 import { Account } from './account/account';
 import { Recorder } from './account/record';
 
@@ -123,7 +124,7 @@ async function start(entries: Entry[] | null, train = false, net: Room | null = 
 /** One view for each fighter; helpers come and go during a match. */
 function sync() {
   const old = new Map(views.map(v => [v.id, v]));
-  views = match.fighters.map(f => { const v = old.get(f.id); if (v && v.char !== f.char) { if (playing) { hud.turn(f); if (match.practice && f.id === slots[0]) $('#sheet').innerHTML = menus.sheet(f.char); } } else { old.delete(f.id); if (v) return v; } return new FighterView(scene, art[f.char], f.team, f); });
+  views = match.fighters.map(f => { const v = old.get(f.id); if (v && v.char !== f.char) { if (playing) { hud.turn(f); if (match.practice && f.id === slots[0]) { $('#sheet').innerHTML = menus.sheet(f.char); shownSteps = ''; } } } else { old.delete(f.id); if (v) return v; } return new FighterView(scene, art[f.char], f.team, f); });
   for (const v of old.values()) v.dispose();
 }
 const resume = () => { paused = false; input.clear(); menus.hide(); $('#touch').hidden = !coarse; };
@@ -133,14 +134,17 @@ function opening(train = false) { if (match.stage) say(STAGES[match.stage.n].tit
 function menu() { if (menus.open) { menus.back(); return; } if (inRoom()) { $('#touch').hidden = true; menus.show(true); return; } if (match.winner !== -1) { start(null); return; } paused = true; $('#touch').hidden = true; menus.show(true); }
 
 function buildHud() {
-  if (match.practice) { $('#sheet').innerHTML = menus.sheet(match.fighters[0].char); shownScore = ''; }
+  if (match.practice) { $('#sheet').innerHTML = menus.sheet(match.fighters[0].char); shownScore = shownSteps = ''; coach.reset(match.fighters[0].char); }
   hud.build(match, slots, f => f.team && match.stage ? '' : match.practice?.dummy === f.id ? 'Dummy' : room?.game ? (f.id === slots[0] ? `${room.nameOf(f.id)} (you)` : room.nameOf(f.id) ?? 'CPU') : f.cpu ? 'CPU' : slots.length > 1 ? `Player ${slots.indexOf(f.id) + 1}` : 'You');
 }
-let shownScore = '';
+let shownScore = '', shownSteps = ''; const coach = new Coach();
+/** Lights up the steps of the combos that have landed. */
+function drawSteps() { const s = coach.at.join() + coach.done.join(); if (s === shownSteps) return; shownSteps = s; document.querySelectorAll('#sheet .starters li').forEach((li, i) => { li.classList.toggle('done', !!coach.done[i]); li.querySelectorAll('span').forEach((e, k) => e.classList.toggle('on', k < coach.at[i])); }); }
 function drawHud(dt: number) {
   const p = playing ? match.practice : undefined, box = $('#drill'); box.hidden = $('#sheet').hidden = !p || menus.open;
   if (p) { const s = `<p><b>${p.last}</b>Last hit</p><p><b>${p.total}</b>Combo, ${p.hits} ${p.hits === 1 ? 'hit' : 'hits'}</p><p><b>${p.best}</b>Best combo</p>`; if (s !== shownScore) box.innerHTML = shownScore = s; }
   [0, 1].forEach(n => { const el = $(n ? '#comboR' : '#comboL'); if (el.innerHTML !== comboText[n] && time < comboUntil[n]) { el.innerHTML = comboText[n]; el.className = 'combo'; void el.offsetWidth; el.className = 'combo on'; } if (time > comboUntil[n]) { el.className = 'combo'; } });
+  if (p) drawSteps();
   if (playing) hud.draw(match, time, dt);
 }
 
@@ -205,7 +209,7 @@ function tick(): boolean {
     for (const b of match.fighters) if (CHARACTERS[b.char].boss && !bosses.has(b.id)) { bosses.add(b.id); sound.setTrack(bossSong(match.stage.n)); hud.enter(match, b); say(CHARACTERS[b.char].name, false, 'Boss'); }
     if (bosses.size && match.winner === -1 && match.stage.go && !match.fighters.some(f => bosses.has(f.id) && f.hp > 0)) sound.setTrack(place.music); // he came too early and is beaten: the stage goes on
   }
-  if (playing) recorder.tick(match, events);
+  if (playing) recorder.tick(match, events); if (playing && match.practice) coach.tick(match, slots[0]);
   match.fighters.forEach((f, i) => views[i].snap(f));
   for (const f of match.fighters) if (['idle', 'walk', 'run', 'getup', 'defend', 'dead'].includes(f.state)) combos.delete(f.id);
   for (const e of events) {

@@ -156,7 +156,7 @@ figcaption{position:absolute;left:3px;right:3px;bottom:3px;padding:34px 22px 12p
 #drill,#sheet{position:fixed;pointer-events:none;top:calc(var(--t) + clamp(76px,8.6vw,122px));text-shadow:0 1px 3px #000,0 0 5px #000}
 #drill{right:var(--r);display:flex;gap:26px;text-align:right;font-size:16px;font-weight:700}#drill b{display:block;font:400 32px/1.1 Poster,Impact,sans-serif}#drill p:nth-child(2) b{color:var(--hot)}
 #sheet{left:var(--l);width:300px;font-size:16px;line-height:1.35}#sheet .moves{grid-template-columns:1fr;gap:5px;margin:0}#sheet .moves span{min-width:96px}#sheet p{margin-top:8px}
-body:has(#sheet:not([hidden])) #comboL{top:58%}
+body:has(#sheet:not([hidden])) #comboL{top:66%}
 .drill{display:grid;gap:8px}.drill p{width:70px;align-self:center}
 #note{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;background:linear-gradient(90deg,#8d0a12,#3a0509);clip-path:var(--slash);padding:12px 30px;font-weight:700;pointer-events:none;max-width:90vw}
 .join{display:grid;gap:14px;max-width:420px}.join label{display:grid;gap:6px}.join .row{margin-bottom:12px}
@@ -206,3 +206,12 @@ body{font-size:16px}#sheet{display:none}#drill{gap:16px;font-size:13px}#drill b{
 .last{list-style:none;padding:0;margin:0;display:grid;gap:4px;font-size:15px;color:var(--dim)}.last b{display:inline-block;min-width:44px;color:#ff8d7c}.last .won b{color:#8fe07a}
 @media(max-width:700px){.rank{grid-template-columns:1fr}}
 @media(max-height:480px){.rank{gap:8px 28px}.rank section{gap:6px}.points b{font-size:32px}.mine img{width:46px;height:54px}.board table{font-size:14px}.board td{padding:4px 8px}.board{max-height:none}.search{font-size:19px}nav button{padding-top:1px;padding-bottom:1px}}
+
+/* ---------------------------------------------------------------- combos to begin with */
+#sheet h4,.list h4{font:400 18px/1.2 Poster,Impact,sans-serif;letter-spacing:.03em;color:var(--bone);margin:12px 0 5px}
+.starters{list-style:none;padding:0;margin:0;display:grid;gap:7px}.starters li{display:flex;flex-wrap:wrap;gap:4px 13px;position:relative;width:fit-content;padding-right:26px}.starters span{position:relative;white-space:nowrap}
+.starters span+span::before{content:"";position:absolute;left:-10px;top:50%;margin-top:-4px;border:4px solid transparent;border-left:5px solid var(--dim);border-right:0}
+.starters b{display:inline-block;background:var(--bone);color:#1a0a0b;padding:0 7px;border-radius:3px;line-height:1.35;margin-right:2px;box-shadow:0 2px 0 #857561;text-shadow:none}#sheet .starters .on b{background:var(--hot);color:#fff;box-shadow:0 2px 0 #7a0a10}
+.starters .done::after{content:"";position:absolute;right:4px;top:3px;width:7px;height:13px;border:solid #8fe07a;border-width:0 3px 3px 0;transform:rotate(42deg)}
+@media(max-height:480px){.list h4{font-size:15px;margin:8px 0 4px}.starters{gap:5px}.starters li{font-size:14px}}
+@media(max-height:480px){#sheet{display:block;font-size:13px}#sheet[hidden],#sheet .moves,#sheet h4{display:none}body:has(#sheet:not([hidden])) #comboL{top:44%;left:auto;right:36%}}

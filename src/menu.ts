@@ -6,6 +6,7 @@ import { Action, ACTIONS, Input } from './view/input';
 import { isCode, LADDER, MAX, type Fill, type Room } from './net/room';
 import { STAGES } from './sim/stage';
 import { FACES } from './faces';
+import { STARTERS } from './combos';
 import { ARENAS, placeName } from './view/scenes';
 import type { Account } from './account/account';
 import { accountPage, profilePage, rankedPage, type Ladder } from './account/pages';
@@ -142,9 +143,11 @@ export class Menu {
     this.hooks.fight(this.mode.startsWith('team') ? Array.from({ length: side * 2 }, (_, i) => ({ char: ids[(ids.indexOf(me) + (i < side ? i * 2 : (i - side) * 2 + 1)) % ids.length], team: i < side ? 0 : 1, cpu: i !== 0 }))
       : [{ char: me, team: 0, cpu: false }, { char: foe, team: 1, cpu: this.mode !== 'local' }], this.mode === 'practice', -1, where);
   }
+  /** What a key is called; on a touch screen the buttons are Defend, Jump and Attack. */
+  private key1(p: number, a: Action) { return !p && matchMedia('(pointer:coarse)').matches ? ({ attack: 'A', jump: 'J', defend: 'D' } as Partial<Record<Action, string>>)[a] ?? this.input.label(p, a) : this.input.label(p, a); }
   private combo(p: number, code: string, face = 'right') {
     const a: Record<string, Action> = { D: 'defend', F: face as Action, U: 'up', A: 'attack', J: 'jump' };
-    return [...code].map((c, i) => `<b>${this.input.label(p, i === 1 && c === 'D' ? 'down' : a[c])}</b>`).join('');
+    return [...code].map((c, i) => `<b>${this.key1(p, i === 1 && c === 'D' ? 'down' : a[c])}</b>`).join('');
   }
   private moves(id: string, p: number) { const c = CHARACTERS[id]; return '<ul class="moves">' + Object.entries(c.specials).filter(([, m], i, all) => all.findIndex(([, n]) => n === m) === i).map(([k, m]) => `<li><span>${this.combo(p, k)}</span>${ROSTER[id].moves[m]}</li>`).join('') + '</ul>'; }
   /** What the chosen fighter is good at, and how he looks in the fight. */
@@ -154,8 +157,13 @@ export class Menu {
     const s = stats(id), bar = (t: string, n: number) => `<li><span>${t}</span><u><i style="--n:${n}"></i></u><b>${n}</b></li>`;
     el.innerHTML = `<div class="stats"><h3>${CHARACTERS[id].name}</h3><ul>${bar('Power', s.power)}${bar('Vitality', s.vitality)}${bar('Speed', s.speed)}${bar('Range', s.range)}</ul>${this.armed === id ? `<button class="take" data-do="pick" data-v="${id}">Choose</button>` : ''}</div><div class="model" style="background-image:url(art/idle_${id}.webp)" role="img" aria-label="${CHARACTERS[id].name}"></div>`;
   }
+  /** Easy combos to begin with; in practice every step lights up when it lands. */
+  private starters(id: string, p: number) {
+    const k = (a: Action) => `<b>${this.key1(p, a)}</b>`, step = (s: string) => (s === 'A' ? k('attack') : s === 'UA' ? k('up') + k('attack') : s === 'rA' ? k('right') + k('right') + k('attack') : s === 'jA' ? k('jump') + k('attack') : this.combo(p, s));
+    return `<h4>Combos</h4><ol class="starters">${(STARTERS[id] ?? []).map(l => `<li>${l.split(' ').map(s => `<span>${step(s)}</span>`).join('')}</li>`).join('')}</ol>`;
+  }
   /** The move list that stays on screen in practice. */
-  sheet(id: string) { return this.moves(id, 0) + (ROSTER[id].hint ? `<p>${ROSTER[id].hint}</p>` : ''); }
+  sheet(id: string) { return this.moves(id, 0) + this.starters(id, 0); }
   private drillRows() {
     const row = (title: string, what: string, now: string, all: [string, string][]) => `<div class="row"><p>${title}</p>${all.map(([v, t]) => `<button data-do="${what}" data-v="${v}" aria-pressed="${v === now}">${t}</button>`).join('')}</div>`;
     return `<div class="drill">${row('Dummy', 'does', drill.does, [['stand', 'Stands still'], ['block', 'Blocks'], ['jump', 'Jumps'], ['fight', 'Fights back']])}${row('Energy', 'energy', drill.energy ? 'endless' : 'normal', [['endless', 'Never runs out'], ['normal', 'As in a fight']])}</div>`;
@@ -191,7 +199,7 @@ export class Menu {
     }
     if (this.page === 'moves') {
       const all = this.hooks.mine(), n = Math.min(this.listed, all.length - 1), id = all[n] ?? ids[0], r = ROSTER[id];
-      m.innerHTML = `${back}<h2>Move list</h2>${all.length > 1 ? `<div class="row">${all.map((c, i) => `<button data-do="who" data-v="${i}" aria-pressed="${i === n}">Player ${i + 1}: ${CHARACTERS[c].name}</button>`).join('')}</div>` : ''}<div class="list"><img src="${FACES[id]}" alt=""><div><h3>${CHARACTERS[id].name}</h3><p>${r.line}</p>${this.moves(id, n)}${r.hint ? `<p class="hint">${r.hint}</p>` : ''}</div></div>`;
+      m.innerHTML = `${back}<h2>Move list</h2>${all.length > 1 ? `<div class="row">${all.map((c, i) => `<button data-do="who" data-v="${i}" aria-pressed="${i === n}">Player ${i + 1}: ${CHARACTERS[c].name}</button>`).join('')}</div>` : ''}<div class="list"><img src="${FACES[id]}" alt=""><div><h3>${CHARACTERS[id].name}</h3><p>${r.line}</p>${this.moves(id, n)}${this.starters(id, n)}${r.hint ? `<p class="hint">${r.hint}</p>` : ''}</div></div>`;
     }
     if (this.page === 'keys') m.innerHTML = `${back}<h2>Controls</h2><div class="keys"><p>Click a key, then press the one you want. A key that is already taken trades places.</p>
       <table><thead><tr><th></th><th>Player 1</th><th>Player 2</th></tr></thead><tbody>${ACTIONS.map(a => `<tr><th>${TITLES[a]}</th>${[0, 1].map(p => `<td><button data-do="key" data-v="${p}.${a}" aria-label="${TITLES[a]}, player ${p + 1}">${this.input.label(p, a)}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>

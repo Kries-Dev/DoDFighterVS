@@ -1,6 +1,6 @@
 // The best combos the rules allow, by search, in moves a person can press. Copy to test/ and run; WHO=sjo,cod1eh MP=500 WALL=0,130 (from the victim to the wall, 0 = none) STYLE=0 OUT=/tmp/combos.json to choose.
 // Steps: A attack, UA attack with up held, J jump, rA run in and attack, jA jump in and attack, DFA... specials, hDUJ held to the full; ~6 waits six ticks first. 
-// The victim holds block from the first hit on, so whatever is not a true combo is blocked. EASY=3: only presses that also work three ticks (a tenth of a second) after the first moment they are possible. Attack, jump and specials can be pressed 8 to 12 ticks early, so only running in and pauses need this.
+// The victim holds block from the first hit on, so whatever is not a true combo is blocked. STEPS=5: at most that many. EASY=3: only presses that also work three ticks (a tenth of a second) after the first moment they are possible. Attack, jump and specials can be pressed 8 to 12 ticks early, so only running in and pauses need this.
 // `slack`: for every step, how many ticks after that first moment it still connects; the smallest one is what makes a combo hard.
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
@@ -9,7 +9,7 @@ import { cloneMatch, createMatch, step } from '../src/sim/sim';
 import { Btn, type Match } from '../src/sim/types';
 const F = Btn.right, SEQ: Record<string, number> = { DFA: F, DUA: Btn.up, DDA: Btn.down, DFJ: F, DUJ: Btn.up, DDJ: Btn.down, DJA: Btn.jump };
 const busy = ['hurt', 'fall', 'wall', 'held', 'dizzy'], WIDE = 1e6, HP = 5000;
-const EASY = Number(process.env.EASY ?? 0);
+const EASY = Number(process.env.EASY ?? 0), STEPS = Number(process.env.STEPS ?? 14), RUNS = Number(process.env.RUNS ?? 99), PLAIN = !!process.env.PLAIN; // PLAIN: standing on the ground, no jumping, running, pauses or charging
 interface Node { at?: number; m: Match; path: string[]; dmg: number; mp: number; free: boolean; log: string[] }
 function act(n: Node, token: string, late = 0): Node | null {
   const m = cloneMatch(n.m), [a, o] = m.fighters; let free = n.free, mp = n.mp, spent = a.mp; const [what, wait] = token.split('~'), start = o.hp, log: string[] = [];
@@ -34,22 +34,25 @@ function act(n: Node, token: string, late = 0): Node | null {
 function rest(n: Node): Node { const m = cloneMatch(n.m), o = m.fighters[1]; if (!n.free) for (let i = 0; i < 90; i++) { step(m, {}); if (o.hp < HP && !busy.includes(o.state)) break; } return { ...n, m, dmg: HP - o.hp }; }
 /** The same step, pressed `more` ticks after the first moment it works. */
 const later = (n: Node, token: string, q: Node, more: number) => act(n, token, (q.at ?? 0) + more);
-const worth = (n: Node) => n.dmg - n.path.length * 4 - n.path.filter(t => t.includes('~')).length * 3;
+/** Works at every one of the `room` ticks after the first moment too, not only at the last. */
+const roomy = (n: Node, t: string, q: Node, room: number) => { for (let k = 1; k <= room; k++) { const l = later(n, t, q, k); if (!l || (q.dmg > n.dmg + 1 && l.dmg <= n.dmg + 1) || (l.free && !q.free)) return false; } return true; };
+const worth = (n: Node) => n.dmg - n.path.length * Number(process.env.PEN ?? 4) - n.path.filter(t => t.includes('~')).length * 3;
 it('combos', () => {
   const out: unknown[] = [], full = Number(process.env.MP ?? 500), whos = process.env.WHO?.split(',') ?? HEROES, walls = (process.env.WALL ?? '0').split(',').map(Number);
   for (const who of whos) for (const wall of walls) {
     const m = createMatch([{ char: who, team: 0, cpu: false }, { char: 'darthnox', team: 1, cpu: false }], 7919); m.width = WIDE; const [a, o] = m.fighters; a.x = WIDE / 2; o.x = a.x + 48; if (wall) m.width = o.x + 42 + wall; a.z = o.z = 90; a.mp = full; a.style = Number(process.env.STYLE ?? 0); o.hp = o.redHp = HP; for (let i = 0; i < 3; i++) step(m, {});
     const root: Node = { m, path: [], dmg: 0, mp: 0, free: false, log: [] }, c = CHARACTERS[who], base = ['A', 'rA', 'jA', 'J', ...(who === 'kries' || who === 'mathilde' ? ['UA'] : []), ...Object.keys(c.specials).filter(k => c.moves[c.specials[k]].hits.length || c.moves[c.specials[k]].shots || c.moves[c.specials[k]].grab || c.moves[c.specials[k]].teleport || c.moves[c.specials[k]].swap), ...Object.keys(c.specials).filter(k => c.moves[c.specials[k]].charge).map(k => 'h' + k)];
-    const tokens = base.flatMap(t => t === "J" ? [t] : [t, t + "~6", t + "~13"]); let beam: Node[] = [root], best = root, cheap = root;
-    for (let depth = 0; depth < 14 && beam.length; depth++) {
+    const tokens = PLAIN ? base.filter(t => !["rA", "jA", "J"].includes(t) && t[0] !== "h") : base.flatMap(t => t === "J" ? [t] : [t, t + "~6", t + "~13"]); let beam: Node[] = [root], best = root, cheap = root;
+    for (let depth = 0; depth < STEPS && beam.length; depth++) {
       const seen = new Set<string>(), next: Node[] = [];
-      for (const n of beam) for (const t of tokens) { const q = act(n, t); if (!q || (t === 'J' && !n.dmg) || q.dmg <= n.dmg + 1 && t[0] !== 'J' && t[0] !== 'D' && t[0] !== 'h') continue; if (EASY && (t[0] === 'r' || t.includes('~'))) { const l = later(n, t, q, EASY); if (!l || (q.dmg > n.dmg + 1 && l.dmg <= n.dmg + 1) || (l.free && !q.free)) continue; } if (worth(q) > worth(best)) best = q; if (q.mp <= 200 && worth(q) > worth(cheap)) cheap = q; if (q.free) continue; const [x, y] = q.m.fighters, key = [x.state, x.move, x.t >> 1, y.state, y.y >> 3, (y.x - x.x) >> 3, x.mp >> 5, q.dmg >> 2].join(); if (seen.has(key)) continue; seen.add(key); next.push(q); }
+      for (const n of beam) for (const t of tokens) { if ((t[0] === 'r' || t.includes('~')) && n.path.filter(x => x[0] === 'r' || x.includes('~')).length >= RUNS) continue; const q = act(n, t); if (!q || (t === 'J' && !n.dmg) || q.dmg <= n.dmg + 1 && t[0] !== 'J' && t[0] !== 'D' && t[0] !== 'h') continue; if (EASY && (PLAIN || t[0] === 'r' || t.includes('~'))) { if (!roomy(n, t, q, EASY)) continue; } if (worth(q) > worth(best)) best = q; if (q.mp <= 200 && worth(q) > worth(cheap)) cheap = q; if (q.free) continue; const [x, y] = q.m.fighters, key = [x.state, x.move, x.t >> 1, y.state, y.y >> 3, (y.x - x.x) >> 3, x.mp >> 5, q.dmg >> 2].join(); if (seen.has(key)) continue; seen.add(key); next.push(q); }
       next.sort((p, q) => (q.dmg - q.mp * 0.08) - (p.dmg - p.mp * 0.08)); const kinds: Record<string, number> = {};
-      beam = next.filter(q => { const [x, y] = q.m.fighters, k = [y.state, y.y > 25, Math.min(4, Math.abs(y.x - x.x) / 40 | 0), x.state === 'move' ? x.move : x.state, q.mp <= 200].join(); return (kinds[k] = (kinds[k] ?? 0) + 1) <= 3; }).slice(0, 90);
+      beam = next.filter(q => { const [x, y] = q.m.fighters, k = [y.state, y.y > 25, Math.min(4, Math.abs(y.x - x.x) / 40 | 0), x.state === 'move' ? x.move : x.state, q.mp <= 200].join(); return (kinds[k] = (kinds[k] ?? 0) + 1) <= Number(process.env.KEEP ?? 3); }).slice(0, Number(process.env.KEEP ?? 3) * 30);
     }
     const play = (path: string[], late = () => 0) => { let n = root; for (const t of path) { if (n.free) break; const q = act(n, t, late()); if (!q) break; n = q; } return rest(n); };
     const show = (b: Node) => {
-      let path = b.path; const floor = play(path).dmg * 0.97; for (let turn = 0; turn < 2; turn++) for (let i = path.length - 1; i >= 0; i--) { const cut = path.filter((_, j) => j !== i); if (play(cut).dmg >= floor) { path = cut; continue; } if (path[i].includes('~')) { const p = path.map((q, j) => (j === i ? q.split('~')[0] : q)); if (play(p).dmg >= floor) path = p; } }
+      let path = b.path; const floor = play(path).dmg * 0.97;
+      const fits = (p: string[]) => { let n = root, runs = 0, at = 0; for (const t of p) { const q = act(n, t); if (!q) return false; const timed = t[0] === 'r' || t.includes('~'); if (timed && ++runs > RUNS) return false; if (EASY && (PLAIN || timed)) { if (!roomy(n, t, q, EASY)) return false; } n = q; if (n.free && ++at < p.length) return false; at += n.free ? 0 : 1; } return true; }; // shorter must not mean harder for (let turn = 0; turn < 2; turn++) for (let i = path.length - 1; i >= 0; i--) { const cut = path.filter((_, j) => j !== i); if (play(cut).dmg >= floor && fits(cut)) { path = cut; continue; } if (path[i].includes('~')) { const p = path.map((q, j) => (j === i ? q.split('~')[0] : q)); if (play(p).dmg >= floor && fits(p)) path = p; } }
       const end = play(path), slack: number[] = []; { let n = root; for (const t of path) { const q = act(n, t); if (!q) break; let k = 0; while (k < 9) { const l = later(n, t, q, k + 1); if (!l || (q.dmg > n.dmg + 1 && l.dmg <= n.dmg + 1)) break; k++; } slack.push(k); n = q; if (n.free) break; } }
       return { dmg: end.dmg, mp: end.mp, walls: end.m.fighters[1].wall, slack: slack.join(' '), path: path.join(' '), log: end.log.join(' | ') };
     };
