@@ -16,8 +16,10 @@ export const isCode = (s: string) => new RegExp(`^[${LETTERS}]{4}$`).test(s);
 const cleanName = (s: unknown) => String(s ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) || 'Player';
 const testServer = (): PeerOptions => { const p = /[?&]peer=(\d+)/.exec(location.search); return p && location.hostname === '127.0.0.1' ? { host: '127.0.0.1', port: +p[1], path: '/' } : {}; };
 
+/** How large the sides are at least: as many as there are players, two or three. */
+export type Fill = 'even' | 'two' | 'full';
 export class Room {
-  code = ''; seat = 0; players: Guest[] = []; fill: 'even' | 'full' = 'even'; stage = -1; place = 'street'; game: Rollback | null = null; playing = false; going = false;
+  code = ''; seat = 0; players: Guest[] = []; fill: Fill = 'even'; stage = -1; place = 'street'; game: Rollback | null = null; playing = false; going = false;
   private peer!: Peer; private links = new Map<number, DataConnection>(); private sums = new Map<number, number>(); private order: number[] = [];
   private beat = 0; private heard = new Map<number, number>(); private ahead = 0; private closed = false; private loaded = new Set<number>(); private fixedAt = 0;
   get host() { return this.seat === 0; }
@@ -91,7 +93,7 @@ export class Room {
   begin() {
     if (!this.host) return;
     this.players.sort((a, b) => a.team - b.team || a.seat - b.seat); const humans = this.players.map(p => ({ char: p.char, team: p.team, cpu: false }));
-    const n = [0, 1].map(t => humans.filter(h => h.team === t).length), size = this.fill === 'full' ? 3 : Math.max(1, n[0], n[1]), ids = HEROES, free = ids.filter(c => !humans.some(h => h.char === c)).sort(() => Math.random() - 0.5), extra: Entry[] = [];
+    const n = [0, 1].map(t => humans.filter(h => h.team === t).length), size = Math.max(this.fill === 'full' ? 3 : this.fill === 'two' ? 2 : 1, n[0], n[1]), ids = HEROES, free = ids.filter(c => !humans.some(h => h.char === c)).sort(() => Math.random() - 0.5), extra: Entry[] = [];
     for (const team of [0, 1]) for (let k = n[team]; k < size; k++) extra.push({ char: free.pop() ?? ids[Math.floor(Math.random() * ids.length)], team, cpu: true });
     const entries = this.stage < 0 ? [...humans, ...extra] : humans.map(h => ({ ...h, team: 0 })), order = this.players.map(p => p.seat), seed = Math.floor(Math.random() * 4294967295) + 1;
     this.all({ t: 'begin', entries, order, seed, stage: this.stage, place: this.place }); this.prepare(entries, order, seed, this.stage);
@@ -115,14 +117,14 @@ export class Room {
   /** What the host wants to play: -1 a fight, 0 stage mode from the start; while playing, how far everybody has come. */
   setStage(n: number) { this.stage = n; this.lobby(); }
   setPlace(id: string) { this.place = id; this.lobby(); }
-  setFill(f: 'even' | 'full') { this.fill = f; this.lobby(); }
+  setFill(f: Fill) { this.fill = f; this.lobby(); }
   nameOf(fighter: number) { const seat = this.order[fighter - 1]; return this.players.find(p => p.seat === seat)?.name; }
   get myFighter() { return this.order.indexOf(this.seat) + 1; }
   get waiting(): string { return this.game ? this.game.waitingFor.map(i => this.nameOf(i + 1) ?? '').filter(n => n).join(', ') : ''; }
 
   private fromHost(m: Msg) {
     this.heard.set(0, performance.now());
-    if (m.t === 'lobby') { this.players = (m.players as Guest[]).slice(0, MAX).map(p => ({ ...p, name: cleanName(p.name), char: this.known(p.char), team: p.team === 1 ? 1 : 0, ping: Number(p.ping) || 0 })); this.fill = m.fill === 'full' ? 'full' : 'even'; this.stage = STAGES[Number(m.stage)] ? Number(m.stage) : -1; this.place = String(m.place); this.hooks.changed(); }
+    if (m.t === 'lobby') { this.players = (m.players as Guest[]).slice(0, MAX).map(p => ({ ...p, name: cleanName(p.name), char: this.known(p.char), team: p.team === 1 ? 1 : 0, ping: Number(p.ping) || 0 })); this.fill = m.fill === 'full' || m.fill === 'two' ? m.fill : 'even'; this.stage = STAGES[Number(m.stage)] ? Number(m.stage) : -1; this.place = String(m.place); this.hooks.changed(); }
     else if (m.t === 'begin') { this.place = String(m.place); this.prepare((m.entries as Entry[]).slice(0, MAX).map(e => ({ char: this.known(e.char), team: e.team === 1 ? 1 : 0, cpu: !!e.cpu })), (m.order as number[]).map(Number), Number(m.seed), Number(m.stage ?? -1)); }
     else if (m.t === 'go' && this.game) { this.going = true; this.hooks.go(); }
     else if (m.t === 'b' && this.game) this.take(Number(m.i), m);

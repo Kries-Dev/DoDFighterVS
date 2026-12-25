@@ -3,7 +3,7 @@ import type { Entry } from './sim/sim';
 import { stats } from './stats';
 import type { Practice } from './sim/types';
 import { Action, ACTIONS, Input } from './view/input';
-import { isCode, MAX, type Room } from './net/room';
+import { isCode, MAX, type Fill, type Room } from './net/room';
 import { STAGES } from './sim/stage';
 import { FACES } from './faces';
 import { ARENAS, placeName } from './view/scenes';
@@ -36,7 +36,7 @@ const ROSTER: Record<string, { line: string; moves: Record<string, string>; hint
 };
 const ids = Object.keys(ROSTER).filter(id => !CHARACTERS[id].form);
 const TITLES: Record<Action, string> = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', attack: 'Attack', jump: 'Jump', defend: 'Defend' };
-export type Mode = 'duel' | 'team' | 'local' | 'practice' | 'online' | 'stage' | 'stage2';
+export type Mode = 'duel' | 'team2' | 'team' | 'local' | 'practice' | 'online' | 'stage' | 'stage2';
 const PICS: Record<string, string> = { fort: fortPic, yard: yardPic, cells: cellsPic, barr: barrPic, hall: hallPic, street: streetPic, arctic: arcticPic, mine: minePic, cafe: cafePic };
 const anyPlace = () => ARENAS[Math.floor(Math.random() * ARENAS.length)];
 const WHY: Record<string, string> = { nocode: 'There is no room with that code. Ask your friend to check it.', noserver: 'No connection. Online play does not work inside Claude: open the game on its own web page.', noway: 'Your friend was found, but the two of you could not be connected. One of you could try another network, such as a phone hotspot.', version: 'One of you has an older version. Both reload the page.', busy: 'They are in the middle of a fight. Try again when it is over.', full: 'That room is full.' };
@@ -83,7 +83,7 @@ export class Menu {
   get open() { return !$('#menu').hidden; }
   show(paused: boolean) { this.paused = paused; this.go('main'); $('#menu').hidden = false; }
   hide() { this.input.cancel(); $('#menu').hidden = true; }
-  back() { if (this.page === 'place') { this.picks.pop(); this.go('pick'); return; } if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('stage')) { this.go('stage'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
+  back() { if (this.page === 'place') { this.picks.pop(); this.go('pick'); return; } if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('stage')) { this.go('stage'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('team')) { this.go('teams'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
   private go(p: string) { this.input.cancel(); this.armed = ''; this.page = p; this.draw(); $('#menu').scrollTop = 0; }
   private act(what: string, v: string) {
     const room = this.hooks.online.room;
@@ -98,7 +98,7 @@ export class Menu {
     if (what === 'play' && room) { room.setStage(Number(v.slice(1)) - 1); this.draw(v); }
     if (what === 'where' && room) { room.setPlace(v === 'random' ? anyPlace() : v); this.draw(v); }
     if (what === 'place') { remember('dod-place-1', v); this.fight(v === 'random' ? anyPlace() : v); return; }
-    if (what === 'fill' && room) { room.setFill(v as 'even' | 'full'); this.draw(v); }
+    if (what === 'fill' && room) { room.setFill(v as Fill); this.draw(v); }
     if (what === 'share') { const url = `${location.href.split(/[?#]/)[0]}#room-${room?.code}`, b = $('[data-do=share]'); if (matchMedia('(pointer:coarse)').matches && navigator.share) navigator.share({ title: 'DoD Fighter', text: `Fight me in DoD Fighter. Room ${room?.code}`, url }).catch(() => {}); else navigator.clipboard?.writeText(url).then(() => { b.textContent = 'Copied'; }).catch(() => { b.textContent = url; }); return; }
     if (what === 'pick' && this.mode === 'online') { this.char = v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v; remember('dod-char-1', this.char); if (room) room.choose(this.char, room.me.team); this.go(room ? 'room' : 'online'); return; }
     if (what === 'mode') { this.mode = v as Mode; this.picks = []; this.go('pick'); }
@@ -110,7 +110,7 @@ export class Menu {
     if (what === 'energy') { drill.energy = v === 'endless'; this.hooks.drill(); this.draw(v); }
     if (what === 'middle') this.hooks.middle();
     if (what === 'quit') this.hooks.quit();
-    if (what === 'pick') { this.picks.push(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); if (this.picks.length === (this.mode === 'team' || this.mode === 'stage' ? 1 : 2)) { if (this.mode.startsWith('stage')) this.fight(); else { this.go('place'); const last = remember('dod-place-1'); if (last) this.draw(last); } } else this.go('pick'); }
+    if (what === 'pick') { this.picks.push(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); if (this.picks.length === (this.mode.startsWith('team') || this.mode === 'stage' ? 1 : 2)) { if (this.mode.startsWith('stage')) this.fight(); else { this.go('place'); const last = remember('dod-place-1'); if (last) this.draw(last); } } else this.go('pick'); }
     if (what === 'key') { const [p, a] = v.split('.'), el = $(`[data-v="${v}"]`); document.querySelectorAll('.wait').forEach(o => o.classList.remove('wait')); this.input.rebind(+p, a as Action).then(() => { if (this.page === 'keys') this.draw(v); }); el.classList.add('wait'); el.textContent = 'Press a key'; }
     if (what === 'reset') { this.input.reset(); this.draw(); }
     if (what === 'sound') { this.hooks.sound.muted = !this.hooks.sound.muted; this.draw('sound'); }
@@ -120,7 +120,8 @@ export class Menu {
   private fight(where = 'street') {
     const [me, foe] = this.picks;
     if (this.mode.startsWith('stage')) { this.hooks.fight(this.picks.map(char => ({ char, team: 0, cpu: false })), false, 0); return; }
-    this.hooks.fight(this.mode === 'team' ? Array.from({ length: 6 }, (_, i) => ({ char: i === 0 ? me : ids[(ids.indexOf(me) + [0, 2, 4, 1, 3, 5][i]) % ids.length], team: i < 3 ? 0 : 1, cpu: i !== 0 }))
+    const side = this.mode === 'team2' ? 2 : 3;
+    this.hooks.fight(this.mode.startsWith('team') ? Array.from({ length: side * 2 }, (_, i) => ({ char: ids[(ids.indexOf(me) + (i < side ? i * 2 : (i - side) * 2 + 1)) % ids.length], team: i < side ? 0 : 1, cpu: i !== 0 }))
       : [{ char: me, team: 0, cpu: false }, { char: foe, team: 1, cpu: this.mode !== 'local' }], this.mode === 'practice', -1, where);
   }
   private combo(p: number, code: string, face = 'right') {
@@ -144,10 +145,11 @@ export class Menu {
   draw(focus = '') {
     const m = $('#menu'); m.className = 'on-' + this.page; const L = (a: Action) => `<b>${this.input.label(0, a)}</b>`, back = '<button class="back" data-do="back">Back</button>';
     if (this.page === 'main') m.innerHTML = `${this.paused ? '' : '<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">' + '<i></i>'.repeat(16) + '</div>'}<h1>${this.paused ? 'Paused' : 'Deities of Death <span>FIGHTER</span>'}</h1><nav>${this.paused ? '<button data-do="resume">Continue</button>' + (this.hooks.practising() ? '<button data-do="middle">Back to the middle</button><button data-do="mode" data-v="practice">Other fighters</button>' : '') + `<button data-do="page" data-v="moves">Move list</button><button data-do="page" data-v="keys">Controls</button><button data-do="quit">${this.hooks.online.room ? (this.hooks.online.room.host ? 'Back to the room, everybody' : 'Leave the room') : this.hooks.practising() ? 'Stop practice' : 'Stop this fight'}</button>`
-      : '<button data-do="page" data-v="stage">Stage mode</button><button data-do="mode" data-v="duel">1 vs 1</button><button data-do="mode" data-v="team">3 vs 3</button><button class="nokeys" data-do="mode" data-v="local">2 players</button><button data-do="online">Online</button><button data-do="mode" data-v="practice">Practice</button><button data-do="page" data-v="profile">Profile</button><button data-do="page" data-v="keys">Controls</button>'}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
+      : '<button data-do="page" data-v="stage">Stage mode</button><button data-do="mode" data-v="duel">1 vs 1</button><button data-do="page" data-v="teams">Team games</button><button class="nokeys" data-do="mode" data-v="local">2 players</button><button data-do="online">Online</button><button data-do="mode" data-v="practice">Practice</button><button data-do="page" data-v="profile">Profile</button><button data-do="page" data-v="keys">Controls</button>'}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
       <p class="hint keys">${L('left')}${L('right')}${L('up')}${L('down')} move, tap a side twice to run. ${L('attack')} attack ${L('jump')} jump ${L('defend')} defend. Esc pauses.</p>`;
     if (this.page === 'account') m.innerHTML = back + accountPage(this.hooks.account, { mail: this.mail });
     if (this.page === 'profile') m.innerHTML = back + profilePage(this.hooks.account, this.sure);
+    if (this.page === 'teams') m.innerHTML = `${back}<h2>Team games</h2><nav><button data-do="mode" data-v="team2">2 vs 2</button><button data-do="mode" data-v="team">3 vs 3</button></nav>`;
     if (this.page === 'stage') m.innerHTML = `${back}<h2>Stage 1</h2><ol class="road">${STAGES.map(s => `<li><img src="${PICS[s.id]}" alt=""><span><small>${s.name}</small>${s.title}</span></li>`).join('')}</ol>
       <nav><button data-do="mode" data-v="stage">Alone</button><button class="nokeys" data-do="mode" data-v="stage2">2 players</button><button data-do="online" data-v="together">With friends online</button></nav>`;
     if (this.page === 'place') m.innerHTML = `${back}<h2>Choose the place</h2><div class="places">${ARENAS.map(id => `<button data-do="place" data-v="${id}"><img src="${PICS[id]}" alt=""><span>${placeName(id)}</span></button>`).join('')}<button data-do="place" data-v="random"><i>?</i><span>Random</span></button></div>`;
@@ -161,7 +163,7 @@ export class Menu {
       const side = (t: number) => `<ul class="side${t}"><li class="t">${room.stage >= 0 ? 'Together' : t ? 'Right' : 'Left'}</li>${room.players.filter(p => room.stage >= 0 || p.team === t).map(p => `<li${p.seat === room.seat ? ' class="me"' : ''}><img src="${FACES[p.char]}" alt=""><span><strong>${esc(p.name)}</strong>${CHARACTERS[p.char].name}${p.seat === 0 ? ', host' : p.ping ? `, ${p.ping} ms` : ''}</span></li>`).join('')}</ul>`;
       m.innerHTML = `${back.replace('Back', 'Leave the room')}<div class="code"><h2>Room ${room.code}</h2><div class="row"><button data-do="share" data-v="share">Send the link</button></div></div><div class="teams${room.stage >= 0 ? ' together' : ''}">${side(0)}${room.stage >= 0 ? '' : `<i>vs</i>${side(1)}`}</div>
         <div class="row"><button data-do="char" data-v="char">Other fighter</button>${room.stage >= 0 ? '' : '<button data-do="team" data-v="team">Other side</button>'}</div>
-        ${room.host ? `<div class="row fill"><p>Play</p>${['Fight', 'Stage 1'].map((t, i) => `<button data-do="play" data-v="g${i}" aria-pressed="${room.stage >= 0 === (i > 0)}">${t}</button>`).join('')}</div>${room.stage >= 0 ? '' : `<div class="row fill"><p>Place</p>${[...ARENAS, 'random'].map(id => `<button data-do="where" data-v="${id}" aria-pressed="${room.place === id}">${id === 'random' ? 'Random' : placeName(id)}</button>`).join('')}</div><div class="row fill"><p>Empty seats</p>${[['even', 'Make sides equal'], ['full', 'Always 3 vs 3']].map(([v, t]) => `<button data-do="fill" data-v="${v}" aria-pressed="${room.fill === v}">${t}</button>`).join('')}</div>`}<nav><button data-do="begin" data-v="start">${room.stage >= 0 ? 'Start stage 1' : 'Fight'}</button></nav>` : `<p class="say">${esc(room.players.find(p => p.seat === 0)?.name ?? 'The host')} starts ${room.stage >= 0 ? 'stage 1' : `the fight on the ${placeName(room.place)}`}.</p>`}
+        ${room.host ? `<div class="row fill"><p>Play</p>${['Fight', 'Stage 1'].map((t, i) => `<button data-do="play" data-v="g${i}" aria-pressed="${room.stage >= 0 === (i > 0)}">${t}</button>`).join('')}</div>${room.stage >= 0 ? '' : `<div class="row fill"><p>Place</p>${[...ARENAS, 'random'].map(id => `<button data-do="where" data-v="${id}" aria-pressed="${room.place === id}">${id === 'random' ? 'Random' : placeName(id)}</button>`).join('')}</div><div class="row fill"><p>Sides</p>${[['even', 'Equal'], ['two', '2 vs 2'], ['full', '3 vs 3']].map(([v, t]) => `<button data-do="fill" data-v="${v}" aria-pressed="${room.fill === v}">${t}</button>`).join('')}</div>`}<nav><button data-do="begin" data-v="start">${room.stage >= 0 ? 'Start stage 1' : 'Fight'}</button></nav>` : `<p class="say">${esc(room.players.find(p => p.seat === 0)?.name ?? 'The host')} starts ${room.stage >= 0 ? 'stage 1' : `the fight on the ${placeName(room.place)}`}.</p>`}
         <p class="hint">${room.players.length < 2 ? 'Send the link or the code to your friends.' : `${room.players.length} of ${MAX} players.`}</p>`;
     }
     if (this.page === 'pick') {

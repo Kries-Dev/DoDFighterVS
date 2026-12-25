@@ -26,3 +26,8 @@ test('practice and broken storage add nothing', () => {
   expect(tidy({ games: 'x', wins: -3, f: { nobody: { g: 1 }, kries: { g: 2.4 } } })).toMatchObject({ games: 0, wins: 0, f: { kries: { g: 2, w: 0, t: 0 } } }); expect(tidy(null)).toEqual(blank());
   expect(new Set(FEATS.map(f => f[0])).size).toBe(FEATS.length); expect(FEATS.every(f => f[3](blank()) < f[4])).toBe(true); expect(CHARACTERS.kries.hp).toBeGreaterThan(0);
 });
+test('two against two is a team game', () => {
+  const m = createMatch(['kries', 'sjo', 'jeth', 'mathilde'].map((char, i) => ({ char, team: i < 2 ? 0 : 1, cpu: true })), 5), r = new Recorder(27); r.begin(m, m.fighters[0].id);
+  for (let i = 0; i < 40000 && (m.winner === -1 || m.tick < m.overAt + 46); i++) { step(m, {}); r.tick(m, m.events); }
+  expect(m.winner).not.toBe(-1); expect(r.end(m)).toMatchObject({ games: 1, teamGames: 1, teamWins: m.winner === 0 ? 1 : 0, kos: 0 }); expect(Object.keys(blank()).length).toBeLessThanOrEqual(24);
+});

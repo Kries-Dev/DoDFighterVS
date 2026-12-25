@@ -5,14 +5,14 @@ import type { Fighter, GameEvent, Match } from '../sim/types';
 /** What a player has done. The same shape holds the totals and what one evening adds to them. These numbers come from the player's own
  *  browser, so they are for fun: nothing that ranks players may be taken from here. */
 export interface Stats {
-  games: number; wins: number; onGames: number; onWins: number; // on: against other people
+  games: number; wins: number; onGames: number; onWins: number; teamGames: number; teamWins: number; // on: against other people; team: 2 vs 2 and 3 vs 3 together
   secs: number; kos: number; walls: number; bosses: number; perfect: number; close: number; parts: number; roads: number;
   hits: number; dmg: number; far: number; fast: number;         // the best ones; fast: seconds for the whole road, 0 = never finished
   run: number; best: number; first: number; lost: boolean;      // wins in a row: now, the most, before the first loss, and whether there was one
   f: Record<string, { g: number; w: number; t: number }>;
 }
-export const blank = (): Stats => ({ games: 0, wins: 0, onGames: 0, onWins: 0, secs: 0, kos: 0, walls: 0, bosses: 0, perfect: 0, close: 0, parts: 0, roads: 0, hits: 0, dmg: 0, far: 0, fast: 0, run: 0, best: 0, first: 0, lost: false, f: {} });
-const SUMS = ['games', 'wins', 'onGames', 'onWins', 'secs', 'kos', 'walls', 'bosses', 'perfect', 'close', 'parts', 'roads'] as const, TOPS = ['hits', 'dmg', 'far'] as const;
+export const blank = (): Stats => ({ games: 0, wins: 0, onGames: 0, onWins: 0, teamGames: 0, teamWins: 0, secs: 0, kos: 0, walls: 0, bosses: 0, perfect: 0, close: 0, parts: 0, roads: 0, hits: 0, dmg: 0, far: 0, fast: 0, run: 0, best: 0, first: 0, lost: false, f: {} });
+const SUMS = ['games', 'wins', 'onGames', 'onWins', 'teamGames', 'teamWins', 'secs', 'kos', 'walls', 'bosses', 'perfect', 'close', 'parts', 'roads'] as const, TOPS = ['hits', 'dmg', 'far'] as const;
 /** The totals with something newer added. */
 export function merge(a: Stats, b: Stats): Stats {
   const r = { ...blank(), ...a, f: { ...a.f } };
@@ -33,13 +33,14 @@ export function tidy(x: unknown): Stats {
 const FREE = ['idle', 'walk', 'run', 'getup', 'defend', 'dead'];
 /** Watches one player's fight and says at the end what it adds. */
 export class Recorder {
-  private s = blank(); private me = 0; private char = ''; private team = 0; private solo = false; private people = false; private low = 0; private ticks = 0; private on = false;
+  private s = blank(); private me = 0; private char = ''; private team = 0; private solo = false; private mates = false; private people = false; private low = 0; private ticks = 0; private on = false;
   private row = new Map<number, number>(); private down = new Set<number>(); private road = { next: -1, ticks: 0 };
   constructor(private pace: number) {} // ticks a second
   begin(m: Match, me: number) {
     const f = m.fighters.find(o => o.id === me); this.on = !!f && !m.practice; if (!f || !this.on) return;
     this.s = blank(); this.row.clear(); this.down.clear(); this.me = me; this.char = f.char; this.team = f.team; this.ticks = 0; this.low = f.hp;
     this.solo = m.fighters.filter(o => o.team === f.team && !o.summon).length === 1; // with friends nobody can tell whose blow it was
+    this.mates = m.fighters.some(t => !t.summon && m.fighters.filter(o => o.team === t.team && !o.summon).length > 1);
     this.people = m.fighters.some(o => o.team !== f.team && !o.cpu);
     if (m.stage) this.road = m.stage.n > 0 && this.road.next === m.stage.n ? this.road : { next: -1, ticks: m.stage.n ? -1 : 0 };
   }
@@ -66,8 +67,8 @@ export class Recorder {
       if (won) { s.parts = 1; s.far = m.stage.n + 1; if (s.far === STAGES.length) { s.roads = 1; if (this.road.ticks > 0) s.fast = Math.max(1, Math.round(this.road.ticks / this.pace)); } }
       return s;
     }
-    s.games = n.g = 1; if (this.people) s.onGames = 1;
-    if (won) { s.wins = n.w = s.run = s.first = s.best = 1; if (this.people) s.onWins = 1; if (this.low >= CHARACTERS[this.char].hp) s.perfect = 1; if (own && own.hp > 0 && own.hp <= CHARACTERS[this.char].hp * 0.1) s.close = 1; } else s.lost = true;
+    s.games = n.g = 1; if (this.people) s.onGames = 1; if (this.mates) s.teamGames = 1;
+    if (won) { s.wins = n.w = s.run = s.first = s.best = 1; if (this.people) s.onWins = 1; if (this.mates) s.teamWins = 1; if (this.low >= CHARACTERS[this.char].hp) s.perfect = 1; if (own && own.hp > 0 && own.hp <= CHARACTERS[this.char].hp * 0.1) s.close = 1; } else s.lost = true;
     return s;
   }
 }
