@@ -6,7 +6,7 @@ import type { Match } from './sim/types';
 export const STARTERS: Record<string, string[]> = {
   darthnox: ['A A DUA', 'A A DUA DFA', 'rA DUA A A A'],
   kries: ['A A DDJ', 'A A UA DFJ', 'A A A A DDJ'],
-  mathilde: ['DDA A A', 'DDA A A A', 'DDA A DJA A'],
+  mathilde: ['A A A A DFJ', 'A A A A DDA', 'DDA A DJA A'],
   cod1eh: ['A A A', 'A A A DFA', 'DDA A A A'],
   j4jc3: ['A A DFA', 'A A A jA', 'A A A DUA'],
   godschalk: ['A A DDJ', 'A A DDJ A A', 'A A DDJ DDJ DDJ'],

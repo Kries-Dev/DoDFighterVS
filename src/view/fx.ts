@@ -209,6 +209,10 @@ export class Effects {
     for (const f of m.fighters) if (f.state === 'move' && f.move === 'beam' && f.t < 32 && this.emit > 0.018) { // light gathers in BenniWr's hands
       const p = at(f.id), d = depthScale(p.z), x = p.x - f.face * 16, y = ground(p.z) + 46 * d, k = f.t / 32, c: [number, number, number] = [0.7, 0.35, 1]; this.pop(x, y, 0.06 + 0.2 * k, 0.07, true); this.put(2, x, y, 20 + 90 * (1 - (f.t % 8) / 8), 20 + 90 * (1 - (f.t % 8) / 8), 0.08, new THREE.Vector3(...c)); this.spray(1, x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 90 * k, c, 5); this.glow = { x, c: new THREE.Vector3(...c) };
     }
+    for (const f of m.fighters) if (f.state === 'move' && f.move === 'turn' && f.charge > 0 && f.t < 17) { // SJO winds up: the glove glows, and at the end he burns white-hot
+      const p = at(f.id), d = depthScale(p.z), x = p.x - f.face * 20, y = ground(p.z) + 56 * d, k = Math.min(1, f.charge / 40), hot = k >= 1, c: [number, number, number] = hot ? [1, 0.95, 0.7] : [1, 0.62 - 0.25 * k, 0.12]; this.glow = { x: p.x, c: new THREE.Vector3(...c).multiplyScalar(0.5 + k) };
+      if (this.emit > 0.018) { const r = 26 + 70 * k; this.pop(x, y, 0.05 + 0.16 * k + (hot ? 0.06 : 0), 0.07); this.put(2, x, y, r * (1.5 - (f.charge % 8) / 8), r * (1.5 - (f.charge % 8) / 8), 0.09, new THREE.Vector3(...c)); this.spray(1 + Math.round(2 * k), x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 150 * k, c, 5); if (hot) this.put(2, p.x, ground(p.z) + 4, 60 + 90 * ((f.charge % 10) / 10), 18 + 26 * ((f.charge % 10) / 10), 0.12, new THREE.Vector3(1, 0.75, 0.3)); }
+    }
     // ablaze: small flames stand on whoever burns, and go out with the damage that is left
     const fire = this.art.mfx ?? this.art.efx; if (fire) for (const f of m.fighters) if (f.ache > 0 && f.acheIs === 0 && f.hp > 0) {
       const p = at(f.id), d = depthScale(p.z), low = f.state === 'lie', k = Math.min(1, 0.45 + f.ache / 30);

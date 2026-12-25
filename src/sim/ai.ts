@@ -21,9 +21,9 @@ const HABITS: Record<string, Habit[]> = {
   jeth: [['DUA', 0, 86, 18, 80, 0.2, up(20)], ['DUA', 0, 78, 16, 160, 0.015, low], ['DVA', 0, 84, 24, 90, 0.03], ['DFA', 110, 330, 14, 60, 0.045], ['DFJ', 90, 250, 14, 120, 0.045, low], ['DVJ', 80, 420, 150, 220, 0.018, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind === 'bug')]],
   cragg: [['DJA', 0, 420, 190, 0, 0.1, f => f.hp <= CHARACTERS.cragg.hp / 2], ['DUA', 0, 82, 18, 80, 0.14, up(20)], ['DUA', 0, 76, 16, 160, 0.012, low], ['DVA', 0, 84, 30, 80, 0.02, low], ['DUJ', 0, 66, 15, 120, 0.035, low], ['DFA', 60, 150, 16, 100, 0.03], ['DVJ', 105, 165, 18, 150, 0.02, (f, _, m) => !m.pillars.some(p => p.owner === f.id)]],
   craggex: [['DUA', 0, 76, 18, 90, 0.12, up(20)], ['DUA', 0, 70, 16, 180, 0.012, low], ['DUJ', 0, 62, 15, 110, 0.05, low], ['DFA', 90, 230, 16, 90, 0.03], ['DVA', 60, 210, 16, 90, 0.025, low], ['DFJ', 110, 240, 18, 100, 0.02], ['DVJ', 180, 420, 16, 100, 0.025]],
-  briefkees: [['DUA', 0, 80, 18, 80, 0.12, up(20)], ['DUA', 0, 74, 16, 80, 0.05, low], ['DVA', 0, 62, 15, 100, 0.05, low], ['DFA', 80, 170, 15, 70, 0.028], ['DFJ', 110, 280, 16, 130, 0.03, low], ['DUJ', 20, 95, 24, 130, 0.03, low], ['DJA', 0, 100, 24, 100, 0.012], ['DVJ', 130, 900, 190, 60, 0.05, f => f.cash > 5 && f.hp < 380]],
+  briefkees: [['DUA', 0, 80, 18, 80, 0.12, up(20)], ['DUA', 0, 74, 16, 80, 0.05, low], ['DVA', 0, 62, 15, 100, 0.05, low], ['DFA', 80, 170, 15, 70, 0.028], ['DFJ', 110, 280, 16, 130, 0.03, low], ['DFJ', 90, 420, 18, 130, 0.12, (f, _, m) => m.shots.some(s => s.team !== f.team && SHOTS[s.kind].dmg > 0 && !!SHOTS[s.kind].vx && (s.x - f.x) * s.face < 0 && Math.abs(s.z - f.z) < 24)], ['DUJ', 20, 95, 24, 130, 0.03, low], ['DJA', 0, 100, 24, 100, 0.012], ['DVJ', 130, 900, 190, 60, 0.05, f => f.cash > 5 && f.hp < 380]],
   iamkaos: [['DUJ', 0, 85, 60, 135, 0.09, (f, o) => o.state !== 'hurt' && o.state !== 'dizzy' && o.state !== 'fall'], ['DUJ', 0, 900, 190, 380, 0.02, (f, _, m) => !f.giftT && m.fighters.some(o => o !== f && o.team === f.team && o.hp > 0)], ['DVJ', 0, 190, 80, 260, 0.04, f => !f.bubble],
-    ['DFA', 80, 330, 15, 110, 0.06], ['DVA', 45, 190, 40, 190, 0.1, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind === `ktotem${f.style}`)], ['DUA', 90, 260, 17, 140, 0.08, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('kdisc'))], ['DJA', 130, 900, 190, 20, 0.02], ['DJA', 110, 900, 190, 60, 0.03, (f, _, m) => m.shots.some(s => s.owner === f.id && s.kind === `ktotem${f.style}`)]],
+    ['DFA', 80, 330, 15, 110, 0.06], ['DVA', 45, 190, 40, 190, 0.1, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind === `ktotem${f.style}`)], ['DUA', 90, 260, 17, 290, 0.08, (f, _, m) => !m.shots.some(s => s.owner === f.id && s.kind.startsWith('kdisc'))], ['DJA', 130, 900, 190, 20, 0.02], ['DJA', 110, 900, 190, 60, 0.03, (f, _, m) => m.shots.some(s => s.owner === f.id && s.kind === `ktotem${f.style}`)]],
   godschalk: [['DFA', 110, 290, 13, 190, 0.06], ['DUA', 130, 600, 120, 200, 0.055], ['DUJ', 150, 900, 190, 260, 0.05, hurt], ['DVA', 220, 900, 190, 160, 0.02, f => f.hp < 330], ['DVJ', 90, 230, 24, 80, 0.04], ['DJA', 0, 110, 40, 170, 0.045], ['DFJ', 0, 60, 14, 80, 0.05, low]],
 };
 
@@ -126,17 +126,28 @@ function decide(m: Match, f: Fighter): number {
   if (f.state === 'move' && f.move === 'deadline') return f.charge < 40 && (ax > 110 || foe.state === 'lie' || foe.state === 'getup' || foe.state === 'dizzy') && chance(0.95) ? Btn.jump : 0;
   if (f.state === 'move' && f.move === 'takeover') return az > 8 ? (dz > 0 ? Btn.down : Btn.up) : 0;
   if (f.state === 'move' && f.move === 'lariat') return ax > 40 ? toward | (az > 8 ? (dz > 0 ? Btn.down : Btn.up) : 0) : 0;
-  if (f.state === 'move' && f.move === 'turn') return f.t < 14 && f.charge < 45 && ax > 70 && chance(0.9) ? Btn.jump : 0;
+  if (f.state === 'move' && f.move === 'turn') return f.t < 14 && f.charge < 45 && (ax > 70 || foe.state === 'lie' || foe.state === 'getup' || foe.state === 'dizzy') && chance(0.95) ? Btn.jump : 0;
   if (f.state === 'move' && f.move === 'flip') return f.landed && ax < 100 && m.tick % 3 === 0 && chance(0.35) ? Btn.attack : 0;
   if (f.state === 'move' && f.move === 'tiger') return f.landed && f.mp > 120 && ax < 90 && foe.y > 10 && m.tick % 3 === 0 && chance(0.4) ? Btn.attack : 0;
   if (f.state === 'move' && f.char === 'mathilde' && f.t > 9 && foe.y > 0 && ax < 170) {
+    if (f.move === 'slash4' && f.landed && f.t > 10 && m.tick % 3 === 0 && chance(0.5)) return seq(...keys(f.mp >= 60 && chance(0.5) ? 'DVA' : 'DFJ', toward));
     if (['extend', 'whirl', 'launcher'].includes(f.move) && chance(0.3)) return Btn.jump;
     if (f.move.startsWith('vault') && ax < 85 && chance(0.4)) return Btn.attack;
   }
   if (f.state === 'move' && f.move.startsWith('hammer')) return f.t > 18 && ax < 120 && az < 22 && foe.state !== 'lie' && foe.state !== 'getup' && m.tick % 3 === 0 && chance(0.5) ? Btn.attack : 0;
   if (f.state === 'move' && (f.move === 'shoot' || f.move.startsWith('throw'))) return ax < 300 && az < 14 && m.tick % 4 === 0 && chance(f.char === 'cod1eh' ? 0.2 : f.ammo > 0 ? 0.5 : 0.08) ? Btn.attack : 0;
+  if (f.char === 'briefkees' && f.state === 'move') { // his combos: two blows, smash, up after him, two more, stamp, and out of the stamp into whatever is left
+    const go = (k: string, mp: number, p: number) => f.mp >= mp && chance(p) ? seq(...keys(k, toward)) : 0, smash = !foe.rep.overhead, grip = !foe.rep.sign, beat = m.tick % 3 === 0;
+    if (f.move === 'slash1' && f.landed && f.t > 5 && foe.state !== 'defend' && beat && chance(0.7)) return Btn.attack;
+    if (f.move === 'slash2' && f.landed && foe.state === 'hurt' && f.t > 5 && beat) { if (smash && f.mp >= 70 && chance(0.6)) return go('DUA', 70, 1); if (grip && f.mp >= 90 && chance(0.4)) return go('DVA', 90, 1); }
+    if (f.move === 'stamp' && f.t >= 18 && beat) { if (smash && f.mp >= 70 && chance(0.6)) return go('DUA', 70, 1); if (f.mp >= 130 && chance(0.3)) return go('DFJ', 130, 1); }
+  }
+  if (f.char === 'briefkees' && ready && foe.state === 'fall' && f.combo === 0 && foe.combo > 0 && ax < 75 && az < 16 && foe.y < 75 && foe.vy < 4) { // still in the air in front of him: keep going
+    if (f.face * dx < 0) return toward;
+    if (m.tick % 2 === 0) { if (!foe.rep.sign && f.mp >= 90 && foe.y < 55 && chance(0.25)) return seq(...keys('DVA', toward)); if (chance(0.5)) return Btn.attack; }
+  }
   if ((f.char === 'briefkees' || f.char === 'j4jc3') && f.state === 'move') {
-    if (f.move === (f.char === 'briefkees' ? 'overhead' : 'slash3')) return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(f.char === 'briefkees' ? 0.5 : 0.35) ? Btn.jump : 0;
+    if (f.move === (f.char === 'briefkees' ? 'overhead' : 'slash3')) return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(f.char === 'briefkees' ? 0.75 : 0.35) ? Btn.jump : 0;
     if (f.move === 'follow' || f.move === 'air1') return m.tick % 3 === 0 && ax < 110 && chance(0.6) ? Btn.attack : 0;
   }
   if (f.state === 'move' && f.move === 'landslide') return f.landed && f.t > 9 && foe.y > 0 && ax < 80 && m.tick % 3 === 0 && chance(0.5) ? Btn.attack : 0;

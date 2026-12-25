@@ -498,6 +498,7 @@ function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; f
     if (f.ammo > 0) { f.ammo--; f.reload = 0; } else if (f.mp >= 20) f.mp -= 20; else { emit(m, 'dry', f, 50, 56); return; }
   }
   let aim: number | undefined; if (s.nth !== undefined) { const foes = m.fighters.filter(o => o.team !== f.team && o.hp > 0 && !o.summon).sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x) || a.id - b.id); if (s.nth >= swarm(foes.length)) return; aim = foes[s.nth % Math.max(1, foes.length)]?.id; }
+  const price = SHOTS[s.styled ? s.kind + f.style : s.kind]?.costs; if (price) { if (f.mp < price) { emit(m, 'nomp', f, 0, 90); return; } f.mp -= price; }
   if (s.kind === 'star') { if (f.mp < STARS.cost) { emit(m, 'nomp', f, 0, 90); return; } f.mp -= STARS.cost; }
   const lv = CHARACTERS[f.char].moves[f.move].charge?.levels, kind = s.styled ? s.kind + f.style : s.third && ++f.tally % 3 === 0 ? s.third : s.levels && lv ? s.kind + (f.charge >= lv[1] ? 3 : f.charge >= lv[0] ? 2 : 1) : s.kind, k = SHOTS[kind];
   let x = from.x + from.face * s.x, z = from.z, best = s.seek ?? 0;
@@ -516,7 +517,7 @@ function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; f
 
 function runMove(m: Match, f: Fighter, held: number, special: string, pressed: number) {
   const v = moveOf(f)!;
-  if (v.charge && f.t === v.charge.at + 1 && held & (v.charge.jump ? Btn.jump : f.move === 'surge' ? Btn.attack | Btn.jump : Btn.attack) && f.charge < 60) { f.charge++; f.t--; f.vx = f.vz = 0; return; }
+  if (v.charge && f.t === v.charge.at + 1 && held & (v.charge.jump ? Btn.jump : f.move === 'surge' ? Btn.attack | Btn.jump : Btn.attack) && f.charge < 60) { f.charge++; if (v.charge.blast && v.charge.levels.includes(f.charge)) emit(m, 'click', f, -10, 60, f.charge === v.charge.levels[1] ? 2 : 1); f.t--; f.vx = f.vz = 0; return; }
   if (v.swing?.includes(f.t)) emit(m, 'swing', f, 30, 44, !v.next || f.move === 'cyclone' ? 2 : 1);
   for (const [at, kind] of v.sounds ?? []) if (f.t === at) emit(m, kind, f, kind === 'slam' ? 38 : 10, 44, kind === 'slam' ? 0.9 : 1);
   if (v.leaves === f.t) leaveShadow(f);
@@ -670,6 +671,7 @@ function attack(m: Match, f: Fighter) {
   }
   for (let i = 0; i < v.hits.length; i++) {
     const boost = v.charge?.boost, full = !!boost && f.charge >= v.charge!.levels[1], h = boost ? { ...v.hits[i], dmg: Math.round(v.hits[i].dmg * (1 + boost * Math.min(1, f.charge / v.charge!.levels[1]))), unblockable: full } : { ...v.hits[i] };
+    if (v.charge?.blast) { const k = Math.min(1, f.charge / v.charge.levels[1]); h.push *= 1 + (v.charge.blast * k); h.lift = (h.lift ?? 0) + Math.round(5 * k * k); if (full) h.stop = 20; }
     if (f.cash || f.giftT) { const k = sizeOf(f); h.dmg = Math.round(h.dmg * might(f)); h.box = h.box.map(n => n * k) as Hit['box']; }
     if (f.t < h.from || f.t > h.to) continue;
     for (const s of m.shots) if (s.team !== f.team && !s.dead && s.kind.startsWith('ktotem') && !f.hits[-9000 - s.id] && Math.abs(s.z - f.z) <= (h.z ?? 16) + 6 && overlap(f.x, f.y, f.face, h.box, s.x, s.y, [-16, 16, 0, 84])) { // two blows and it falls
@@ -679,16 +681,17 @@ function attack(m: Match, f: Fighter) {
       s.dead = true; if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + 5); m.events.push({ kind: 'break', x: s.x, y: s.y + 45, z: s.z, face: f.face, power: 1, who: f.id });
     }
     for (const o of m.fighters) {
-      if (o.team === f.team || !canBeHit(o)) continue;
+      const floor = !!h.lifts && o.state === 'lie' && o.hp > 0 && !o.picked;
+      if (o.team === f.team || !(canBeHit(o) || floor)) continue;
       if (o.id === f.hold) continue;
       const key = o.id * 8 + (v.lane ? 0 : i); // a charge hits everybody once
       if ((f.hits[key] ?? -1) > f.t) continue;
       if (Math.abs(o.z - f.z) > (h.z ?? 16) || !overlap(f.x, f.y, f.face, h.box, o.x, o.y, body(o))) continue;
-      f.hits[key] = h.every ? f.t + h.every : 9999;
+      f.hits[key] = h.every ? f.t + h.every : 9999; if (floor) { o.picked = 1; o.juggle = 3; o.wall = 1; h.lift = h.lifts; h.push = 2.5; }
       let spent = false; if (v.once) { if (!REELING.includes(o.state)) o.rep = {}; spent = !!o.rep[f.move]; if (o.state !== 'defend') o.rep[f.move] = 1; if (spent) Object.assign(h, v.once); }
       const hp = o.hp; strike(m, o, f.x, h.behind ? -f.face : h.box[0] < -40 ? (o.x >= f.x ? 1 : -1) : f.face, h, f);
       if (o.hp < hp) { if (o.state !== 'defend') { if (v.cash && !f.landed) spill(m, o.x, 50, o.z, v.cash, f.id); f.landed = !spent; if (h.float) { f.vy = h.float; f.vx = f.face * 3; } if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + GAIN); } o.mp = Math.min(CHARACTERS[o.char].mp, o.mp + 3); }
-      f.freeze = h.stop ?? 3;
+      f.freeze = h.stop ?? 3; if (full && v.charge?.blast) emit(m, 'slam', o, 0, 44, 2); // the street feels it
     }
     // stone breaks under any blow; his own side only smashes it when nobody else was hit
     for (const p of m.pillars) {

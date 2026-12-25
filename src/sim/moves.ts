@@ -11,6 +11,7 @@ export interface Hit {
   every?: number;                        // may hit the same victim again after this many ticks
   stop?: number;                         // hit-stop ticks
   stun?: number;                         // the victim reels this many ticks longer than usual
+  lifts?: number;                         // picks up whoever lies on the floor, once per fall, this high
   unblockable?: boolean;
   float?: number;                        // landing it in the air holds the attacker up
   behind?: boolean;                      // sends him flying over the attacker's head to the other side
@@ -24,7 +25,7 @@ export interface Move {
   drive?: { from: number; to: number; vx: number }[];
   leap?: { at: number; vy: number; vx: number; on?: boolean }; // on: from where he is, also in mid-air
   shots?: ShotSpec[];
-  charge?: { at: number; levels: [number, number]; jump?: boolean; boost?: number }; // holding attack stops the move here; ticks for level 2 and 3; jump: held with jump instead; boost: how much harder the blow gets
+  charge?: { at: number; levels: [number, number]; jump?: boolean; boost?: number; blast?: number }; // holding attack stops the move here; ticks for level 2 and 3; jump: held with jump instead; boost: how much harder the blow gets
   shatters?: [number, number];            // breaks everything that flies at him
   leaves?: number;                        // tick at which a shadow stays behind
   swap?: number;                          // tick at which fighter and shadow trade places
@@ -105,6 +106,7 @@ export interface ShotKind {
   sheds?: { every: number; from: number; kind: string }; // small ones fly out of it to all sides
   jolt?: number;                          // whoever it hits standing cannot move for this many ticks
   chill?: number;                         // slows whoever it hits for this many ticks
+  costs?: number;                         // energy it takes to send one off; without it nothing comes out
   pays?: number;                          // energy for the owner when it lands
   totem?: { every: number; from: number; kind: string; seek?: number; x?: number }; // stands there and sends these out; two blows break it
 }
@@ -195,12 +197,12 @@ export const SHOTS: Record<string, ShotKind> = {
   crash2: { vx: 0, life: 11, dmg: 62, stagger: 90, push: 9, lift: 12, box: [-70, 74, 0, 74], z: 27, pierce: true, every: 99, cash: 3 },
   crash3: { vx: 0, life: 12, dmg: 90, stagger: 90, push: 11, lift: 15, box: [-84, 94, 0, 90], z: 32, pierce: true, every: 99, cash: 4 },
   // IamKaos: 0 fire, 1 ice, 2 lightning
-  kblast0: { vx: 12, life: 17, dmg: 23, stagger: 28, push: 8, lift: 0, burn: 0.2, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
-  kblast1: { vx: 12, life: 17, dmg: 23, stagger: 28, push: 8, lift: 0, chill: 50, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
-  kblast2: { vx: 15, life: 14, dmg: 23, stagger: 28, push: 8, lift: 0, burn: 0.25, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
-  kdrop0: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, burn: 0.2, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
-  kdrop1: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, chill: 50, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
-  kdrop2: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, burn: 0.25, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 18 },
+  kblast0: { vx: 12, life: 17, dmg: 23, stagger: 28, push: 8, lift: 0, burn: 0.2, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, costs: 9 },
+  kblast1: { vx: 12, life: 17, dmg: 23, stagger: 28, push: 8, lift: 0, chill: 50, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, costs: 9 },
+  kblast2: { vx: 15, life: 14, dmg: 23, stagger: 28, push: 8, lift: 0, burn: 0.25, box: [-20, 20, 34, 74], z: 16, pierce: false, every: 99, clash: true, costs: 9 },
+  kdrop0: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, burn: 0.2, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, costs: 9 },
+  kdrop1: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, chill: 50, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, costs: 9 },
+  kdrop2: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 21, stagger: 90, push: 8, lift: 6, burn: 0.25, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, costs: 9 },
   kball0: { vx: 14, life: 32, dmg: 40, stagger: 90, push: 11, lift: 7, burn: 0.5, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
   kball1: { vx: 12, life: 37, dmg: 42, stagger: 24, push: 2, lift: 0, ice: 44, most: 2, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
   kball2: { vx: 19, life: 24, dmg: 42, stagger: 24, push: 2, lift: 0, burn: 0.5, jolt: 26, chain: 'karc', box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
@@ -345,8 +347,11 @@ const mathilde: Character = {
       hits: [{ from: 3, to: 5, box: [0, 76, 12, 75], dmg: 28, stagger: 20, push: 3, stop: 3 }] },
     slash2: { ticks: 11, swing: [2], next: { move: 'slash3', from: 5 }, drive: [{ from: 1, to: 3, vx: 4 }],
       hits: [{ from: 3, to: 5, box: [0, 85, 24, 60], dmg: 28, stagger: 16, push: 3, stop: 3 }] },
-    slash3: { ticks: 20, swing: [4], drive: [{ from: 2, to: 6, vx: 5 }],
-      hits: [{ from: 5, to: 9, box: [0, 75, 0, 88], dmg: 50, stagger: 90, push: 15, lift: 8, stop: 9 }] },
+    // two kicks: the first keeps him where he is, the second one, with her after-images, sends him up in front of her
+    slash3: { ticks: 20, swing: [4], next: { move: 'slash4', from: 8 }, drive: [{ from: 2, to: 6, vx: 5 }],
+      hits: [{ from: 5, to: 9, box: [0, 75, 0, 88], dmg: 28, stagger: 12, push: 2, stun: 5, stop: 6 }] },
+    slash4: { ticks: 30, swing: [3], drive: [{ from: 1, to: 5, vx: 5 }], cancel: ['DFJ', 'DDA', 'DFA', 'DJA', 'DUA'].map(input => ({ input, from: 12, to: 30 })), // a special goes on, attack alone comes too late
+      hits: [{ from: 5, to: 9, box: [0, 72, 0, 110], dmg: 32, stagger: 90, push: 3, lift: 14, stop: 8 }] },
     runSlash: { ticks: 22, swing: [2], drive: [{ from: 0, to: 9, vx: 13 }],
       hits: [{ from: 3, to: 10, box: [0, 88, 17, 63], dmg: 54, stagger: 90, push: 17, lift: 7, stop: 9 }] },
     airSlash: { ticks: 18, air: true, swing: [3], hits: [{ from: 3, to: 10, box: [-14, 71, -12, 82], dmg: 40, stagger: 44, push: 5, stop: 4 }] },
@@ -361,9 +366,9 @@ const mathilde: Character = {
     toss: { ticks: 26, mp: 120, swing: [7], shots: [{ at: 9, kind: 'staff', x: 40, y: 0 }], hits: [] },
     twister: { ticks: 34, mp: 160, swing: [4, 10, 16], shots: [{ at: 14, kind: 'tornado', x: 52, y: 0 }], hits: [] },
     double: { ticks: 34, mp: 250, swing: [4, 12], summon: { at: 20, hp: 50, ticks: 420 }, hits: [] },
-    // D > J: over backwards with one leg out, up and forward
+    // D > J: over backwards with one leg out, up and forward; also under whoever lies there, once per fall
     flipkick: { ticks: 60, mp: 50, air: true, swing: [5, 11], invuln: [2, 8], leap: { at: 4, vy: 12.5, vx: 6.5 },
-      hits: [{ from: 5, to: 9, box: [-8, 62, -4, 92], z: 18, dmg: 26, stagger: 90, push: 5, lift: 14, stop: 6 },
+      hits: [{ from: 5, to: 9, box: [-8, 62, -4, 92], z: 18, dmg: 26, stagger: 90, push: 5, lift: 14, lifts: 14, stop: 6 },
              { from: 11, to: 16, box: [-12, 62, -10, 92], z: 18, dmg: 26, stagger: 90, push: 11, lift: 8, stop: 7 }] },
     // D J A
     dive: { ticks: 60, mp: 40, air: true, swing: [8], leap: { at: 2, vy: 15, vx: 6 }, plunge: { at: 9, vy: -13, vx: 14 },
@@ -510,7 +515,7 @@ const sjo: Character = {
     takedown: { ticks: 30, mp: 90, swing: [3], drive: [{ from: 3, to: 13, vx: 13 }], grab: { from: 4, to: 14, box: [0, 52, 0, 70], z: 16, then: 'pound' }, hits: [] },
     pound: { ticks: 45, carry: 'mount', invuln: [0, 8], swing: [8, 14, 20, 26, 34], pounds: { at: [9, 15, 21, 27], dmg: 14 }, release: { at: 35, dmg: 30, vx: 4, vy: 5 }, hits: [] },
     // D v J: Turn Punch, hold jump to wind up
-    turn: { ticks: 42, mp: 90, swing: [16], charge: { at: 11, levels: [18, 40], jump: true, boost: 0.75 }, drive: [{ from: 13, to: 19, vx: 11 }],
+    turn: { ticks: 42, mp: 90, swing: [16], charge: { at: 11, levels: [18, 40], jump: true, boost: 2, blast: 1.6 }, drive: [{ from: 13, to: 19, vx: 11 }],
       hits: [{ from: 17, to: 22, box: [0, 88, 20, 92], z: 20, dmg: 55, stagger: 90, push: 20, lift: 8, stop: 13 }] },
     // D J A: slips every blow, then answers
     sway: { ticks: 48, mp: 80, invuln: [1, 17], swing: [15, 19, 23, 27, 32], drive: [{ from: 1, to: 6, vx: -4 }, { from: 13, to: 32, vx: 5 }],
@@ -791,7 +796,7 @@ const briefkees: Character = {
     stamp: { ticks: 29, carry: 'pin', cash: 3, invuln: [0, 16], swing: [11], sounds: [[15, 'slam']], pounds: { at: [15], dmg: 50 }, release: { at: 17, dmg: 13, vx: 0.7, vy: 18 },
       cancel: ['DFA', 'DUA', 'DFJ', 'DJA'].map(input => ({ input, from: 20, to: 29 })), hits: [] },
     // D > J: nose first, and harder the longer he runs
-    takeover: { ticks: 46, mp: 110, sounds: [[3, 'roar']], lane: 2.6, drive: [{ from: 8, to: 30, vx: 12.5 }],
+    takeover: { ticks: 46, mp: 130, slips: [3, 32], sounds: [[3, 'roar']], lane: 2.6, drive: [{ from: 8, to: 30, vx: 12.5 }],
       hits: [{ from: 9, to: 15, box: [0, 66, 10, 74], z: 20, dmg: 31, stagger: 90, push: 15, lift: 8, stop: 8 }, { from: 16, to: 23, box: [0, 66, 10, 74], z: 20, dmg: 43, stagger: 90, push: 19, lift: 8, stop: 10 }, { from: 24, to: 31, box: [0, 66, 10, 74], z: 20, dmg: 58, stagger: 90, push: 24, lift: 9, stop: 13 }] },
     // D ^ J: hold jump
     deadline: { ticks: 38, mp: 100, charge: { at: 10, levels: [16, 38], jump: true }, swing: [13], shots: [{ at: 17, kind: 'crash', x: 42, y: 0, levels: true }], hits: [] },
@@ -824,7 +829,7 @@ const iamkaos: Character = {
     // D v A
     totem: { ticks: 40, mp: 190, sounds: [[15, 'slam']], shots: [{ at: 16, kind: 'ktotem', x: 52, y: 0, styled: true }, { at: 16, kind: 'kroot', x: 52, y: 0 }], hits: [] },
     // D ^ A
-    disc: { ticks: 38, mp: 140, swing: [14], shots: [{ at: 16, kind: 'kdisc', x: 44, y: 0, styled: true }], hits: [] },
+    disc: { ticks: 38, mp: 250, swing: [14], shots: [{ at: 16, kind: 'kdisc', x: 44, y: 0, styled: true }], hits: [] },
     // D v J: seven seconds
     bubble: { ticks: 34, mp: 200, bubble: { at: 13, ticks: 190 }, hits: [] },
     // D ^ J

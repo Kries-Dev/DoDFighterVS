@@ -9,7 +9,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 // which colours each side wears (see atlas.ts)
 const LOOK: Record<string, [number, number]> = { darthnox: [0, 1], kries: [3, 4], mathilde: [0, 5], cod1eh: [8, 6], j4jc3: [0, 7], godschalk: [3, 4], sjo: [0, 9], jeth: [0, 10], briefkees: [0, 13], iamkaos: [0, 14], cragg: [0, 11], craggex: [0, 12], evsfan: [0, 0], evshunt: [0, 0], ironhide: [0, 0], urrbot: [0, 0], dss: [0, 0], benniwr: [0, 0], eisomarto: [0, 0] };
-const FAST = ['palm', 'flip2', 'chase', 'air1', 'air2', 'air3', 'launch', 'lunge', 'dashSlash', 'counter', 'runSlash', 'rising', 'rush', 'swap', 'dive', 'vault', 'vault2', 'launcher', 'launcher2', 'behind', 'mach', 'lariat', 'tiger', 'tiger2', 'takedown', 'headbutt', 'vanish', 'izunadrop', 'ram', 'rush', 'meteor', 'landslide', 'legslam', 'takeover', 'follow', 'flipkick'];
+const FAST = ['palm', 'flip2', 'chase', 'air1', 'air2', 'air3', 'launch', 'lunge', 'dashSlash', 'counter', 'runSlash', 'rising', 'rush', 'swap', 'dive', 'vault', 'vault2', 'launcher', 'launcher2', 'behind', 'mach', 'lariat', 'tiger', 'tiger2', 'takedown', 'headbutt', 'vanish', 'izunadrop', 'ram', 'rush', 'meteor', 'landslide', 'legslam', 'takeover', 'follow', 'flipkick', 'slash4'];
 
 export class FighterView {
   private body: Sprite; private mirror: Sprite; private ghosts: Sprite[] = [];
@@ -39,13 +39,14 @@ export class FighterView {
     u.uRim.value.copy(L.rim); u.uAmb.value.copy(L.amb); u.uRimDir.value.set(0.75 * L.side, 0.6); m.uAmb.value.copy(L.amb); m.uRim.value.copy(L.rim);
     const parry = f.state === 'move' && f.move === 'parry' && f.t < 26; u.uFlash.value = parry ? 0.22 + 0.16 * Math.sin(time * 28) : this.flash * 0.85;
     if (parry) u.uFlashColor.value.set(1, 0.85, 0.4); else u.uFlashColor.value.set(1, 1, 1);
+    if (f.state === 'move' && f.move === 'turn' && f.charge > 0 && f.t < 24) { const k = Math.min(1, f.charge / 40); u.uFlash.value = Math.max(u.uFlash.value, k >= 1 ? 0.24 + 0.16 * Math.sin(time * 45) : 0.28 * k * (0.6 + 0.4 * Math.sin(time * 22))); u.uFlashColor.value.set(1, k >= 1 ? 0.92 : 0.62, k >= 1 ? 0.55 : 0.2); }
     if (f.state === 'dizzy' && f.jolt) { u.uFlash.value = 0.3 + 0.3 * Math.sin(time * 60); u.uFlashColor.value.set(1, 0.95, 0.55); } else if (f.state === 'dizzy' && f.iced) { u.uFlash.value = 0.55; u.uFlashColor.value.set(0.45, 0.82, 1); }
     u.uAlpha.value = blink; m.uTime.value = time;
     // after-images on the fast moves
     const fast = f.freeze <= 0 && (f.state === 'dash' || (f.state === 'move' && FAST.includes(f.move) && f.t < 24) || (f.state === 'roll' && f.t < 12));
     for (const g of this.trail) g.age += dt;
     if (fast && time - this.lastGhost > 0.04) { this.lastGhost = time; this.trail.unshift({ clip, i, x: p.x, y: gy + p.y * ds, face: f.face, s, age: 0 }); this.trail.length = Math.min(4, this.trail.length); }
-    this.ghosts.forEach((g, n) => { const t = this.trail[n], a = t ? 0.42 - t.age * 2.4 : 0; g.mesh.visible = a > 0; if (t && a > 0) { g.set(t.clip, t.i, t.x, t.y, t.face, t.s); g.u.uAlpha.value = a; } });
+    this.ghosts.forEach((g, n) => { const t = this.trail[n], fan = f.state === 'move' && f.move === 'slash4', a = t ? (fan ? 0.75 - t.age * 2 : 0.42 - t.age * 2.4) : 0; g.mesh.visible = a > 0; if (t && a > 0) { g.set(t.clip, t.i, t.x - (fan ? f.face * 12 * (n + 1) : 0), t.y, t.face, t.s); g.u.uAlpha.value = a; } });
     const sh = f.shadow; this.shade.mesh.visible = !!sh;
     if (sh) { const q = depthScale(sh.z), left = SHADOW_TICKS - sh.t, a = Math.min(1, sh.t / 3) * Math.min(1, left / 16); this.shade.set('idle', (time * 6) % 12, sh.x, ground(sh.z), sh.face, q); this.shade.mesh.renderOrder = 99 + sh.z; this.shade.u.uAlpha.value = a * (0.9 + 0.06 * Math.sin(time * 23)); this.shade.u.uRim.value.set(0.5, 0.9, 2.2); this.shade.u.uFlash.value = 0.8; }
     const flicker = (f.char === 'kries' && f.state === 'roll' && f.t > 1 && f.t < 11) || (f.state === 'move' && f.move === 'behind' && f.t > 8 && f.t < 15);
