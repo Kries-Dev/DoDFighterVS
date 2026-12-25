@@ -46,11 +46,14 @@ setInterval(() => { for (const g of guests.values()) g.send({ t: 'ping', at: Dat
 
 const origins = /^(https:\/\/(fighter\.thedodclan\.com|kries-dev\.github\.io)|http:\/\/(127\.0\.0\.1|localhost):\d+)$/;
 const web = createServer((q, a) => {
-  const url = new URL(q.url ?? '/', 'http://x'), o = q.headers.origin ?? ''; if (origins.test(o)) { a.setHeader('access-control-allow-origin', o); a.setHeader('access-control-allow-headers', 'authorization'); a.setHeader('access-control-allow-methods', 'GET, DELETE'); a.setHeader('vary', 'origin'); }
+  const url = new URL(q.url ?? '/', 'http://x'), o = q.headers.origin ?? ''; if (origins.test(o)) { a.setHeader('access-control-allow-origin', o); a.setHeader('access-control-allow-headers', 'authorization'); a.setHeader('access-control-allow-methods', 'GET, PUT, DELETE'); a.setHeader('vary', 'origin'); }
   const say = (code: number, x: unknown) => { a.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); a.end(JSON.stringify(x)); };
   if (q.method === 'OPTIONS') { a.writeHead(204); a.end(); return; }
   if (q.method === 'GET' && url.pathname === '/ladder/top') return say(200, { duel: top(ladder, 'duel'), team: top(ladder, 'team'), waiting: { duel: queue('duel').length, team: queue('team').length } });
   if (q.method === 'GET' && url.pathname === '/ladder/player') { const n = (url.searchParams.get('name') ?? '').toLowerCase(), of = (m: Mode) => { const all = Object.values(ladder[m]).filter(p => p.g).sort((x, y) => y.r - x.r || y.w - x.w), i = all.findIndex(p => p.name.toLowerCase() === n); return i < 0 ? null : { place: i + 1, ...all[i] }; }; return say(200, { duel: of('duel'), team: of('team') }); }
+  if (q.method === 'PUT' && url.pathname === '/ladder/me') { // somebody has a new name: it is read from his profile, not from the request
+    void whois((q.headers.authorization ?? '').replace(/^Bearer /, '')).then(async uid => { if (!uid) return say(401, {}); const name = await nameOf(uid); if (!name) return say(404, {}); for (const m of ['duel', 'team'] as Mode[]) if (ladder[m][uid]) ladder[m][uid].name = name; keep(); say(200, {}); }).catch(() => say(500, {})); return;
+  }
   if (q.method === 'DELETE' && url.pathname === '/ladder/me') { void whois((q.headers.authorization ?? '').replace(/^Bearer /, '')).then(uid => { if (!uid) return say(401, {}); if (guests.has(uid)) return say(409, {}); delete ladder.duel[uid]; delete ladder.team[uid]; keep(); say(200, {}); }).catch(() => say(500, {})); return; }
   say(404, {});
 });

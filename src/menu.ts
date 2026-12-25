@@ -77,7 +77,7 @@ export class Menu {
   /** Somebody logged in or out, or something was saved. */
   account() {
     const a = this.hooks.account; if (a.state === 'in' && a.name) remember('dod-name-1', a.name);
-    if (this.open && (this.page === 'account' || this.page === 'profile')) { if (this.page === 'account' && a.state === 'in') this.go('profile'); else if (this.page === 'profile' && (a.state === 'mail' || a.state === 'name')) this.go('account'); else this.draw(); }
+    if (this.open && (this.page === 'account' || this.page === 'profile')) { if (this.page === 'account' && a.state === 'in' && !(this.rename && (a.busy || a.trouble || a.name === this.rename))) { this.rename = ''; this.go('profile'); void this.fetchLadder(); } else if (this.page === 'profile' && (a.state === 'mail' || a.state === 'name')) this.go('account'); else this.draw(); }
   }
   // ---------------------------------------------------------------- the ladder
   private kind: 'duel' | 'team' = remember('dod-rank-1') === 'team' ? 'team' : 'duel'; private party = ''; private table: Ladder | null = null; private finding = false; private asked = 0; private own: Ladder['me'] = null;
@@ -93,11 +93,12 @@ export class Menu {
     if (this.finding) return; const val = document.querySelector<HTMLInputElement>('#party')?.value ?? ''; this.party = val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); this.trouble = ''; this.finding = true; this.draw('stop');
     try { await this.hooks.ranked.find(this.kind, this.char, this.kind === 'team' ? this.party : ''); } catch (e) { if (this.finding) { this.finding = false; this.trouble = WHY[(e as Error).message] ?? WHY.noladder; } } if (this.page === 'ranked') this.draw('stop');
   }
-  private mail = ''; private sure = false;
+  private mail = ''; private sure = false; private rename = ''; // the name somebody wants to get rid of
   private login(v: string) {
     const a = this.hooks.account, val = (q: string) => document.querySelector<HTMLInputElement>(q)?.value ?? ''; if (v === 'sure') { this.sure = true; this.draw(); return; }
+    if (v === 'rename') { a.trouble = a.said = ''; this.rename = a.name; this.go('account'); return; }
     this.sure = false; const mail = this.mail = val('#mail') || this.mail, word = val('#word');
-    void ({ login: () => a.login(mail, word), join: () => a.join(mail, word), google: () => a.google(), forgot: () => a.forgot(mail), again: () => a.again(), confirmed: () => a.confirmed(), call: () => a.call(val('#nick')), leave: () => a.leave(), erase: () => a.erase() } as Record<string, () => Promise<unknown>>)[v]?.();
+    void ({ login: () => a.login(mail, word), join: () => a.join(mail, word), google: () => a.google(), forgot: () => a.forgot(mail), again: () => a.again(), confirmed: () => a.confirmed(), call: () => { if (this.rename && val('#nick').trim() === this.rename) { this.rename = ''; this.go('profile'); return Promise.resolve(); } return a.call(val('#nick')); }, leave: () => a.leave(), erase: () => a.erase() } as Record<string, () => Promise<unknown>>)[v]?.();
   }
   /** The lobby changed: draw it again without taking the focus away. */
   lobby() { if (this.page === 'room' && this.open) { const f = (document.activeElement as HTMLElement)?.dataset?.v; this.draw(f || 'start'); } }
@@ -109,7 +110,7 @@ export class Menu {
   get open() { return !$('#menu').hidden; }
   show(paused: boolean) { this.paused = paused; this.go('main'); $('#menu').hidden = false; }
   hide() { this.input.cancel(); $('#menu').hidden = true; }
-  back() { if (this.page !== 'main' || this.paused) this.hooks.sound.ui('back'); if (this.page === 'place') { this.picks.pop(); this.go('pick'); return; } if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'pick' && this.mode === 'ranked') { this.go('ranked'); return; } if (this.page === 'ranked') { if (this.finding) { this.finding = false; this.hooks.ranked.stop(); } this.trouble = ''; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('stage')) { this.go('stage'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('team')) { this.go('teams'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
+  back() { if (this.page !== 'main' || this.paused) this.hooks.sound.ui('back'); if (this.page === 'place') { this.picks.pop(); this.go('pick'); return; } if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'pick' && this.mode === 'ranked') { this.go('ranked'); return; } if (this.page === 'account' && this.rename) { this.rename = ''; this.go('profile'); return; } if (this.page === 'ranked') { if (this.finding) { this.finding = false; this.hooks.ranked.stop(); } this.trouble = ''; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('stage')) { this.go('stage'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('team')) { this.go('teams'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
   private go(p: string) { this.input.cancel(); this.armed = ''; this.page = p; this.draw(); $('#menu').scrollTop = 0; }
   private act(what: string, v: string) {
     const room = this.hooks.online.room;
@@ -184,7 +185,7 @@ export class Menu {
     if (this.page === 'main') m.innerHTML = `${this.paused ? '' : '<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">' + '<i></i>'.repeat(16) + '</div>'}<h1>${this.paused ? 'Paused' : 'Deities of Death <span>FIGHTER</span>'}</h1><nav>${this.paused ? '<button data-do="resume">Continue</button>' + (this.hooks.practising() ? '<button data-do="middle">Back to the middle</button><button data-do="mode" data-v="practice">Other fighters</button>' : '') + `<button data-do="page" data-v="moves">Move list</button><button data-do="page" data-v="keys">Controls</button><button data-do="quit">${this.hooks.online.room ? (this.hooks.online.room.ranked ? 'Give up, this counts as a loss' : this.hooks.online.room.host ? 'Back to the room, everybody' : 'Leave the room') : this.hooks.practising() ? 'Stop practice' : 'Stop this fight'}</button>`
       : '<button data-do="page" data-v="stage">Stage mode</button><button data-do="mode" data-v="duel">1 vs 1</button><button data-do="page" data-v="teams">Team games</button><button class="nokeys" data-do="mode" data-v="local">2 players</button><button data-do="online">Online</button><button data-do="ranked" data-v="open">Ranked</button><button data-do="mode" data-v="practice">Practice</button><button data-do="page" data-v="profile">Profile</button><button data-do="page" data-v="keys">Controls</button>'}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
       <p class="hint keys">${L('left')}${L('right')}${L('up')}${L('down')} move, tap a side twice to run. ${L('attack')} attack ${L('jump')} jump ${L('defend')} defend. Esc pauses.</p>`;
-    if (this.page === 'account') m.innerHTML = back + accountPage(this.hooks.account, { mail: this.mail });
+    if (this.page === 'account') m.innerHTML = back + accountPage(this.hooks.account, { mail: this.mail, rename: !!this.rename });
     if (this.page === 'profile') m.innerHTML = back + profilePage(this.hooks.account, this.sure, this.own);
     if (this.page === 'ranked') m.innerHTML = back + rankedPage({ kind: this.kind, char: this.char, name: CHARACTERS[this.char].name, account: this.hooks.account, table: this.table, finding: this.finding, wait: this.finding ? this.hooks.online.room?.wait ?? null : null, party: this.party, trouble: this.trouble });
     if (this.page === 'title') m.innerHTML = `<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">${'<i></i>'.repeat(16)}</div><h1>Deities of Death <span>FIGHTER</span></h1><p class="press">${matchMedia('(pointer:coarse)').matches ? 'Tap to start' : 'Press any key'}</p>`;

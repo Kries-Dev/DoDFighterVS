@@ -65,6 +65,7 @@ export class Account {
         const was = old.exists() ? String(old.data().name).toLowerCase() : ''; if (was && was !== name.toLowerCase()) t.delete(doc(this.db, 'names', was));
         if (!held.exists()) t.set(key, { uid: u.uid }); if (old.exists()) t.update(mine, { name }); else t.set(mine, { name, made: serverTimestamp(), stats: blank() });
       });
+      if (this.name) await fetch(`${LADDER}/me`, { method: 'PUT', headers: { authorization: `Bearer ${await u.getIdToken()}` } }).catch(() => {}); // the ladder shows the new name too, at the latest in the next ranked match
       await this.arrive(u);
     });
   }
