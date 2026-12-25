@@ -260,9 +260,9 @@ const darthnox: Character = {
 const kries: Character = {
   name: 'Kries',
   hp: 500, mp: 500,
-  walk: 6.4, walkZ: 3.1, run: 12, runZ: 2, step: 15,
+  walk: 6.4, walkZ: 3.1, run: 10, runZ: 2, step: 15,
   jumpV: 16.3, jumpVx: 9.5, jumpVz: 3.5, dashV: 11, dashVx: 18,
-  armor: 1.13,
+  armor: 1,
   combo: 150,
   moves: {
     // jab, straight, knee, cut, finisher; up + attack in between launches
@@ -324,7 +324,7 @@ const mathilde: Character = {
   hp: 500, mp: 500,
   walk: 7, walkZ: 3.4, run: 13.5, runZ: 2.3, step: 13,
   jumpV: 17, jumpVx: 10, jumpVz: 3.8, dashV: 11, dashVx: 21,
-  armor: 0.97,
+  armor: 1.08,
   moves: {
     slash1: { ticks: 11, swing: [2], next: { move: 'slash2', from: 5 }, drive: [{ from: 1, to: 3, vx: 4 }],
       hits: [{ from: 3, to: 5, box: [0, 90, 14, 88], dmg: 28, stagger: 20, push: 3, stop: 3 }] },
