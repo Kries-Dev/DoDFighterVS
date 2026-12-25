@@ -8,7 +8,7 @@ export const STARTERS: Record<string, string[]> = {
   kries: ['A A DDJ', 'A A UA DFJ', 'A A A A DDJ'],
   mathilde: ['DDA A A', 'DDA A A A', 'DDA A DJA A'],
   cod1eh: ['A A A', 'A A A DFA', 'DDA A A A'],
-  j4jc3: ['A A A', 'A A DFA', 'A A A DUA'],
+  j4jc3: ['A A DFA', 'A A A jA', 'A A A DUA'],
   godschalk: ['A A DDJ', 'A A DDJ A A', 'A A DDJ DDJ DDJ'],
   sjo: ['A A A A', 'rA DDA A', 'A A A A DFA'],
   jeth: ['A A DUA', 'A A DDA', 'rA DUA'],
@@ -27,9 +27,10 @@ export class Coach {
   tick(m: Match, me: number) {
     const f = m.fighters.find(o => o.id === me), p = m.practice; if (!f || !p) return; if (f.char !== this.char) this.reset(f.char);
     const now = f.state === 'move' ? f.move : '', before = CHARACTERS[f.char].moves[this.move], began = !!now && (now !== this.move || f.t < this.t) && !(before && now !== this.move && JSON.stringify({ ...before, next: 0 }).includes(`"${now}"`)); // a grab that turns into its throw is still the same step
+    const up = (n: string) => !!CHARACTERS[f.char].moves[n]?.leap && !CHARACTERS[f.char].moves[n].hits.length && !!CHARACTERS[f.char].moves[n].next; // jumping after somebody: the blow that follows is the step
     if (!p.over) this.fresh = false; else if (!this.fresh) { this.row = []; this.fresh = true; } // the dummy is free again
-    if (began) {
-      const c = CHARACTERS[f.char], special = Object.keys(c.specials).find(k => c.specials[k] === now), step = special ? now : this.state === 'run' ? 'run' : this.state === 'air' || this.state === 'dash' ? 'jump' : 'A';
+    if (began && !up(now)) {
+      const c = CHARACTERS[f.char], special = Object.keys(c.specials).find(k => c.specials[k] === now), step = special ? now : this.state === 'run' ? 'run' : this.state === 'air' || this.state === 'dash' || up(this.move) ? 'jump' : 'A';
       if (this.fresh) this.row = []; this.row.push(step); this.hits = p.over ? 0 : p.hits;
     }
     this.state = f.state; this.move = now; this.t = f.t;

@@ -10,6 +10,7 @@ export interface Hit {
   lift?: number;                         // > 0 knocks the victim into the air
   every?: number;                        // may hit the same victim again after this many ticks
   stop?: number;                         // hit-stop ticks
+  stun?: number;                         // the victim reels this many ticks longer than usual
   unblockable?: boolean;
   float?: number;                        // landing it in the air holds the attacker up
   behind?: boolean;                      // sends him flying over the attacker's head to the other side
@@ -146,9 +147,10 @@ export const SHOTS: Record<string, ShotKind> = {
   rope: { vx: 0, life: 13, follow: true, grow: 8, hook: true, dmg: 18, stagger: 10, push: 0, lift: 0, box: [16, 220, 36, 62], z: 16, pierce: false, every: 99 },
   // J4Jc3
   bolt: { vx: 0, life: 24, from: 5, dmg: 48, stagger: 90, push: 5, lift: 15, box: [-60, 60, 0, 220], z: 42, pierce: true, every: 99 },
-  flame: { vx: 0, life: 27, follow: true, grow: 5, dmg: 10, stagger: 12, push: 4, lift: 0, box: [20, 170, 4, 84], z: 24, pierce: true, every: 5, last: { at: 23, dmg: 20, push: 14, lift: 8 } },
+  flame: { vx: 0, life: 27, follow: true, grow: 5, dmg: 6, stagger: 12, push: 2, lift: 0, burn: 1.2, box: [20, 170, 4, 84], z: 24, pierce: true, every: 5, last: { at: 23, dmg: 10, push: 2, lift: 4 } }, // sets them ablaze instead of blowing them away
   quake: { vx: 0, life: 12, dmg: 22, stagger: 90, push: 8, lift: 9, box: [-55, 55, 0, 14], z: 25, pierce: true, every: 99 },
-  guard: { vx: 15, life: 70, dmg: 48, stagger: 90, push: 17, lift: 8, box: [-30, 40, 0, 90], z: 24, pierce: true, every: 99 },
+  // runs slowly, so that there is time to hold somebody in his way
+  guard: { vx: 8, life: 125, dmg: 48, stagger: 90, push: 6, lift: 13, box: [-30, 40, 0, 90], z: 24, pierce: true, every: 99 },
   // EVS Hunter
   arrow: { vx: 17, life: 20, dmg: 15, stagger: 26, push: 5, lift: 0, box: [-24, 24, 48, 66], z: 12, pierce: false, every: 99, clash: true },
   // Ironhide
@@ -397,12 +399,14 @@ const j4jc3: Character = {
   jumpV: 15, jumpVx: 7, jumpVz: 2.8, dashV: 10, dashVx: 14,
   armor: 0.88, tall: 58,
   moves: {
-    slash1: { ticks: 15, swing: [3], next: { move: 'slash2', from: 7 }, drive: [{ from: 2, to: 5, vx: 4 }],
-      hits: [{ from: 4, to: 7, box: [0, 62, 16, 66], dmg: 26, stagger: 22, push: 4, stop: 4 }] },
-    slash2: { ticks: 17, swing: [3], next: { move: 'slash3', from: 8 }, drive: [{ from: 2, to: 6, vx: 4 }],
-      hits: [{ from: 5, to: 8, box: [0, 64, 16, 68], dmg: 34, stagger: 16, push: 4, stop: 5 }] },
-    slash3: { ticks: 28, swing: [6], drive: [{ from: 4, to: 8, vx: 5 }],
-      hits: [{ from: 7, to: 12, box: [0, 66, 0, 104], dmg: 58, stagger: 90, push: 10, lift: 14, stop: 12 }] },
+    // slow and heavy: the third one sends them straight up, and jump goes after them for a kick
+    slash1: { ticks: 21, swing: [4], next: { move: 'slash2', from: 10 }, drive: [{ from: 3, to: 7, vx: 4 }],
+      hits: [{ from: 6, to: 9, box: [0, 62, 16, 66], dmg: 21, stagger: 22, push: 3, stop: 5, stun: 3 }] },
+    slash2: { ticks: 24, swing: [5], next: { move: 'slash3', from: 11 }, drive: [{ from: 3, to: 8, vx: 4 }],
+      hits: [{ from: 7, to: 10, box: [0, 64, 16, 68], dmg: 27, stagger: 16, push: 3, stop: 6, stun: 5 }] },
+    slash3: { ticks: 34, swing: [8], drive: [{ from: 5, to: 10, vx: 5 }], chase: { move: 'follow', from: 11, jump: true },
+      hits: [{ from: 10, to: 15, box: [0, 66, 0, 104], dmg: 46, stagger: 90, push: 1.4, lift: 17, stop: 12 }] },
+    follow: { ticks: 60, air: true, leap: { at: 1, vy: 15, vx: 3 }, next: { move: 'airSlash', from: 4 }, hits: [] },
     runSlash: { ticks: 26, swing: [2], drive: [{ from: 0, to: 10, vx: 11 }],
       hits: [{ from: 3, to: 12, box: [0, 66, 8, 66], dmg: 58, stagger: 90, push: 18, lift: 8, stop: 11 }] },
     airSlash: { ticks: 20, air: true, swing: [3], hits: [{ from: 3, to: 11, box: [0, 68, 0, 60], dmg: 48, stagger: 90, push: 12, lift: 10, stop: 8 }] },
@@ -411,11 +415,11 @@ const j4jc3: Character = {
       hits: [{ from: 4, to: 15, box: [0, 66, 8, 66], z: 20, dmg: 54, stagger: 90, push: 18, lift: 9, stop: 11 }] },
     thunder: { ticks: 34, mp: 100, shots: [{ at: 13, kind: 'bolt', x: 120, y: 0 }], hits: [] },
     grab: { ticks: 28, mp: 75, swing: [3], drive: [{ from: 2, to: 8, vx: 6 }], grab: { from: 4, to: 10, box: [0, 72, 0, 150], z: 20, then: 'giantswing' }, hits: [] },
-    giantswing: { ticks: 52, carry: 'swing', swing: [6, 14, 21, 28, 34], invuln: [0, 40], release: { at: 38, dmg: 58, vx: 23, vy: 9 },
-      hits: [{ from: 6, to: 38, box: [-80, 80, 0, 90], z: 26, dmg: 26, stagger: 90, push: 12, lift: 8, stop: 2 }] },
+    giantswing: { ticks: 52, carry: 'swing', swing: [6, 14, 21, 28, 34], invuln: [0, 40], release: { at: 38, dmg: 46, vx: 23, vy: 9 },
+      hits: [{ from: 6, to: 38, box: [-80, 80, 0, 90], z: 26, dmg: 21, stagger: 90, push: 12, lift: 8, stop: 2 }] },
     fire: { ticks: 50, mp: 100, sounds: [[12, 'fire']], shots: [{ at: 13, kind: 'flame', x: 0, y: 0 }], hits: [] },
     hammer: { ...hammer, mp: 100 }, hammer2: { ...hammer, next: { move: 'hammer3', from: 22 } }, hammer3: { ...hammer, next: undefined },
-    guard: { ticks: 34, mp: 150, sounds: [[6, 'whistle']], shots: [{ at: 14, kind: 'guard', x: -330, y: 0 }], hits: [] },
+    guard: { ticks: 34, mp: 150, sounds: [[6, 'whistle']], shots: [{ at: 14, kind: 'guard', x: -300, y: 0 }], hits: [] },
   },
   specials: { DFA: 'headbutt', DDA: 'thunder', DUA: 'grab', DFJ: 'fire', DDJ: 'hammer', DJA: 'guard' },
 };

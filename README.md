@@ -164,3 +164,5 @@ In a browser the referee is a host who does not play (`Room.rank`). A new versio
 ## Starter combos
 
 `src/combos.ts` holds three easy combos for every fighter (`STARTERS`) and `Coach`, which lights up each step that lands in practice. They also stand in the move list. `test/starters.test.ts` performs them all from three distances: a balance change that breaks one fails the test. The full guide (easy, medium, hard, insane) is his doc "DoD Fighter combos", made with `tools/combos.test.ts` (PLAIN, STEPS, RUNS, EASY, WALL say how hard they may be).
+
+**J4Jc3 (his changes, 2026-12-25):** string slower and 20% weaker, the third blow launches straight up and jump follows it (`chase` to `follow`, then the jump kick); giant swing 20% weaker; the bodyguard runs at about half speed, as a set-up; fire breath burns (`burn`) instead of blowing away. Win rate between computers went from 52 to 42%. IamKaos having few real combos is his design choice: she is the mage with range and utility.

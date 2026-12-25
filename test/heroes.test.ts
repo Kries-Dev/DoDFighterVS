@@ -50,7 +50,7 @@ describe('J4Jc3', () => {
   it('swings a foe around and throws him away', () => { const m = duel('j4jc3', 50, 500); play(m, 'DUA', 8); expect(m.fighters[1].state).toBe('held'); play(m, '', 60); expect(m.fighters[1].x).toBeGreaterThan(700); expect(lost(m)).toBeGreaterThan(40); });
   it('swings the hammer up to three times', () => { const m = duel('j4jc3', 90); play(m, 'DVJ', 50, { 29: 'A' }); expect(m.fighters[0].move).toBe('hammer2'); expect(lost(m)).toBeGreaterThan(50); });
   it('the shock of the hammer stays close', () => { const m = duel('j4jc3', 175); play(m, 'DVJ', 45); expect(lost(m)).toBe(0); const n = duel('j4jc3', 90); play(n, 'DVJ', 45); expect(lost(n)).toBeGreaterThan(50); });
-  it('the guard runs through from outside', () => { const m = duel('j4jc3', 200); expect(play(m, 'DJA', 95)).toContain('knock:2'); expect(m.shots.length).toBe(0); });
+  it('the guard runs through from outside', () => { const m = duel('j4jc3', 200); expect(play(m, 'DJA', 175)).toContain('knock:2'); expect(m.shots.length).toBe(0); });
   it('is a small target: a high star flies over nobody, a low hit still lands', () => { const m = duel('kries', 45, 700, 'j4jc3'); expect(play(m, 'A', 10)).toContain('hit:2'); });
 });
 describe('Godschalk', () => {
@@ -187,4 +187,9 @@ describe('CraggHack', () => {
     for (const [keys, gap, after] of [['DFA', 130, 60], ['DVA', 150, 50], ['DUA', 50, 60], ['DFJ', 150, 60], ['DVJ', 230, 70], ['DUJ', 60, 60]] as [string, number, number][]) { const m = duel('craggex', gap); play(m, keys, after); expect(lost(m), keys).toBeGreaterThan(25); }
   });
   it('a copy of a match with pillars and shields plays on the same', () => { const m = duel('cragg', 120); m.fighters.forEach(f => { f.cpu = true; }); play(m, 'DVJ', 60); const c = cloneMatch(m); for (let i = 0; i < 500; i++) { step(m, {}); step(c, {}); } expect(c).toEqual(m); });
+});
+
+describe('J4Jc3, slower string (his wish, 2026-12-25)', () => {
+  it('the third blow sends them straight up, and jump follows with a kick', () => { const m = duel('j4jc3', 60); const x = m.fighters[1].x; play(m, 'A', 90, Object.fromEntries(Array.from({ length: 16 }, (_, i) => [3 + i * 3, 'A']))); expect(Math.abs(m.fighters[1].x - x)).toBeLessThan(90); expect(CHARACTERS.j4jc3.moves.slash3.chase?.move).toBe('follow'); });
+  it('fire breath sets them ablaze and does not blow them away', () => { const m = duel('j4jc3', 100), x = m.fighters[1].x; play(m, 'DFJ', 45); expect(m.fighters[1].ache).toBeGreaterThan(15); expect(m.fighters[1].acheIs).toBe(0); expect(Math.abs(m.fighters[1].x - x)).toBeLessThan(70); });
 });

@@ -14,7 +14,7 @@ function perform(char: string, line: string, gap = 72) {
     let on = false; const seq = (list: number[], times: number) => { for (let r = 0; r < times && !on; r++) for (const b of list) { go(b); if (began()) { on = true; break; } } };
     if (s === 'A' || s === 'UA') seq([Btn.attack | (s === 'UA' ? Btn.up : 0), s === 'UA' ? Btn.up : 0, 0], 20);
     else if (s === 'rA') { for (let i = 0; i < 60 && a.state !== 'run'; i++) go(i % 2 ? 0 : toward()); for (let i = 0; i < 30 && !on; i++) { go(Math.abs(o.x - a.x) < 105 ? Btn.attack : 0); on = began(); } }
-    else if (s === 'jA') { for (let i = 0; i < 40 && a.state !== 'air'; i++) go((i % 3 ? 0 : Btn.jump) | toward()); for (let i = 0; i < 30 && !on; i++) { go(a.vy < 9 && i % 2 === 0 ? Btn.attack : 0); on = began(); } }
+    else if (s === 'jA') { for (let i = 0; i < 40 && a.state !== 'air' && a.move !== 'follow'; i++) go((i % 3 ? 0 : Btn.jump) | toward()); for (let i = 0; i < 30 && !on; i++) { go(a.vy < 9 && i % 2 === 0 ? Btn.attack : 0); on = began(); } }
     else { const dir = { F: toward(), U: Btn.up, D: Btn.down, J: Btn.jump }[s[1]]!, name = CHARACTERS[char].specials[s]; for (let r = 0; r < 5 && !(on && a.move === name); r++) { on = false; seq([Btn.defend, 0, dir, 0, s[2] === 'A' ? Btn.attack : Btn.jump, 0, 0], 1); } }
     expect.soft(on, `${char}: ${line}, step ${k + 1}`).toBe(true); for (let i = 0; i < 46 && a.state === 'move' && !((p.over ? 0 : p.hits) > was); i++) go(0);
   }

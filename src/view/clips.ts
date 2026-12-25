@@ -82,9 +82,10 @@ const hammer = seq('hammer', [0, 0], [1, 3], [2, 6], [3, 8], [4, 12], [5, 13], [
 // arms out in front at the start of every turn, in step with the one he swings (sim: 0.62 radians a tick)
 const turns = Array.from({ length: 23 }, (_, k): Key => ['swing', 3 + (k % 6), Math.round((k * 2 * Math.PI) / 6 / 0.62)]).filter(k => k[2] < 38);
 const J4JC3: Moves = {
-  slash1: seq('jab', [0, 0], [1, 2], [2, 4], [3, 6], [4, 9], [5, 12]),
-  slash2: seq('hook', [0, 0], [1, 4], [2, 5], [3, 7], [4, 10], [5, 12], [6, 14]),
-  slash3: seq('upper', [0, 0], [1, 3], [2, 5], [3, 6], [4, 7], [5, 10], [6, 16], [7, 20], [8, 24]),
+  slash1: seq('jab', [0, 0], [1, 3], [2, 6], [3, 9], [4, 13], [5, 17]),
+  slash2: seq('hook', [0, 0], [1, 5], [2, 7], [3, 10], [4, 14], [5, 17], [6, 20]),
+  slash3: seq('upper', [0, 0], [1, 4], [2, 7], [3, 9], [4, 10], [5, 14], [6, 20], [7, 25], [8, 29]),
+  follow: [['rise', 0, 0], ['rise', 1, 5], ['apex', 0, 8], ['apex', 1, 14], ['down', 0, 22]],
   runSlash: seq('hop', [0, 0], [1, 1], [2, 2], [3, 3], [4, 6], [5, 10], [6, 15], [7, 19], [8, 23]),
   airSlash: [...seq('air', [1, 0], [2, 2], [3, 3], [4, 6], [5, 10], [6, 14]), ['down', 0, 18]],
   dashSlash: [...seq('air', [1, 0], [2, 2], [3, 3], [4, 7], [5, 12], [6, 17]), ['down', 0, 21]],

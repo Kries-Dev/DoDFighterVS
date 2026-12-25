@@ -203,6 +203,13 @@ export class Effects {
     for (const f of m.fighters) if (f.state === 'move' && f.move === 'beam' && f.t < 32 && this.emit > 0.018) { // light gathers in BenniWr's hands
       const p = at(f.id), d = depthScale(p.z), x = p.x - f.face * 16, y = ground(p.z) + 46 * d, k = f.t / 32, c: [number, number, number] = [0.7, 0.35, 1]; this.pop(x, y, 0.06 + 0.2 * k, 0.07, true); this.put(2, x, y, 20 + 90 * (1 - (f.t % 8) / 8), 20 + 90 * (1 - (f.t % 8) / 8), 0.08, new THREE.Vector3(...c)); this.spray(1, x, y, ground(p.z), Math.random() < 0.5 ? 1 : -1, 60 + 90 * k, c, 5); this.glow = { x, c: new THREE.Vector3(...c) };
     }
+    // ablaze: small flames stand on whoever burns, and go out with the damage that is left
+    const fire = this.art.mfx ?? this.art.efx; if (fire) for (const f of m.fighters) if (f.ache > 0 && f.acheIs === 0 && f.hp > 0) {
+      const p = at(f.id), d = depthScale(p.z), low = f.state === 'lie', k = Math.min(1, 0.45 + f.ache / 30);
+      [[-15, 4, 46], [13, 1, 54], [-1, 24, 42]].forEach(([dx, dy, h], i) => { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(fire, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = fire; q.mesh.visible = true; q.u.uSwap.value = 0; q.u.uTail.value = 0; q.u.uFlash.value = 0; q.u.uAlpha.value = 0.5 + 0.3 * k;
+        q.set('fire', (time * 15 + i * 2.7) % 8, p.x + dx * (low ? 2.4 : 1), ground(p.z) + (p.y + (low ? 2 : dy) + h * k * (low ? 0.75 : 1) * 0.42) * d, 1, ((h * k * (low ? 0.75 : 1)) / 768) * d); q.mesh.rotation.z = -Math.PI / 2 + 0.1 * Math.sin(time * 9 + i * 2); q.mesh.renderOrder = 101 + p.z; });
+      if (!this.glow) this.glow = { x: p.x, c: new THREE.Vector3(0.8, 0.4, 0.12).multiplyScalar(k) };
+    }
     const ice = this.art.bfx ?? this.art.efx; if (ice) for (const f of m.fighters) if (f.state === 'dizzy' && f.iced && !f.jolt) { // frozen to the floor
       const p = at(f.id), d = depthScale(p.z), k = Math.min(1, f.t / 3); for (const [dx, h, flip] of [[-15, 62, -1], [13, 74, 1]]) { let q = this.tiles[this.tile++]; if (!q) { q = new Sprite(ice, 300); this.group.add(q.mesh); this.tiles.push(q); } q.a = ice; q.mesh.visible = true; q.mesh.rotation.z = 0; q.u.uSwap.value = 0; q.u.uTail.value = 0; q.u.uAlpha.value = 0.62; q.set('icicle', 0, p.x + dx, ground(p.z) - 4, flip as 1 | -1, (h / 452) * d, k); q.mesh.renderOrder = 101 + p.z; }
     }
@@ -242,7 +249,7 @@ export class Effects {
       case 'rope': { const tip = x + s.face * (K.box[0] + (K.box[1] - K.box[0]) * reach); this.stretch(x + s.face * 38, y + 58 * d, tip - s.face * 14, y + 52 * d, 3.4, order - 0.5, false); p.set('kunai', 0, tip, y + 52 * d, s.face, 0.12 * d); break; }
       case 'bolt': p.set('bolt', Math.min(7, t < 13 ? (t * 0.6) % 4 : 4 + (t - 13) * 0.4), x, y - 14, s.face, (300 / 691) * d, 1.2); p.u.uFlash.value = t < 2 ? 0.7 : 0; wide = 520; high = 380; power = 0.75 * end; break;
       case 'flame': { const k = (0.35 + 0.65 * reach) * (0.7 + 0.3 * end); p.set('fire', (t * 0.6) % 8, x + s.face * (15 + 96 * k), y + 45 * d, s.face, (205 / 768) * k * d); p.u.uAlpha.value = end; gx = x + s.face * 110; wide = 420; high = 240; power = 0.6 * end; break; }
-      case 'guard': p.set('guard', (t * 0.5) % 8, x, y - 1, s.face, (112 / 794) * d); break;
+      case 'guard': p.set('guard', (t * 0.29) % 8, x, y - 1, s.face, (112 / 794) * d); break;
       case 'iceball': p.set('iceball', 0, x, y + 54 * d, s.face, 0.2 * d); p.mesh.rotation.z = 0.06 * Math.sin(t * 1.1); if (this.emit > 0.018) this.spray(1, x - s.face * 14, y + (44 + Math.random() * 20) * d, f, -s.face, 80, [0.5, 0.9, 1], 5, 0.2, 160); break;
       case 'fireball': case 'violet': p.set(clip, 0, x, y + 54 * d, s.face, (0.2 + 0.012 * Math.sin(t * 2.3)) * d); p.mesh.rotation.z = 0.05 * Math.sin(t * 1.7); break;
       case 'icicle': case 'bigicicle': { const big = s.kind === 'bigicicle', k = Math.min(1, t / 3) * Math.min(1, (K.life - t) / 5); p.set('icicle', 0, x, y - 3, s.face, ((big ? 138 : 88) / 452) * d, Math.max(0.03, k)); wide = big ? 210 : 130; high = 130; power = 0.45 * k; if (t < 4 && this.emit > 0.018) this.splash(x, f, 4, 240, [0.6, 0.92, 1]); break; }

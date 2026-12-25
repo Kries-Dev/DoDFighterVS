@@ -715,7 +715,7 @@ function shotHits(m: Match, s: Shot) {
     const dir = !k.vx && !k.follow && k.push > 5 ? (o.x === s.x ? s.face : o.x > s.x ? 1 : -1) : s.face, c = closing ? k.last! : k;
     strike(m, o, k.vx ? s.x - s.face * 30 : s.x, closing ? s.face : dir, { from: 0, to: 0, box: k.box, dmg: Math.round(c.dmg * crowd), stagger: closing || drops ? 90 : k.stagger, push: lifts ? 2.5 : drops ? 9 : c.push, lift: lifts ? k.lifts : drops ? 6 : c.lift || undefined, stop: closing ? 9 : k.every < 9 ? 2 : 5 }, null, s.kind, m.fighters.find(f => f.id === s.owner) ?? null);
     if (o.state !== 'defend' && o.hp > 0) {
-      if (k.burn) hurts(o, c.dmg * crowd * k.burn, s.kind.endsWith('0') ? 0 : 2);
+      if (k.burn) hurts(o, c.dmg * crowd * k.burn, s.kind.endsWith('2') ? 2 : 0);
       if (k.chill) o.slow = Math.max(o.slow, k.chill);
       if (k.pays) { const w = m.fighters.find(f => f.id === s.owner); if (w) w.mp = Math.min(CHARACTERS[w.char].mp, w.mp + k.pays); }
       if (k.jolt && o.state === 'hurt' && o.y <= 0) { enter(o, 'dizzy'); o.iced = k.jolt; o.jolt = 1; o.vx = 0; emit(m, 'jolt', o, 0, 40); }
@@ -789,7 +789,7 @@ function strike(m: Match, o: Fighter, fromX: number, dir: number, h: Hit, by: Fi
     if (h.spike) o.vy = -h.spike;
     if (o.juggle >= JUGGLE_MAX) o.invuln = plain(o) ? 20 : 60;
     o.y = Math.max(o.y, 0.1);
-  } else enter(o, 'hurt');
+  } else { enter(o, 'hurt'); o.t = -(h.stun ?? 0); }
   m.events.push({ kind: down ? 'knock' : 'hit', x: o.x - dir * 8, y: o.y + 46, z: o.z, face: dir, power: dmg / 30, who: o.id, with: how });
   if (o.hp <= 0) emit(m, 'ko', o, 0, 40, 3);
 }
