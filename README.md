@@ -150,3 +150,7 @@ Friends meet through a 4-character room code or the link `#room-CODE`, up to 6 p
 ## Accounts and profiles
 
 `src/account/`: `record.ts` counts what one player does in a fight (tested in `test/record.test.ts`), `account.ts` talks to Firebase (project `dod-fighter`: login by email with a confirmed address or Google; Firestore for names and profiles), `pages.ts` draws the pages. Without an account the numbers stay in the browser and go along when somebody makes one. `users/{uid}` holds name, date and stats; `names/{name}` keeps every name unique. The rules are `firebase/firestore.rules` and have to be pasted in the Firebase console after a change. Practice and two players on one keyboard are not counted. These numbers come from the player's own browser: **the ladder may never use them**, only what our own server has played itself. To test: `firebase emulators:start --project dod-fighter` in `firebase/`, then `npm run dev` and open `/?emu`.
+
+## The server
+
+`server/install.sh` puts the game on https://fighter.thedodclan.com from the Oracle server (Caddy, with its own certificate), next to the mod's relay, and looks every two minutes for a newer version on branch `live`. `tools/live.sh CLONE` builds the current commit and puts it there; every version stays in that branch. **Once the address is in use, that is what players get: only when Kries says so.** The script also makes a read-only key (`/etc/dod-web/key.pub`) that has to be added to the repository as a deploy key before it becomes private.
