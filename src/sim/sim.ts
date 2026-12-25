@@ -49,7 +49,7 @@ function fighter(m: Match, e: Entry, x: number, z: number, face: 1 | -1): Fighte
   const c = CHARACTERS[e.char];
   return { id: m.nextId++, char: e.char, team: e.team, cpu: e.cpu, x, y: 0, z, vx: 0, vy: 0, vz: 0, face, state: 'idle', t: 0, move: '', hits: {},
     hp: c.hp, redHp: c.hp, mp: 200, guard: 0, stagger: 0, wall: 0, juggle: 0, invuln: 0, freeze: 0, buttons: 0, taps: [], buffer: 0, jumpBuf: 0, defBuf: 0, want: '', wantUntil: 0, landed: false,
-    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
+    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
 }
 
 /** Stage mode: all players on one side against the waves of stage n. */
@@ -329,7 +329,7 @@ function control(m: Match, f: Fighter, held: number) {
     else if (++f.reload >= RELOAD) { f.ammo = c.magazine; f.reload = 0; emit(m, 'click', f, 20, 50); }
   }
   if (f.shot && m.tick > f.shotUntil && !REELING.includes(f.state)) f.shot = 0;
-  if (f.combo && !REELING.includes(f.state)) f.combo = 0;
+  if (f.combo && !REELING.includes(f.state)) { f.combo = 0; f.rep = {}; }
   if (f.guard > 0 && m.tick % 3 === 0) f.guard--;
   if (f.stagger > 0 && f.state !== 'hurt') f.stagger = Math.max(0, f.stagger - 1);
   if (f.hp > 0) {
@@ -539,6 +539,7 @@ function runMove(m: Match, f: Fighter, held: number, special: string, pressed: n
   }
   if (v.grab && !f.hold && f.t >= v.grab.from && f.t <= v.grab.to) for (const o of m.fighters) {
     if (o.team === f.team || !canBeHit(o) || Math.abs(o.z - f.z) > (v.grab.z ?? 16) || !overlap(f.x, f.y, f.face, v.grab.box, o.x, o.y, body(o))) continue;
+    if (v.most) { if (!REELING.includes(o.state)) o.rep = {}; if ((o.rep[f.move] ?? 0) >= v.most) continue; o.rep[f.move] = (o.rep[f.move] ?? 0) + 1; }
     startMove(m, f, v.grab.then); f.hold = o.id; enter(o, 'held'); o.freeze = 0; emit(m, 'grab', o, 0, 44); return;
   }
   if (v.jump && f.t >= v.jump.from && pressed & Btn.jump) {
@@ -703,6 +704,7 @@ function shotHits(m: Match, s: Shot) {
     if (o.team !== s.team && o.shield && o.hp > 0 && (s.hits[o.id] ?? -1) <= m.tick && absorbs(m, s, o)) { if (s.dead) return; continue; }
     if (o.team === s.team || !(canBeHit(o) || (k.lifts && o.state === 'lie' && o.hp > 0 && !o.picked)) || (s.hits[o.id] ?? -1) > m.tick || ((k.vx || k.follow) && slips(o))) continue;
     if (Math.abs(o.z - s.z) > k.z || !overlap(s.x, s.y, s.face, box, o.x, o.y, body(o))) continue;
+    if (k.most) { if (!REELING.includes(o.state)) o.rep = {}; if ((o.rep[s.kind] ?? 0) >= k.most) { s.dead = true; m.events.push({ kind: 'break', x: s.x, y: s.y + 50, z: s.z, face: s.face, power: 1, who: s.owner }); return; } if (o.state !== 'defend') o.rep[s.kind] = (o.rep[s.kind] ?? 0) + 1; }
     const lifts = !!k.lifts && o.state === 'lie'; if (lifts) { o.picked = 1; o.juggle = 3; o.wall = 1; const w = m.fighters.find(f => f.id === s.owner); if (w?.move === 'surge') w.t = Math.max(w.t, 25); } // he is free again while the other one is still up
     const bullet = s.kind === 'bullet', flying = o.state === 'fall' || o.state === 'wall' || o.y > 0;
     if (bullet && flying && o.shot >= BULLETS) continue; // it flies past

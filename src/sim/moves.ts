@@ -29,6 +29,7 @@ export interface Move {
   swap?: number;                          // tick at which fighter and shadow trade places
   sounds?: [number, 'mach' | 'dig' | 'pull' | 'draw' | 'click' | 'whistle' | 'fire' | 'throw' | 'roar' | 'slam'][];
   jump?: { move: string; from: number };  // pressing jump goes on into this
+  most?: number;                          // catches the same victim at most this often in one combo
   grab?: { from: number; to: number; box: [number, number, number, number]; z?: number; then: string }; // catches through a block
   carry?: 'swing' | 'drop' | 'lift' | 'mount' | 'hug' | 'pin';               // what happens to the one in his grip
   release?: { at: number; dmg: number; vx: number; vy: number };
@@ -94,6 +95,7 @@ export interface ShotKind {
   cash?: number;                          // bundles of money that fall out of it
   clash?: boolean;                        // two of these break each other
   burn?: number;                          // this share of the damage comes again, bit by bit: he burns, or the current runs through him
+  most?: number;                          // bursts on whoever was already hit by it this often in the same combo
   jolt?: number;                          // whoever it hits standing cannot move for this many ticks
   chill?: number;                         // slows whoever it hits for this many ticks
   pays?: number;                          // energy for the owner when it lands
@@ -190,7 +192,7 @@ export const SHOTS: Record<string, ShotKind> = {
   kdrop1: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 27, stagger: 90, push: 8, lift: 6, chill: 50, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
   kdrop2: { vx: 10, vy: -6, g: 0.02, life: 40, dmg: 27, stagger: 90, push: 8, lift: 6, burn: 0.25, box: [-20, 20, -10, 30], z: 16, pierce: false, every: 99, clash: true, pays: 32 },
   kball0: { vx: 14, life: 32, dmg: 40, stagger: 90, push: 11, lift: 7, burn: 0.5, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
-  kball1: { vx: 12, life: 37, dmg: 42, stagger: 24, push: 2, lift: 0, ice: 44, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
+  kball1: { vx: 12, life: 37, dmg: 42, stagger: 24, push: 2, lift: 0, ice: 44, most: 2, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
   kball2: { vx: 19, life: 24, dmg: 42, stagger: 24, push: 2, lift: 0, burn: 0.5, jolt: 26, box: [-30, 30, 24, 82], z: 17, pierce: false, every: 99, clash: true },
   kdisc0: { vx: 14, stop: 14, life: 84, dmg: 13, stagger: 9, push: 1, lift: 0, burn: 0.4, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 16, last: { at: 80, dmg: 20, push: 10, lift: 7 } },
   kdisc1: { vx: 14, stop: 14, life: 84, dmg: 16, stagger: 9, push: 1, lift: 0, chill: 60, box: [-44, 44, 14, 66], z: 19, pierce: true, every: 16, last: { at: 80, dmg: 24, push: 10, lift: 7 } },
@@ -565,7 +567,7 @@ const cragg: Character = {
     ram: { ticks: 40, mp: 90, swing: [8], drive: [{ from: 8, to: 13, vx: 13 }],
       hits: [{ from: 9, to: 16, box: [0, 92, 10, 90], z: 20, dmg: 60, stagger: 90, push: 23, lift: 8, stop: 13 }] },
     // D ^ J: up with him, and down on top of him
-    skygrab: { ticks: 32, mp: 110, swing: [4], drive: [{ from: 3, to: 9, vx: 7 }], grab: { from: 5, to: 11, box: [0, 60, 0, 95], z: 17, then: 'skydrop' }, hits: [] },
+    skygrab: { ticks: 32, most: 2, mp: 110, swing: [4], drive: [{ from: 3, to: 9, vx: 7 }], grab: { from: 5, to: 11, box: [0, 60, 0, 95], z: 17, then: 'skydrop' }, hits: [] },
     skydrop: { ticks: 90, air: true, carry: 'hug', leap: { at: 7, vy: 20, vx: 4 }, invuln: [0, 70], slam: { dmg: 80, vy: 9 }, hits: [] },
     // D v J
     pillar: { ticks: 30, mp: 80, sounds: [[5, 'dig']], raises: { at: 11, x: 84 }, hits: [] },

@@ -17,6 +17,14 @@ describe('IamKaos', () => {
     const fire = duel(200, 0), ice = duel(200, 1), volt = duel(200, 2); expect(play(fire, 'DFA', 40)).toContain('knock:2'); const now = lost(fire); play(fire, '', 100); expect(lost(fire)).toBeGreaterThan(now);
     expect(play(ice, 'DFA', 40)).toContain('frozen:2'); expect(play(volt, 'DFA', 40)).toContain('jolt:2'); expect(volt.fighters[1].hp).toBeLessThan(CHARACTERS.darthnox.hp);
   });
+  it('ice holds somebody at most twice in one combo, and again once he was free', () => {
+    const m = duel(130, 1), [k, o] = m.fighters; let frozen = 0, broke = 0; for (let n = 0; n < 4; n++) { k.mp = 500; const seen = play(m, 'DFA', 27); frozen += seen.filter(e => e === 'frozen:2').length; broke += seen.filter(e => e === 'break:1').length; if (n === 1) expect(o.rep.kball1).toBe(2); } expect(frozen).toBeLessThanOrEqual(3); expect(broke).toBeGreaterThan(0);
+    const q = duel(130, 1); for (let n = 0; n < 2; n++) { q.fighters[0].mp = 500; play(q, 'DFA', 120); } expect(q.fighters[1].rep.kball1 ?? 0).toBeLessThan(2);
+  });
+  it('CraggHack catches the same victim at most twice in one combo', () => {
+    const m = createMatch([{ char: 'cragg', team: 0, cpu: false }, { char: 'darthnox', team: 1, cpu: false }], 5), [a, o] = m.fighters; a.x = 700; o.x = 740; a.z = o.z = 90; a.mp = 500; o.state = 'fall'; o.y = 30; o.vy = 4; o.combo = 60; o.rep = { skygrab: 2 }; expect(play(m, 'DUJ', 8)).not.toContain('grab:2');
+    const f = createMatch([{ char: 'cragg', team: 0, cpu: false }, { char: 'darthnox', team: 1, cpu: false }], 5), [b, p] = f.fighters; b.x = 700; p.x = 740; b.z = p.z = 90; b.mp = 500; p.rep = { skygrab: 2 }; expect(play(f, 'DUJ', 12)).toContain('grab:2');
+  });
   it('burning never beats anybody by itself', () => { const m = duel(500), o = m.fighters[1]; o.hp = o.redHp = 3; o.ache = 40; o.acheBy = 6; play(m, '', 200); expect(o.hp).toBeGreaterThan(0); });
   it('every totem reaches somebody, there is only one, and two blows break it', () => {
     for (const s of [0, 1, 2]) { const m = duel(130, s); play(m, 'DVA', 120); expect(lost(m), `totem ${s}`).toBeGreaterThan(10); }

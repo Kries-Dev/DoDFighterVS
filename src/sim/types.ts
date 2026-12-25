@@ -54,6 +54,7 @@ export interface Fighter {
   ache: number; acheBy: number; acheIs: number; // damage that is still coming bit by bit, how much at a time, and of which element
   bubble: number;                         // ticks left of the time bubble round him
   jolt: number;                           // held by a current, not by ice
+  rep: Record<string, number>;            // how often a limited move has hit him in this combo
   picked: number;                         // already lifted off the floor since he last stood
   ai: { until: number; buttons: number; calm: boolean; seen: number; seenT: number; at: number; plan: number; cover: boolean }; // calm: the computer is catching its breath
 }

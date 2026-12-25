@@ -96,6 +96,8 @@ After his playtest: SJO's takedown (D>J) ends on the floor and nothing follows. 
 
 Kries is neutral in health (his wish, 2026-12-25): 500 health, normal damage taken; in return he runs slower (10, was 12). Mathilde is the fragile one (8% more damage taken).
 
+`most` (his wish, 2026-12-25): IamKaos's ice ball and CraggHack's D^J work at most twice on the same victim in one combo; a third ice ball bursts, a third grab misses.
+
 ## Stage mode
 
 Stage 1-1, Fortress Gate: six waves of EVS Fanboys and EVS Hunters over 2400 units. Rules in `src/sim/stage.ts`, picture in `src/view/fort.ts` (baked by `tools/bake_fort.py`). Alone, two on one keyboard, or in an online room (the host picks Fight or Stage 1). More players bring more enemies; a fallen friend stays down until the next part (1-1 to 1-2), and when the last one falls it is game over: again from 1-1. `tools/evs_text.py` turns the letters EVS round for enemies who face left. The last wave brings the boss Ironhide (`tools/bake_fighter.py ironhide`, AutoSprite `cmy14y8gw00gawcrejdqmqyr2`): he is stopped by blows like everybody else, and his health grows with the number of players. Drumsticks give health, oranges energy, for heroes only.
