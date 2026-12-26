@@ -31,7 +31,7 @@ const HERO: Record<string, [page: string, clip: string, light: [number, number, 
   carrot: ['jfx', 'carrot', null], bigcarrot: ['jfx', 'carrot', null], soil: ['jfx', '', null], vine: ['jfx', 'vine', null], bug: ['jfx', 'bug', null], boom: ['jfx', '', [1, 0.6, 0.2]],
   tee: ['tfx', 'ball', null], loose: ['tfx', 'ball', null], freekick: ['tfx', 'ball', [1, 0.25, 0.8]], banana: ['tfx', 'ball', [1, 0.25, 0.8]], smashball: ['tfx', 'ball', [1, 0.25, 0.8]],
   tremor: ['cfx', '', null], case: ['vfx', 'case', null], crash1: ['vfx', '', null], crash2: ['vfx', '', null], crash3: ['vfx', '', null], spire: ['cfx', '', null], rubble: ['cfx', '', null], crater: ['cfx', '', null], plates: ['cfx', '', [1, 0.6, 0.2]], spike: ['cfx', 'spikes', [1, 0.55, 0.15]], boulder: ['cfx', 'boulder', null],
-  iceball: ['bfx', 'iceball', [0.35, 0.8, 1]], icicle: ['bfx', 'icicle', [0.35, 0.8, 1]], bigicicle: ['bfx', 'icicle', [0.35, 0.8, 1]], fireball: ['bfx', 'fire', [1, 0.5, 0.15]], violet: ['bfx', 'ki', [0.65, 0.3, 1]], ray: ['bfx', '', [0.65, 0.3, 1]], slug: ['bfx', '', null], knife: ['bfx', 'knife', null],
+  iceball: ['bfx', 'iceball', [0.35, 0.8, 1]], frostpuff: ['bfx', 'iceball', [0.35, 0.8, 1]], icicle: ['bfx', 'icicle', [0.35, 0.8, 1]], bigicicle: ['bfx', 'icicle', [0.35, 0.8, 1]], fireball: ['bfx', 'fire', [1, 0.5, 0.15]], violet: ['bfx', 'ki', [0.65, 0.3, 1]], ray: ['bfx', '', [0.65, 0.3, 1]], slug: ['bfx', '', null], knife: ['bfx', 'knife', null],
   star: ['gfx', 'star', null], kunai: ['gfx', 'kunai', null], smoke: ['gfx', 'smoke', null], rope: ['gfx', 'kunai', null], bullet: ['gfx', '', null], beam: ['gfx', '', [1, 0.75, 0.25]], skull: ['gfx', 'skull', [0.45, 0.95, 0.25]], angel: ['gfx', 'angel', [1, 0.85, 0.4]], coin: ['gfx', 'coin', null], safe: ['gfx', 'safe', null],
 };
 
@@ -266,6 +266,7 @@ export class Effects {
       case 'guard': p.set('guard', (t * 0.29) % 8, x, y - 1, s.face, (112 / 794) * d); break;
       case 'iceball': p.set('iceball', 0, x, y + 54 * d, s.face, 0.2 * d); p.mesh.rotation.z = 0.06 * Math.sin(t * 1.1); if (this.emit > 0.018) this.spray(1, x - s.face * 14, y + (44 + Math.random() * 20) * d, f, -s.face, 80, [0.5, 0.9, 1], 5, 0.2, 160); break;
       case 'fireball': case 'violet': p.set(clip, 0, x, y + 54 * d, s.face, (0.2 + 0.012 * Math.sin(t * 2.3)) * d); p.mesh.rotation.z = 0.05 * Math.sin(t * 1.7); break;
+      case 'frostpuff': { const k = t / K.life; p.set('iceball', 0, x + s.face * 10 * k, y + 60 * d, s.face, (0.12 + 0.20 * k) * d); p.u.uAlpha.value = 0.85 * (1 - k); if (this.emit > 0.018) this.spray(3, x, y + 60 * d, f, s.face, 260, [0.6, 0.9, 1], 6, 0.35); wide = 190; high = 150; power = 0.5 * (1 - k); break; }
       case 'icicle': case 'bigicicle': { const big = s.kind === 'bigicicle', k = Math.min(1, t / 3) * Math.min(1, (K.life - t) / 5); p.set('icicle', 0, x, y - 3, s.face, ((big ? 138 : 88) / 452) * d, Math.max(0.03, k)); wide = big ? 210 : 130; high = 130; power = 0.45 * k; if (t < 4 && this.emit > 0.018) this.splash(x, f, 4, 240, [0.6, 0.92, 1]); break; }
       case 'knife': p.set('knife', 0, x, y + 56 * d, s.face, 0.1 * d); p.mesh.rotation.z = s.vz * -0.05; break;
       case 'slug': this.stretch(x - s.face * 44, y + 58 * d, x + s.face * 6, y + 58 * d, 3.8 * d, order, true); break;
@@ -279,7 +280,7 @@ export class Effects {
       case 'tee': { // where the ball is before he meets it: on the floor, flicked up, or thrown up over his head
         const by = s.by, h = by === 'kick' ? 10 : by === 'curve' ? 10 + Math.max(0, 66 * Math.sin(Math.min(1, Math.max(0, t - 3) / 17) * 2.3)) : 10 + 92 * Math.min(1, t / 15) ** 0.7, off = by === 'bicycle' ? 14 * Math.min(1, t / 15) : by === 'curve' ? 10 * Math.min(1, t / 17) : 0; const last = by === 'curve' ? 19 : by === 'kick' ? 16 : 15;
         p.mesh.visible = t < last; const base = by === 'bicycle' ? f : y; p.set('ball', 0, x + s.face * off, base + (by === 'bicycle' ? Math.max(h, 10) + own!.y * 0.75 : h) * d, 1, (21 / 260) * d); p.mesh.rotation.z = by === 'kick' ? 0 : -s.face * t * 0.3; break; }
-      case 'loose': p.set('ball', 0, x, y + 10 * d, 1, (21 / 260) * d); p.mesh.rotation.z = s.face * t * 0.3; p.u.uAlpha.value = Math.min(1, (K.life - t) / 10); break;
+      case 'loose': p.set('ball', 0, x, y + 10 * d, 1, (21 / 260) * d); p.mesh.rotation.z = s.face * t * 0.3; p.u.uAlpha.value = Math.min(1, (K.life - t) / 24); break;
       case 'freekick': case 'banana': case 'smashball': { const h = s.kind === 'smashball' ? 10 : s.kind === 'banana' ? 56 : 64; p.set('ball', 0, x, y + h * d, 1, (22 / 260) * d); p.mesh.rotation.z = -s.face * t * 0.7; this.stretch(x - s.face * 46, y + h * d + (K.g ? -s.vy * 2 : 0), x, y + h * d, 9 * d, order - 0.5, true); if (this.emit > 0.018) this.spray(1, x - s.face * 8, y + h * d, f, -s.face, 90, [1, 0.35, 0.85], 6, 0.3, 120); wide = 130; high = 110; power = 0.35; gx = x; break; }
       case 'boulder': p.set('boulder', 0, x, y + 20 * d, s.face, (58 / 504) * d); p.mesh.rotation.z = -s.face * t * 0.16; if (this.emit > 0.018) this.spray(1, x, y + 20, f, -s.face, 90, [0.36, 0.25, 0.16], 6, 0.3); break;
       case 'plates': { // the suit in pieces, thrown out all around

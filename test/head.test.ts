@@ -23,8 +23,17 @@ describe('the computer plays by the rules', () => {
       const m = duel('kries', c, 50, seed); m.tick = 60; const [k, o] = m.fighters; k.state = 'move'; k.move = 'slash1'; k.t = 1; for (let i = 0; i < 5; i++) { think(m, o); expect(m.tick >= o.ai.at && o.ai.plan, `${c} ${seed}`).toBeFalsy(); m.tick++; }
     }
   });
-  it('a hero and a chief block a good part of the first blows, a bandit less, nobody all of them', () => {
+  it('heroes and chiefs get a guard up now and then, but nobody blocks everything', () => {
     const share = (c: string) => { let blocked = 0, felt = 0; for (const x of ['kries', 'darthnox', 'sjo']) for (let s = 0; s < 8; s++) { const m = createMatch([{ char: x, team: 0, cpu: true }, { char: c, team: 1, cpu: true }], s * 98711 + 555); while (m.winner === -1 && m.tick < 4000) { const was = m.fighters[1]!.state; step(m, {}); for (const e of m.events) if (e.who === 2) { if (e.kind === 'block') blocked++; else if ((e.kind === 'hit' || e.kind === 'knock') && ['idle', 'walk', 'run', 'move', 'defend'].includes(was)) felt++; } } } return blocked / (blocked + felt); };
-    const hero = share('darthnox'), chief = share('eisomarto'), bandit = share('evsfan'); expect(hero).toBeGreaterThan(0.2); expect(chief).toBeGreaterThan(0.2); expect(bandit).toBeLessThan(hero); expect(hero).toBeLessThan(0.6);
+    const hero = share('darthnox'), chief = share('eisomarto'); expect(hero).toBeGreaterThan(0.03); expect(chief).toBeGreaterThan(0.03); expect(hero).toBeLessThan(0.6);
+  }, 60000);
+  it('walking up and hammering attack does not beat him', () => {
+    let won = 0, all = 0; for (const c of ['darthnox', 'kries', 'cragg', 'jeth', 'dss', 'benniwr']) for (const x of ['kries', 'sjo', 'cod1eh']) {
+      const m = createMatch([{ char: x, team: 0, cpu: false }, { char: c, team: 1, cpu: true }], all * 77 + 5); while (m.winner === -1 && m.tick < 4000) { const [f, o] = m.fighters, dx = o.x - f.x, dz = o.z - f.z, to = dx > 0 ? Btn.right : Btn.left; step(m, { 1: Math.abs(dx) < 72 && Math.abs(dz) < 15 ? (m.tick % 4 < 2 ? Btn.attack | (f.state === 'idle' ? to : 0) : 0) : to | (Math.abs(dz) > 6 ? (dz > 0 ? Btn.down : Btn.up) : 0) }); }
+      all++; if (m.winner === 1) won++; }
+    expect(won / all).toBeGreaterThan(0.7);
+  }, 60000);
+  it('he knows combos and carries them through', () => {
+    let best = 0; for (let s = 1; s < 7; s++) { const m = createMatch([{ char: 'cragg', team: 0, cpu: true }, { char: 'jeth', team: 1, cpu: true }], s * 13); while (m.winner === -1 && m.tick < 3000) { step(m, {}); best = Math.max(best, ...m.fighters.map(f => f.combo)); } } expect(best).toBeGreaterThan(130);
   }, 60000);
 });

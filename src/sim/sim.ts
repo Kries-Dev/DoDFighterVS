@@ -51,7 +51,7 @@ function fighter(m: Match, e: Entry, x: number, z: number, face: 1 | -1): Fighte
   const c = CHARACTERS[e.char];
   return { id: m.nextId++, char: e.char, team: e.team, cpu: e.cpu, x, y: 0, z, vx: 0, vy: 0, vz: 0, face, state: 'idle', t: 0, move: '', hits: {},
     hp: c.hp, redHp: c.hp, mp: 200, guard: 0, stagger: 0, wall: 0, juggle: 0, invuln: 0, freeze: 0, buttons: 0, taps: [], buffer: 0, jumpBuf: 0, defBuf: 0, want: '', wantUntil: 0, landed: false,
-    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, grit: 0, gritT: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, rage: 0, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false } };
+    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, grit: 0, gritT: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, rage: 0, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false, tok: '', k: 0, was: '', wt: 0, part: 0, best: '', last: '', top: 0, path: '', fresh: false } };
 }
 
 /** Stage mode: all players on one side against the waves of stage n. */
@@ -177,9 +177,15 @@ function cash(m: Match) {
   m.money = m.money.filter(b => !took(b));
 }
 
+/** Not more than three balls lie about at once: the oldest one goes. */
+function loosen(m: Match, s: Shot) { const all = m.shots.filter(q => q.kind === 'loose' && q.owner === s.owner && !q.dead); if (all.length > 2) all[0].dead = true; }
 /** Shots in flight: arcs, steering, and the ones that stay with their owner. */
 function fly(m: Match, s: Shot) {
   const k = SHOTS[s.kind];
+  if (s.kind === 'loose' && s.aim) { // called back to his foot
+    const o = m.fighters.find(f => f.id === s.aim); if (o && moveOf(o)?.ball) { const g = o.x + o.face * 40 - s.x; s.x += Math.abs(g) < 12 ? g : Math.sign(g) * Math.max(12, Math.abs(g) * 0.32); s.z += (o.z - s.z) * 0.35; s.y += (6 - s.y) * 0.3; s.face = g > 0 ? 1 : -1; s.vx = s.vz = s.vy = 0; return; }
+    s.aim = undefined;
+  }
   // in somebody's time bubble it crawls, and grows old as slowly
   s.drag = k.vx && !k.follow && !k.heal && m.fighters.some(b => b.team !== s.team && inBubble(b, s.x, s.z)) ? KAOS.shots : undefined; const pace = s.drag ?? 1;
   if (!s.drag || m.tick % 5 < 2) s.t++;
@@ -214,9 +220,11 @@ function fly(m: Match, s: Shot) {
   }
   if (k.bends) { if (!s.hops) s.hops = s.vz < 0 ? -1 : 1; s.vz -= s.hops * k.bends * pace; }
   s.x += s.vx * pace; s.z = clamp(s.z + s.vz * pace, 0, m.depth);
-  if (k.g) {
+  if (k.rolls) { const end = m.stage?.gate ?? m.width; if (s.x < 14 || s.x > end - 14) { s.x = clamp(s.x, 14, end - 14); s.vx *= -0.7; } }
+  if (k.rolls && s.y <= 0 && s.t > 1) { s.y = 0; s.vx *= 0.95; s.vz = 0; }
+  else if (k.g) {
     s.y += s.vy * pace; s.vy -= k.g * pace;
-    if (s.y <= 0 && (s.hops ?? 0) < (k.bounces ?? 0)) { s.hops = (s.hops ?? 0) + 1; s.y = 0.1; s.vy = Math.min(10, Math.abs(s.vy) * 0.8); m.events.push({ kind: 'step', x: s.x, y: 0, z: s.z, face: 1, power: 0.8, who: s.owner }); } else if (s.y <= 0) { s.y = 0; s.dead = true; m.events.push({ kind: s.kind === 'safe' ? 'slam' : 'step', x: s.x, y: 0, z: s.z, face: 1, power: 1, who: s.owner }); }
+    if (s.y <= 0 && (s.hops ?? 0) < (k.bounces ?? 0)) { s.hops = (s.hops ?? 0) + 1; s.y = 0.1; s.vy = Math.min(10, Math.abs(s.vy) * 0.8); m.events.push({ kind: 'step', x: s.x, y: 0, z: s.z, face: 1, power: 0.8, who: s.owner }); } else if (s.y <= 0 && k.rolls) s.y = 0; else if (s.y <= 0) { s.y = 0; s.dead = !k.rests; if (k.rests) s.t = k.life; m.events.push({ kind: s.kind === 'safe' ? 'slam' : 'step', x: s.x, y: 0, z: s.z, face: 1, power: 1, who: s.owner }); }
   }
   if (k.creeps) {
     let goal: Fighter | null = null, best = 1e9;
@@ -231,6 +239,7 @@ function fly(m: Match, s: Shot) {
       m.events.push({ kind: k.creeps ? 'boom' : 'vine', x: s.x, y: 30, z: s.z, face: s.face, power: 1, who: s.owner }); return;
     }
   }
+  if (k.rests && s.t >= k.life && s.x > 0 && s.x < m.width) { loosen(m, s); s.kind = k.rests; s.y += k.g ? 0 : k.box[2] + 8; s.t = 0; s.hops = 1; s.vx *= 0.35; s.vy = k.g ? 5 : 3; s.vz = 0; s.power = Math.min(1, s.power); s.hits = {}; return; }
   if (s.t >= k.life || s.x < -340 || s.x > m.width + 340) s.dead = true;
 }
 
@@ -363,7 +372,7 @@ function control(m: Match, f: Fighter, held: number) {
       f.vx = f.face * c.run * sizeOf(f) * (f.slow > 0 ? 0.45 : 1); f.vz = dz * c.runZ;
       if (f.t % 7 === 0) emit(m, 'step', f, -6, 0);
       if (f.jumpBuf >= m.tick) { f.jumpBuf = 0; f.vy = c.dashV; f.vx = f.face * c.dashVx; f.vz = dz * c.jumpVz; f.y = 0.1; enter(f, 'dash'); emit(m, 'jump', f, 0, 0); return; }
-      if (f.buffer >= m.tick) { startMove(m, f, 'runSlash'); return; }
+      if (f.buffer >= m.tick) { if (c.moves.again && ballOf(m, f, true)) startMove(m, f, 'again'); else startMove(m, f, 'runSlash'); return; }
       if (f.defBuf >= m.tick && CHARACTERS[f.char].grunt) { f.defBuf = 0; enter(f, 'defend'); return; } // only heroes roll
       if (f.defBuf >= m.tick) { f.defBuf = 0; enter(f, 'roll'); f.invuln = 12; if (f.char === 'kries') { leaveShadow(f); emit(m, 'swap', f, 0, 40); } return; }
       if (dx === -f.face) { enter(f, 'skid'); emit(m, 'step', f, 12, 0, 2); }
@@ -465,8 +474,9 @@ function specialInput(m: Match, f: Fighter, pressed: number): string {
 
 function startSpecial(m: Match, f: Fighter, input: string): boolean {
   if (!input) return false;
-  const name = CHARACTERS[f.char].specials[input.slice(0, 3)];
+  let name = CHARACTERS[f.char].specials[input.slice(0, 3)];
   if (!name) return false;
+  if (name === 'recall' && !ballOf(m, f, false)) name = 'kick'; // no ball about: a new one
   const v = CHARACTERS[f.char].moves[name], cost = v.mp ?? 0;
   if (f.mp < cost || (v.swap && !f.shadow) || (v.needs && f.hp > CHARACTERS[f.char].hp * v.needs && !m.practice)) { emit(m, 'nomp', f, 0, 90); f.wantUntil = 0; if (input[2] === 'A') f.buffer = m.tick; else f.jumpBuf = m.tick; return false; }
   if (input[3]) f.face = input[3] === '+' ? 1 : -1;
@@ -478,9 +488,12 @@ function startSpecial(m: Match, f: Fighter, input: string): boolean {
 
 /** Somebody stands within reach of the fists. */
 const foeNear = (m: Match, f: Fighter) => m.fighters.some(o => o.team !== f.team && o.hp > 0 && o.state !== 'lie' && Math.abs(o.z - f.z) < 20 && (o.x - f.x) * f.face > -10 && (o.x - f.x) * f.face < CHARACTERS[f.char].far!.gap);
+/** The titan's ball while it is still about: the nearest one, or only one at his feet. */
+export const ballOf = (m: Match, f: Fighter, near: boolean): Shot | null => { let best = near ? 62 : 1e9, ball: Shot | null = null; for (const s of m.shots) { const d = Math.abs(s.x - f.x); if (s.kind === 'loose' && s.owner === f.id && !s.dead && d < best && (!near || (Math.abs(s.z - f.z) < 28 && s.y < 90))) { best = d; ball = s; } } return ball; };
+const nearest = (m: Match, f: Fighter, far = 1e9): Fighter | null => { let best = far, foe: Fighter | null = null; for (const o of m.fighters) { const d = Math.abs(o.x - f.x) + Math.abs(o.z - f.z); if (o.team !== f.team && o.hp > 0 && d < best) { best = d; foe = o; } } return foe; };
 /** The plain attack: from a distance some fighters shoot or throw instead. */
 function startAttack(m: Match, f: Fighter) {
-  const c = CHARACTERS[f.char];
+  const c = CHARACTERS[f.char]; if (c.moves.again && ballOf(m, f, true)) { startMove(m, f, 'again'); return; }
   if (!c.far) { startMove(m, f, 'slash1'); return; }
   const near = foeNear(m, f);
   startMove(m, f, near ? 'slash1' : c.far.move);
@@ -491,6 +504,7 @@ function startMove(m: Match, f: Fighter, name: string) {
   f.buffer = f.jumpBuf = f.defBuf = f.wantUntil = 0; f.charge = 0;
   f.taps = [];
   if (!CHARACTERS[f.char].moves[name].air) { f.vx *= 0.3; f.vz = 0; }
+  const plays = CHARACTERS[f.char].moves[name].ball; if (plays) { const ball = ballOf(m, f, plays === 'near'), foe = nearest(m, f); if (ball) ball.aim = f.id; if (foe) f.face = foe.x >= f.x ? 1 : -1; }
 }
 
 const FIRED: Record<string, GameEvent['kind']> = { kblast: 'spit', kdrop: 'spit', kball0: 'fire', kball1: 'frost', kball2: 'jolt', kdisc: 'throw', ktotem: 'rise', case: 'throw', crash: 'slam', iceball: 'frost', icicle: 'frost', bigicicle: 'frost', fireball: 'fire', violet: 'fire', ray: 'beam', slug: 'gun', knife: 'throw', freekick: 'kick', banana: 'kick', smashball: 'kick', burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', carrot: 'throw', bigcarrot: 'throw', quake: 'slam', tremor: 'slam', crater: 'slam', spike: 'dig', boulder: 'throw', arrow: 'throw', gilt: 'throw', edge: 'tear', roar: 'slam', skull: 'fire', angel: 'heal' };
@@ -507,6 +521,11 @@ function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; f
   const price = SHOTS[s.styled ? s.kind + f.style : s.kind]?.costs; if (price) { if (f.mp < price) { emit(m, 'nomp', f, 0, 90); return; } f.mp -= price; }
   if (s.kind === 'star') { if (f.mp < STARS.cost) { emit(m, 'nomp', f, 0, 90); return; } f.mp -= STARS.cost; }
   const lv = CHARACTERS[f.char].moves[f.move].charge?.levels, kind = s.styled ? s.kind + f.style : s.third && ++f.tally % 3 === 0 ? s.third : s.levels && lv ? s.kind + (f.charge >= lv[1] ? 3 : f.charge >= lv[0] ? 2 : 1) : s.kind, k = SHOTS[kind];
+  const plays = CHARACTERS[f.char].moves[f.move]?.ball; let side = s.vz ?? 0;
+  if (plays) { // the ball that came back to him: every time it is kicked on it is a little softer, and it goes for the nearest one
+    const ball = m.shots.find(q => q.kind === 'loose' && q.owner === f.id && q.aim === f.id && !q.dead), foe = nearest(m, f); if (!ball) return; ball.dead = true; power = Math.max(0.5, ball.power * 0.85);
+    if (foe) side = clamp((foe.z - f.z) / Math.max(3, Math.abs(foe.x - f.x) / k.vx), -4.5, 4.5);
+  }
   let x = from.x + from.face * s.x, z = from.z, best = s.seek ?? 0;
   if (s.seek) for (const o of m.fighters) {
     const d = (o.x - from.x) * from.face;
@@ -516,7 +535,7 @@ function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; f
   const face: 1 | -1 = s.back ? (from.face === 1 ? -1 : 1) : from.face;
   if (s.back) x = from.x + face * s.x;
   if (kind.startsWith('ktotem')) for (const o of m.shots) if (o.owner === f.id && o.kind === kind) { o.dead = true; m.events.push({ kind: 'topple', x: o.x, y: 40, z: o.z, face: 1, power: 0.6, who: f.id }); } // one of each element
-  m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * k.vx, vy: k.vy ?? 0, vz: (s.vz ?? 0) * (k.bends && z > m.depth / 2 ? -1 : 1), off: s.x, by: f.move, face, t: 0, hits: {}, power: power * might(f), dead: false, done: false, ...(aim ? { aim } : {}) });
+  m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * (s.vx ?? k.vx), vy: s.vy ?? k.vy ?? 0, vz: side * (k.bends && z > m.depth / 2 ? -1 : 1), off: s.x, by: f.move, face, t: 0, hits: {}, power: power * might(f), dead: false, done: false, ...(aim ? { aim } : {}) });
   const noise = FIRED[kind] ?? FIRED[kind.replace(/\d$/, '')];
   if (noise) m.events.push({ kind: noise, x: k.follow ? f.x + f.face * 40 : x, y: 40, z, face, power: kind === 'burst3' ? 3 : kind === 'burst2' ? 2 : kind === 'quake' ? 0.5 : kind === 'tremor' ? 0.7 : kind === 'crash1' ? 0.75 : kind === 'crash2' ? 1.1 : kind === 'crash3' ? 1.25 : noise === 'spit' ? 1 + f.style : 1, who: f.id });
 }
@@ -696,7 +715,7 @@ function attack(m: Match, f: Fighter) {
       f.hits[key] = h.every ? f.t + h.every : 9999; if (floor) { o.picked = 1; o.juggle = 3; o.wall = 1; h.lift = h.lifts; h.push = 2.5; }
       let spent = false; if (v.once) { if (!REELING.includes(o.state)) o.rep = {}; spent = !!o.rep[f.move]; if (o.state !== 'defend') o.rep[f.move] = 1; if (spent) Object.assign(h, v.once); }
       const hp = o.hp; strike(m, o, f.x, h.behind ? -f.face : h.box[0] < -40 ? (o.x >= f.x ? 1 : -1) : f.face, h, f);
-      if (o.hp < hp) { if (o.state !== 'defend') { if (v.cash && !f.landed) spill(m, o.x, 50, o.z, v.cash, f.id); f.landed = !spent; if (h.float) { f.vy = h.float; f.vx = f.face * 3; } if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + GAIN); } o.mp = Math.min(CHARACTERS[o.char].mp, o.mp + 3); }
+      if (o.hp < hp) { if (o.state !== 'defend') { if (h.chill) { o.slow = Math.max(o.slow, h.chill); emit(m, 'frost', o, 0, 40); } if (v.cash && !f.landed) spill(m, o.x, 50, o.z, v.cash, f.id); f.landed = !spent; if (h.float) { f.vy = h.float; f.vx = f.face * 3; } if (!v.mp) f.mp = Math.min(CHARACTERS[f.char].mp, f.mp + GAIN); } o.mp = Math.min(CHARACTERS[o.char].mp, o.mp + 3); }
       f.freeze = h.stop ?? 3; if (full && v.charge?.blast) emit(m, 'slam', o, 0, 44, 2); // the street feels it
     }
     // stone breaks under any blow; his own side only smashes it when nobody else was hit
@@ -754,7 +773,7 @@ function shotHits(m: Match, s: Shot) {
       if (by && by.state === 'move') { startMove(m, by, 'reel'); by.hold = o.id; enter(o, 'held'); o.freeze = 0; }
     }
     if (k.drops) m.shots.push({ id: m.nextId++, kind: k.drops, owner: s.owner, team: s.team, x: o.x, y: 230, z: o.z, vx: 0, vy: 0, vz: 0, off: 0, by: '', face: s.face, t: 0, hits: {}, power: s.power, dead: false, done: false });
-    if (k.rebound) { const r = SHOTS[k.rebound]; m.shots.push({ id: m.nextId++, kind: k.rebound, owner: s.owner, team: s.team, x: s.x, y: s.y + 60 * (k.g ? 0.3 : 1), z: s.z, vx: -s.face * r.vx, vy: r.vy ?? 0, vz: 0, off: 0, by: s.by, face: s.face === 1 ? -1 : 1, t: 0, hits: {}, power: 1, dead: false, done: false }); }
+    if (k.rebound) { loosen(m, s); const r = SHOTS[k.rebound]; m.shots.push({ id: m.nextId++, kind: k.rebound, owner: s.owner, team: s.team, x: s.x, y: s.y + 60 * (k.g ? 0.3 : 1), z: s.z, vx: -s.face * r.vx, vy: r.vy ?? 0, vz: 0, off: 0, by: s.by, face: s.face === 1 ? -1 : 1, t: 0, hits: {}, power: Math.min(1, s.power), dead: false, done: false }); }
     if (!k.pierce) { s.dead = true; return; }
   }
 }

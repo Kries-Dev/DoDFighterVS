@@ -21,6 +21,6 @@ function perform(char: string, line: string, gap = 72) {
   for (let i = 0; i < 40; i++) go(0); return { coach, best, freed, hit };
 }
 test('every starter works in practice and the coach sees it', () => {
-  for (const id of [...HEROES, 'craggex']) { expect(STARTERS[id]?.length, id).toBe(3); STARTERS[id].forEach((line, i) => { for (const gap of [48, 56, 72]) { const { coach, best } = perform(id, line, gap); expect.soft(coach.done[i], `${id}: ${line} got ${best[i]} of ${line.split(' ').length} at ${gap}`).toBe(true); } }); }
+  for (const id of [...HEROES, 'craggex', 'ironhide', 'urrbot', 'dss', 'benniwr', 'eisomarto', 'keentitan']) { expect(STARTERS[id]?.length, id).toBe(3); STARTERS[id].forEach((line, i) => { for (const gap of [48, 56, 72]) { const { coach, best } = perform(id, line, gap); expect.soft(coach.done[i], `${id}: ${line} got ${best[i]} of ${line.split(' ').length} at ${gap}`).toBe(true); } }); }
 });
 test('something else does not count', () => { const { coach } = perform('darthnox', 'A A DFA'); expect(coach.done).toEqual([false, false, false]); });

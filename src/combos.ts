@@ -16,6 +16,13 @@ export const STARTERS: Record<string, string[]> = {
   iamkaos: ['DDA rA', 'DDA jA', 'DDA jA A'],
   cragg: ['A A A DUA', 'A DUJ A A', 'A A A DFA'],
   craggex: ['A A DUA', 'A A DUA A', 'A A DUA DUJ'],
+  // the bosses, for the admin page
+  ironhide: ['A A A', 'DUA jA', 'A A DUA jA'],
+  urrbot: ['A A A', 'DFA A A A', 'A A DUA jA A'],
+  dss: ['A A DDA', 'DUA A', 'A A DUA jA A'],
+  benniwr: ['A A A A', 'A A A A DFJ', 'A A A DUJ jA A'],
+  eisomarto: ['A A DDA', 'A A A DFA', 'A A DUA jA'],
+  keentitan: ['A A A', 'A A DDA', 'A A DUA jA A'],
 };
 
 /** Follows what somebody does in practice and says how far along each starter he is. */

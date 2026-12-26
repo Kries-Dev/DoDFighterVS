@@ -1,0 +1,7 @@
+// How far every blow reaches next to how far the drawing does. npx vitest run -c '{}' ... or: npx vitest run --dir tools tools/reach.test.ts  (WHO=sjo,dss)
+import { it } from 'vitest'; import { readFileSync, writeFileSync } from 'fs';
+import { CHARACTERS } from '../src/sim/moves'; import { drawing } from '../src/view/clips'; import type { Fighter } from '../src/sim/types';
+const FILE: Record<string, string> = { darthnox: 'nox' };
+it('reach', () => { let o = ''; for (const c of (process.env.WHO ?? 'ironhide,urrbot,dss,benniwr,eisomarto,keentitan,sjo').split(',')) { const d = JSON.parse(readFileSync(`src/assets/hd/${FILE[c] ?? c}.json`, 'utf8')); o += c + '\n';
+  for (const [n, v] of Object.entries(CHARACTERS[c].moves)) for (const h of [...v.hits, ...(v.grab ? [{ ...v.grab }] : [])]) { let front = 0, top = 0, back = 0, low = 1e9; const at: number[] = []; for (let t = h.from; t <= h.to; t++) { const [clip, i] = drawing({ state: 'move', move: n, char: c } as Fighter, t, 0), [, , , w, H, ax, ay] = d.clips[clip][i]; const f = (w - ax) / d.ppu; at.push(Math.round(f)); front = Math.max(front, f); back = Math.max(back, ax / d.ppu); top = Math.max(top, ay / d.ppu); low = Math.min(low, (ay - H) / d.ppu); }
+    o += `  ${n.padEnd(10)} box ${h.box.join(',').padEnd(18)} drawn front ${front.toFixed(0)} back ${back.toFixed(0)} top ${top.toFixed(0)} low ${low.toFixed(0)}  over ${(h.box[1] - front).toFixed(0)}  ${at.join(' ')}\n`; } } writeFileSync('/tmp/reach.txt', o); });

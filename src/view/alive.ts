@@ -6,7 +6,7 @@ import { BLEND, quad, texture, VERT } from './atlas';
 export type Ink = 'arctic' | 'mine' | 'cafe';
 const NOISE = `float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); } float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }`;
 // windows with somebody walking behind them: x0 y0 x1 y1, height of the floor inside
-const ROOMS: Record<Ink, number[][]> = { arctic: [[246, 70, 288, 98, 20], [881, 38, 913, 63, -14], [922, 38, 938, 64, -14]], mine: [], cafe: [[1368, 6, 1420, 78, 4]] };
+const ROOMS: Record<Ink, number[][]> = { arctic: [[246, 70, 288, 98, 20], [881, 38, 913, 63, -14], [922, 38, 938, 64, -14]], mine: [], cafe: [] };
 export const inkFrag = (id: Ink) => `uniform sampler2D map, uMask, uFolk; uniform float uX, uW, uTime, uGain; uniform vec4 uL[8]; uniform vec3 uC[8]; varying vec2 vUv; varying vec2 vW; ${NOISE}
 vec3 tx(vec2 w){ return texture2D(map, clamp(vec2((w.x - uX) / uW, (w.y + 150.) / 390.), vec2(.0004), vec2(.9996))).rgb; }
 float person(vec2 p, float s, float went, float who, float dir){ vec2 q = vec2(p.x * dir, p.y) / s * 174.; q += vec2(72., 8.); if (q.x < 2. || q.x > 142. || q.y < 1. || q.y > 191.) return 0.; float f = floor(mod(went / (s * .86) * 12., 12.)); return smoothstep(.35, .65, texture2D(uFolk, vec2((f * 144. + q.x) / 1728., (1. - who) * .5 + q.y / 384.)).r); }

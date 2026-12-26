@@ -81,8 +81,8 @@ describe('ready for online play', () => {
     }
   });
   it('a rollback of 8 ticks fits easily in a frame', () => {
-    const m = six(5); for (let i = 0; i < 300; i++) step(m, {});
-    const t0 = performance.now(); for (let k = 0; k < 200; k++) { const c = cloneMatch(m); for (let i = 0; i < 8; i++) step(c, {}); }
+    const m = six(5); for (let i = 0; i < 300; i++) step(m, {}); for (const f of m.fighters) f.cpu = false; // online everybody is a person
+    const t0 = performance.now(); for (let k = 0; k < 200; k++) { const c = cloneMatch(m); for (let i = 0; i < 8; i++) step(c, { 1: (i * 7 + k) & 127, 2: (i * 5 + k) & 127, 3: (k * 3) & 127, 4: (k * 11 + i) & 127 }); }
     const ms = (performance.now() - t0) / 200; console.log('rollback ms', ms.toFixed(2)); expect(ms).toBeLessThan(8);
   });
 });

@@ -1,7 +1,8 @@
 import { Btn, Fighter, Match } from './types';
 import { CHARACTERS, SHOTS } from './moves';
-import { random } from './sim';
+import { ballOf, random } from './sim';
 import { exitAt, STAGES } from './stage';
+import { clever, type Skill } from './brain';
 
 // What the computer likes to do: keys, distance from and to, depth, MP it wants, chance per tick
 type Habit = [input: string, near: number, far: number, depth: number, mp: number, chance: number, when?: (f: Fighter, foe: Fighter, m: Match) => boolean];
@@ -11,7 +12,7 @@ const HABITS: Record<string, Habit[]> = {
   keenban: [['DFA', 80, 210, 14, 30, 0.02, low]],
   keenhunt: [['DFJ', 120, 300, 46, 60, 0.02, low]],
   keenthai: [['DUA', 0, 66, 16, 50, 0.08, up(20)], ['DUA', 0, 62, 15, 50, 0.01, low], ['DFJ', 105, 230, 15, 60, 0.022, low]],
-  keentitan: [['DUA', 0, 80, 18, 50, 0.12, up(20)], ['DUA', 0, 72, 16, 110, 0.01, low], ['DVA', 0, 72, 15, 80, 0.045, low], ['DFA', 120, 340, 12, 50, 0.03, low], ['DFJ', 130, 330, 34, 60, 0.026, low], ['DUJ', 110, 290, 16, 70, 0.02, low]],
+  keentitan: [['A', 0, 420, 60, 0, 0.35, (f, _, m) => !!ballOf(m, f, true)], ['DVJ', 70, 420, 60, 20, 0.05, (f, _, m) => !!ballOf(m, f, false)], ['DUA', 0, 80, 18, 50, 0.12, up(20)], ['DUA', 0, 72, 16, 110, 0.01, low], ['DVA', 0, 72, 15, 80, 0.045, low], ['DFA', 120, 340, 12, 50, 0.03, low], ['DFJ', 130, 330, 34, 60, 0.026, low], ['DUJ', 110, 290, 16, 70, 0.02, low]],
   keenbear: [['DVA', 0, 66, 15, 60, 0.07, low], ['DFA', 90, 230, 15, 40, 0.022, low]],
   ironhide: [['DUA', 0, 82, 20, 50, 0.1, up(20)], ['DUA', 0, 82, 18, 50, 0.012, low], ['DVA', 0, 80, 34, 90, 0.012], ['DFJ', 130, 290, 16, 60, 0.035], ['DFA', 130, 340, 60, 70, 0.022]],
   urrbot: [['DUA', 0, 72, 18, 50, 0.1, up(20)], ['DUA', 0, 68, 16, 50, 0.012, low], ['DFJ', 60, 250, 18, 90, 0.028, low], ['DFA', 120, 340, 14, 50, 0.03]],
@@ -37,8 +38,8 @@ const HABITS: Record<string, Habit[]> = {
  *  a better one reads more of them, uses every opening and carries on only when he hits. */
 const keys = (input: string, toward: number) => { const k = { D: Btn.defend, F: toward, U: Btn.up, V: Btn.down, A: Btn.attack, J: Btn.jump } as Record<string, number>; return [...input].map(c => k[c]); };
 const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', craggex: 'DUJ', briefkees: 'DVA', godschalk: 'DFJ', keenbear: 'DVA', keentitan: 'DVA' }; // a guard does not help against these
-interface Head { react: number; guard: number; wary: number; punish: number; string: number; special: number }
-const GRUNT: Head = { react: 8, guard: 0.45, wary: 0.05, punish: 0.1, string: 0.5, special: 0 }, HERO: Head = { react: 5, guard: 0.75, wary: 0.2, punish: 0.3, string: 0.85, special: 0.3 }, CHIEF: Head = { react: 5, guard: 0.8, wary: 0.22, punish: 0.42, string: 0.92, special: 0.55 }, RAGING: Head = { react: 4, guard: 0.85, wary: 0.22, punish: 0.6, string: 0.95, special: 0.75 };
+interface Head { react: number; guard: number; wary: number; punish: number; string: number; special: number; mind?: Skill }
+const GRUNT: Head = { react: 8, guard: 0.45, wary: 0.05, punish: 0.1, string: 0.5, special: 0 }, HERO: Head = { react: 5, guard: 0.75, wary: 0.2, punish: 0.3, string: 0.85, special: 0.3, mind: { react: 5, slip: 3, combo: 0.95, guard: 0.6 } }, CHIEF: Head = { react: 5, guard: 0.8, wary: 0.22, punish: 0.42, string: 0.92, special: 0.55, mind: { react: 5, slip: 3, combo: 0.95, guard: 0.6 } }, RAGING: Head = { react: 4, guard: 0.85, wary: 0.22, punish: 0.6, string: 0.95, special: 0.75, mind: { react: 4, slip: 2, combo: 1, guard: 0.5 } };
 const headOf = (f: Fighter) => { const c = CHARACTERS[f.char]; return c.boss ? f.rage > 1 ? RAGING : CHIEF : c.grunt || f.summon ? GRUNT : HERO; };
 const lastHit = (o: Fighter) => { const v = CHARACTERS[o.char].moves[o.move]; return v ? Math.max(0, ...v.hits.map(h => h.to), ...(v.shots ?? []).map(s => s.at)) : 0; };
 /** He has swung and cannot take it back yet, or he is reeling. */
@@ -108,6 +109,7 @@ function decide(m: Match, f: Fighter): number {
     f.ai.seenT = peril.t;
   } else f.ai.plan = 0;
 
+  if (head.mind && !waiting) { const b = clever(m, f, foe, head.mind, !!peril, !!peril && f.ai.plan > 0 && m.tick === f.ai.at, () => random(m)); if (b !== null) return b; }
   if (f.state === 'hurt' || f.state === 'getup') { // the next blow is coming: hold the guard, so that it is up the moment he can move
     if (f.t <= 1) f.ai.cover = ax < 130 && az < 30 && chance(head.guard);
     return f.ai.cover && f.t > 2 ? Btn.defend | (f.face * dx < 0 ? toward : 0) : 0;
@@ -159,6 +161,10 @@ function decide(m: Match, f: Fighter): number {
   if ((f.char === 'briefkees' || f.char === 'j4jc3') && f.state === 'move') {
     if (f.move === (f.char === 'briefkees' ? 'overhead' : 'slash3')) return f.landed && f.t > 8 && m.tick % 3 === 0 && chance(f.char === 'briefkees' ? 0.75 : 0.35) ? Btn.jump : 0;
     if (f.move === 'follow' || f.move === 'air1') return m.tick % 3 === 0 && ax < 110 && chance(0.6) ? Btn.attack : 0;
+  }
+  if (CHARACTERS[f.char].boss && f.state === 'move') { // up after whoever the launcher has sent there
+    if (CHARACTERS[f.char].moves[f.move].chase) { if (f.landed && f.t > 8 && foe.y > 0 && ax < 95 && m.tick % 3 === 0 && chance(head.string * 0.45)) return Btn.jump; if (f.move !== 'flip') return 0; }
+    if (f.move === 'follow' || f.move === 'air1') return m.tick % 3 === 0 && ax < 110 && chance(0.55) ? Btn.attack : 0;
   }
   if (f.state === 'move' && f.move === 'landslide') return f.landed && f.t > 9 && foe.y > 0 && ax < 80 && m.tick % 3 === 0 && chance(0.5) ? Btn.attack : 0;
   if (f.char === 'kries' && f.state === 'move') {

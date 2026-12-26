@@ -435,6 +435,8 @@ IRON={
  'thrust':('thrust',[20,21,22,23,24,25,26,28,30,36,24,20],'cell','ground'),
  'slam':('s5',[4,7,10,14,20,26,28,30,38,40,43,47,52,55],'cell','ground'),
  'roar':('s7',[4,8,11,14,18,24,32,40,48,55],'cell','ground'),
+ 'punch':('fist',[10,12,14,16,18,24,38,40,43,49],'cell','ground'),
+ 'cleave':('airdown',[11,13,14,15,16,17],'mid','body'),
 }
 URRBOT={
  'idle':('guardk', [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48], 'cell', 'ground'),
@@ -460,6 +462,9 @@ URRBOT={
  'ball':('ball', [5, 8, 12, 16, 18, 19, 20, 21, 22, 23, 28, 40, 46, 49], 'cell', 'ground'),
  'slam':('icicle', [8, 10, 12, 14, 18, 19, 20, 21, 22, 30, 44, 46, 49, 51], 'cell', 'ground'),
  'upper':('upper', [12, 16, 25, 26, 27, 28, 32, 45, 47, 49], 'cell', 'ground'),
+ 'sweep':('sweep', [14, 16, 19, 21, 23, 25, 27, 31, 36, 40], 'cell', 'ground'),
+ 'palms':('palms', [16, 19, 21, 23, 27, 34, 43, 46], 'cell', 'ground'),
+ 'slamair':('airdown', [8, 10, 13, 14, 15, 17, 18], 'mid', 'body'),
 }
 DSS={
  'idle':('guardk', [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48], 'cell', 'ground'),
@@ -486,6 +491,9 @@ DSS={
  'dip':('flip', [16, 20, 22, 24], 'cell', 'ground'),
  'flip':('flip', [25, 26, 27, 28, 29, 30, 31, 38, 39, 40, 42, 44, 46], 'mid', 'body'),
  'kicks':('kicks', [6, 8, 9, 13, 14, 16, 19, 21, 24, 25, 28, 31, 32, 33, 35, 36, 38, 40, 42], 'cell', 'ground'),
+ 'kneeup':('kneeup', [4, 6, 7, 8, 9, 11, 14, 18, 20], 'cell', 'ground'),
+ 'spinback':('spinback', [14, 17, 19, 21, 23, 28, 33, 35, 37, 42], 'cell', 'ground'),
+ 'airkick':('airdown', [13, 14, 15, 16, 18, 20, 21], 'mid', 'body'),
 }
 BENNIWR={
  'idle':('guardk', [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48], 'cell', 'ground'),
@@ -513,6 +521,9 @@ BENNIWR={
  'dip':('dragon', [14, 18, 22], 'cell', 'ground'),
  'dragon':('dragon', [23, 24, 25, 26, 34, 50, 51], 'mid', 'body'),
  'beam':('beam', [10, 12, 13, 14, 16, 22, 28, 36, 37, 39, 40, 46, 54], 'cell', 'ground'),
+ 'elbow':('elbow', [14, 16, 18, 21, 29, 36, 40], 'cell', 'ground'),
+ 'wheel':('wheel', [12, 15, 17, 19, 21, 24, 26, 28, 31, 35, 40], 'cell', 'ground'),
+ 'airfist':('airdown', [1, 4, 7, 9, 11, 14, 17], 'mid', 'body'),
 }
 EISOMARTO={
  'idle':('guardk', [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48], 'cell', 'ground'),
@@ -540,6 +551,9 @@ EISOMARTO={
  'toss':('toss', [12, 15, 17, 18, 20, 22, 30, 42, 45], 'cell', 'ground'),
  'dip':('rise', [18, 22, 25], 'cell', 'ground'),
  'spin':('rise', [26, 27, 28, 29, 30, 32, 34, 36, 38, 39, 41, 43, 45], 'mid', 'body'),
+ 'cut':('cut', [9, 12, 13, 14, 15, 16, 18, 24, 30, 33, 36], 'cell', 'ground'),
+ 'blast':('blast', [20, 22, 23, 24, 26, 28, 36, 42, 45], 'cell', 'ground'),
+ 'spinair':('airspin', [7, 8, 9, 10, 11, 12, 13, 14, 16], 'mid', 'body'),
 }
 KBAN={                                                                                    # the KeeN clan of stage 2
  'idle':('guardk',range(4,50,4),'cell','ground'),
@@ -656,10 +670,12 @@ KTITAN={                                                                        
  'shot':('shot',[3,5,9,11,13,15,16,17,20,26,30,32,34],'cell','ground'),
  'flick':('trick',[4,6,10,11,12,13,14,15,16,17],'cell','ground'),
  'dip':('bicycle',[4,8,9],'cell','ground'),
- 'bicycle':('bicycle',[10,12,14,15,16,17,18,20,24,30,36,37,38],'mid','body'),
  'volley':('volley',[15,17,18,20,22,30,38,41],'mid','body'),
- 'seize':('seize',[12,14,16,22,26,28,29,30,31,32,36],'cell','ground'),
  'pound':('pound',[15,17,18,19,22,25,27,29,30,31,36,41],'cell','ground'),
+ 'grab':('reach',[8,11,14,16,17,20,29,41,44,50],'cell','ground'),
+ 'over':('overhead',[0,6,11,14,17,20,23,26,30,40],'mid','body'),
+ 'rollout':('backfall',[28,30,32,34,36,38,40,42,43,45],'mid','body'),
+ 'airsmash':('airdown',[6,8,10,11,12,13,14,17],'mid','body'),
 }
 BOSSES={'urrbot':(URRBOT,'raw/u',14,1.05),'dss':(DSS,'raw/d',12,1.05),'benniwr':(BENNIWR,'raw/w',12,1.05),'eisomarto':(EISOMARTO,'raw/o',12,1.07)}
 CFG={**BOSSES,'keentitan':(KTITAN,'raw/ti',0,1),'keenban':(KBAN,'raw/kb',22,1),'keenhunt':(KHUNT,'raw/kh',9,1),'keenthai':(KTHAI,'raw/kt',22,1),'keenbear':(KBEAR,'raw/kw',18,1),'ironhide':(IRON,'raw/ih',0,1),'evsfan':(EVSFAN,'raw/ef',0,1),'evshunt':(EVSHUNT,'raw/eh',0,1),'nox':(NOX,'raw/b',30,1),'kries':(KRIES,'raw/k',15,1),'mathilde':(MATHILDE,'raw/m',34,.85),'cod1eh':(COD1EH,'raw/c',37,1),'j4jc3':(J4JC3,'raw/j',39,5.28/6.25),'godschalk':(GODSCHALK,'raw/g',35,1),'sjo':(SJO,'raw/s',30,1),'jeth':(JETH,'raw/t',34,1),'briefkees':(BRIEFKEES,'raw/bk',9,1.016),'iamkaos':(IAMKAOS,'raw/ka',0,1.03),'cragg':(CRAGG,'raw/ch',33,1.15),'craggex':(CRAGGEX,'raw/cx',33,1.09)}
@@ -679,8 +695,8 @@ def body(f):
     m=(f[...,3]>170).astype('uint8') if WHO=='sjo' or BOSS else ((f[...,3]>170)&((f[...,:3].max(2)<165) if OLD else (f[...,:3].min(2)<140))).astype('uint8'); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((9,9),'uint8'))
     n,l,s,_=cv2.connectedComponentsWithStats(m); return l==1+np.argmax(s[1:,4])
 items=[]; meta={}; same={}
-BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {'swing2':5.28*.74,'straight':5.28*.74} if WHO=='briefkees' else dict.fromkeys(('jump','knock','swing','airs','ball','totem','disc','bubble'),5.28*.8) if WHO=='iamkaos' else {}      # sheets in another scale: px a unit, feet where the clip says
-N0,F0=dict(NAT),dict(FOOT)
+BIG={'knee':9.05,'airpunch':9.05,'axekick':9.05,'launcher':5.62,'firzen':5.62} if WHO=='kries' else {'swing2':5.28*.74,'straight':5.28*.74} if WHO=='briefkees' else dict.fromkeys(('jump','knock','swing','airs','ball','totem','disc','bubble'),5.28*.8) if WHO=='iamkaos' else {'blast':5.28*1.727} if WHO=='eisomarto' else {'airdown':5.28*1.3} if WHO=='benniwr' else {'airdown':5.9*1.08} if WHO=='ironhide' else {'reach':5.28*1.555,'airdown':5.28*1.38,'overhead':5.28*.68,'backfall':5.28*.68} if WHO=='keentitan' else {}      # sheets in another scale: px a unit, feet where the clip says
+N0,F0=dict(NAT),dict(FOOT); MIDDLE={'reach':411,'blast':386}                                   # sheets that came out larger: where his middle is
 for clip,(sh,fr,ax,ay) in C.items():
     if not os.path.exists(f'{DIR}/{sh}.png'): print('MISSING',sh); continue
     im,at=sheet(sh); L=[]
@@ -742,7 +758,7 @@ for clip,(sh,fr,ax,ay) in C.items():
         if (not EVS or WHO=='ironhide') and sh not in BIG: f[...,3]=(f[...,3]*e).astype('uint8')   # nothing ends in a hard cut
         bot=np.percentile(ys,99.8); foot=xs[ys>bot-N*.05]; L.append([f,N,xs.mean(),(foot.min()+foot.max())/2,bot])
     for i,(f,N,mid,feet,bot) in enumerate(L):
-        q=N/2 if WHO!='ironhide' else N*.433; x={'cell':q,'mid':mid,'feet':feet,'clip':np.mean([l[2] for l in L]),'blend':L[0][2]+(q-L[0][2])*min(1,i/6)}[ax]
+        q=N/2 if WHO!='ironhide' else N*.433; q=MIDDLE.get(C[clip][0],q); x={'cell':q,'mid':mid,'feet':feet,'clip':np.mean([l[2] for l in L]),'blend':L[0][2]+(q-L[0][2])*min(1,i/6)}[ax]
         y=FOOT[N] if ay=='ground' else bot
         if clip=='rising' and fr[i]<11: y=FOOT[N]
         a=f[...,3]; ys,xs=np.where(a>8); x0,x1,y0,y1=max(0,xs.min()-4),min(N,xs.max()+5),max(0,ys.min()-4),min(N,ys.max()+5)
