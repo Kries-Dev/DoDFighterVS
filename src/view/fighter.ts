@@ -26,6 +26,8 @@ export class FighterView {
     this.snap(f); this.snap(f);
   }
   snap(f: Fighter) { this.from = this.to; this.to = { x: f.x, y: f.y, z: f.z }; }
+  /** On his way out of the level: how, and for how many ticks already. */
+  leaving: { how: 'up' | 'down' | 'on'; t: number } | null = null;
   hit(power: number) { this.flash = 1; this.shake = Math.min(1.6, 0.6 + power * 0.5); }
   update(f: Fighter, part: number, dt: number, time: number, street: Place, glow: { x: number; c: THREE.Vector3 } | null, by?: Fighter) {
     const p = this.pos, k = f.freeze > 0 ? 1 : part; p.x = lerp(this.from.x, this.to.x, k); p.y = lerp(this.from.y, this.to.y, k); p.z = lerp(this.from.z, this.to.z, k);
@@ -51,7 +53,13 @@ export class FighterView {
     if (sh) { const q = depthScale(sh.z), left = SHADOW_TICKS - sh.t, a = Math.min(1, sh.t / 3) * Math.min(1, left / 16); this.shade.set('idle', (time * 6) % 12, sh.x, ground(sh.z), sh.face, q); this.shade.mesh.renderOrder = 99 + sh.z; this.shade.u.uAlpha.value = a * (0.9 + 0.06 * Math.sin(time * 23)); this.shade.u.uRim.value.set(0.5, 0.9, 2.2); this.shade.u.uFlash.value = 0.8; }
     const flicker = (f.char === 'kries' && f.state === 'roll' && f.t > 1 && f.t < 11) || (f.state === 'move' && f.move === 'behind' && f.t > 8 && f.t < 15);
     if (f.summon) { u.uFlash.value = Math.max(u.uFlash.value, 0.34 + 0.08 * Math.sin(time * 9)); u.uFlashColor.value.set(0.75, 0.3, 0.6); } u.uAlpha.value = flicker ? 0.12 : blink; m.uAlpha.value = (flicker ? 0.05 : 0.62) * street.wet;
-    const gone = f.state === 'dead' && f.t > 75; this.body.mesh.visible = this.mirror.mesh.visible = !gone || Math.floor(time * 14) % 2 === 0 && f.t < 105;
+    const gone = f.state === 'dead' && f.t > 75; this.body.mesh.visible = this.mirror.mesh.visible = !gone || Math.floor(time * 14) % 2 === 0 && f.t < 105; if (this.leaving && f.hp > 0) this.leave(f, time);
+  }
+  /** Walks through the door, drops into the hole or runs out of the picture. */
+  private leave(f: Fighter, time: number) {
+    const { how, t } = this.leaving!, p = this.pos, ds = depthScale(p.z), a = how === 'up' ? 1 - (t - 14) / 12 : how === 'down' ? 1 - (t - 7) / 8 : 1, clip: [string, number] = how === 'down' ? ['fly', Math.min(3, t / 4)] : how === 'up' ? ['walk', (t * 0.62) % 14] : ['run', (t * 0.8) % 12];
+    const x = p.x + (how === 'on' ? t * 9 : 0), y = ground(p.z) + (how === 'up' ? Math.min(26, t * 1.5) : how === 'down' ? 3 * t - 0.42 * t * t : 0), s = ds * this.size * (how === 'up' ? 1 - Math.min(0.2, t * 0.009) : how === 'down' ? 1 - Math.min(0.45, t * 0.03) : 1);
+    this.body.set(clip[0], clip[1], x, y, how === 'on' ? 1 : f.face, s); this.body.u.uAlpha.value = Math.max(0, Math.min(1, a)); this.body.mesh.visible = a > 0; this.mirror.mesh.visible = false; for (const g of this.ghosts) g.mesh.visible = false; void time;
   }
   dispose() { for (const s of [this.body, this.mirror, this.shade, ...this.ghosts]) { this.scene.remove(s.mesh); s.mat.dispose(); } }
 }

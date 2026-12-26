@@ -1,6 +1,7 @@
 import { Btn, Fighter, Match } from './types';
 import { CHARACTERS, SHOTS } from './moves';
 import { random } from './sim';
+import { exitAt, STAGES } from './stage';
 
 // What the computer likes to do: keys, distance from and to, depth, MP it wants, chance per tick
 type Habit = [input: string, near: number, far: number, depth: number, mp: number, chance: number, when?: (f: Fighter, foe: Fighter, m: Match) => boolean];
@@ -69,6 +70,10 @@ export function think(m: Match, f: Fighter): number {
 function decide(m: Match, f: Fighter): number {
   if (f.hp <= 0) return 0;
   if (m.tick < 40 || m.winner !== -1) return 0;
+  if (m.stage?.open && f.team === 0) { // the level is won: he goes where somebody already stands, or takes the first way
+    const all = STAGES[m.stage.n].exits!, by = m.fighters.filter(o => o !== f && o.team === 0 && !o.summon && !o.cpu && o.hp > 0), i = Math.max(0, ...by.map(o => exitAt(m.stage!.n, o))), e = all[i]; if (by.length && exitAt(m.stage.n, by[0]) < 0) return 0;
+    if (exitAt(m.stage.n, f) === i) return 0; const dx = e.x - f.x, dz = e.z - f.z; return (Math.abs(dx) > 12 ? (dx > 0 ? Btn.right : Btn.left) : 0) | (Math.abs(dz) > (e.how === 'up' ? 1 : 6) && e.how !== 'on' ? (dz > 0 ? Btn.down : Btn.up) : 0);
+  }
   // finish a queued special: each step held one tick, one tick apart
   const queue = f.ai.buttons;
   if (queue) {

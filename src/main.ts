@@ -37,7 +37,8 @@ import bfxData from './assets/hd/bfx.json';
 import gfxData from './assets/hd/gfx.json';
 import { createMatch, createStage, practice, toMiddle, Entry, step } from './sim/sim';
 import { CHARACTERS, HEROES } from './sim/moves';
-import { actOf, startOf, STAGES } from './sim/stage';
+import { actOf, onward, startOf, STAGES } from './sim/stage';
+import { Ways } from './view/ways';
 import { Btn, GameEvent, Match, TICK_RATE } from './sim/types';
 import { Effects } from './view/fx';
 import { FighterView } from './view/fighter';
@@ -49,7 +50,7 @@ import { Fort } from './view/fort';
 import { ARENAS, Scene } from './view/scenes';
 import { Hud } from './hud';
 import { Room } from './net/room';
-import { Menu, drill, pads } from './menu';
+import { Menu, reached, drill, pads } from './menu';
 import { Coach } from './combos';
 import { Account } from './account/account';
 import { Recorder } from './account/record';
@@ -111,7 +112,8 @@ async function start(entries: Entry[] | null, train = false, net: Room | null = 
   if (entries) demo = [{ ...entries[0], cpu: true }, { char: HEROES.find(c => c !== entries[0].char)!, ...entries.find(e => e.team === 1), team: 1, cpu: true }];
   const next = entries ?? demo; for (const v of views) v.dispose(); views = []; fx.reset();
   try { await gather([...next.map(e => e.char), ...(STAGES[stage]?.waves.flatMap(w => [...w.one, ...w.each]) ?? [])], where); } catch (e) { $('#load').innerHTML = '<div class="logo"></div><p>The drawings could not be loaded. Check the connection and reload.</p>'; throw e; }
-  busy = false; playing = !!entries; lineup = next; paused = false; endShown = false;
+  try { await ways.ready(stage); } catch { /* it breaks open without a picture */ }
+  busy = false; playing = !!entries; lineup = next; paused = false; endShown = false; chosen = false; ways.clear();
   input.clear();
   { const seed = (Math.random() * 4294967295) >>> 0; match = STAGES[stage] ? createStage(lineup, seed, stage) : createMatch(lineup, seed); }
   if (net?.game) match = net.game.match;
@@ -162,9 +164,10 @@ const input = new Input(e => {
 });
 const over = () => (room?.ranked ? endShown : match.winner !== -1 && match.tick > match.overAt + 60);
 /** Once more with the same fighters; online only the host decides. */
-const goesOn = () => !!match.stage && match.winner === 0 && !!nextPart(match.stage.n); // a stage is one road: 1-1 leads to 1-2 by itself
-const nextPart = (n: number) => STAGES[n + 1] && actOf(n + 1) === actOf(n) ? STAGES[n + 1] : null; // what comes after this part
-const afterwards = (n: number) => match.winner === 0 ? (n + 1) % STAGES.length : startOf(actOf(n));
+let ways: Ways, chosen = false;
+const goesOn = () => !!match.stage && match.winner === 0 && !!nextPart(match.stage.n, match.stage.way); // a stage leads on by itself: 1-1 to 1-2, and from stage 2 on to wherever they went
+const nextPart = (n: number, way = -1) => STAGES[onward(n, way)] ?? null; // what comes after this part
+const afterwards = (n: number) => { const to = onward(n, match.stage!.way), act = actOf(n); return match.winner !== 0 ? startOf(act) : to >= 0 ? to : Math.max(0, startOf(act + 1)); };
 function again() { if (room?.ranked) { if (endShown) leaveRoom(); return; } if (inRoom()) { if (room!.host && !menus.open) { if (match.stage) room!.setStage(afterwards(match.stage.n)); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n < 0 ? n : afterwards(n)); } }
 input.active = () => playing && !menus.open;
 const menus = new Menu(input, { account, fight: (e, train, stage, where) => { sound.unlock(); start(e, train, null, stage, where); }, resume,
@@ -227,7 +230,7 @@ function tick(): boolean {
       place.excite(e.kind === 'hit' ? 0.4 : 1); if (match.fighters[i].team && !match.fighters[i].summon) hud.blow(match, e.who, time); const n = (combos.get(e.who) ?? 0) + (e.kind === 'wall' ? 0 : 1); combos.set(e.who, n);
       const side = 1 - match.fighters[i].team; if (playing && (n > 1 || e.kind === 'wall')) { comboText[side] = (n > 1 ? `<b>${n}</b><span>hits</span>` : '') + (e.kind === 'wall' ? ' <u>Wall bounce!</u>' : ''); comboUntil[side] = time + 1.3; }
     }
-    if (e.kind === 'ko' && match.stage && playing && i >= 0 && match.fighters[i].team === 0 && !match.fighters[i].summon && match.fighters.some(f => f.team === 0 && f.hp > 0 && !f.summon)) { const n = nextPart(match.stage.n), me = slots.length === 1 && slots[0] === e.who; note(`${me ? 'You are' : CHARACTERS[match.fighters[i].char].name + ' is'} down${n ? `, back in ${n.name}` : ''}`); }
+    if (e.kind === 'ko' && match.stage && playing && i >= 0 && match.fighters[i].team === 0 && !match.fighters[i].summon && match.fighters.some(f => f.team === 0 && f.hp > 0 && !f.summon)) { const n = nextPart(match.stage.n), me = slots.length === 1 && slots[0] === e.who; note(`${me ? 'You are' : CHARACTERS[match.fighters[i].char].name + ' is'} down${n ? `, back in ${STAGES[match.stage.n].exits ? 'the next part' : n.name}` : ''}`); }
     if (e.kind === 'ko') { slow = room || (match.stage && match.winner === -1) ? 0 : 0.9; place.excite(1.6); }
     if (playing) sound.play(e, match.fighters[i], (e.x - cam.x) / 400);
   }
@@ -262,22 +265,25 @@ function advance(real: number, render = true) {
   sound.mood = !playing ? 0.6 : paused ? 0.35 : 1;
   slow = Math.max(0, slow - real); const dt = paused ? 0 : real * PACE * (inRoom() && playing ? room!.pace : 1) * (slow > 0 ? 0.35 : 1); time += dt; accumulator += dt * TICK_RATE;
   while (accumulator >= 1) { if (!tick()) { accumulator = 1; break; } accumulator--; }
+  const st = match.stage, way = st && st.way >= 0 ? STAGES[st.n].exits![st.way] : null; match.fighters.forEach((f, i) => { views[i].leaving = way && f.team === 0 ? { how: way.how, t: match.tick + accumulator - match.overAt } : null; });
+  if (st?.open && !chosen) { chosen = true; if (playing) { say(`${STAGES[st.n].name} clear`, false, '', slots.length > 1 || (inRoom() && match.fighters.filter(f => f.team === 0 && !f.summon).length > 1) ? 'Take the same way together' : 'Choose your way'); } }
   match.fighters.forEach((f, i) => views[i].update(f, accumulator, dt, time, place, fx.glow, f.state === 'held' ? match.fighters.find(o => o.hold === f.id) : undefined));
   fx.sync(match, accumulator, time, dt, id => views[match.fighters.findIndex(f => f.id === id)].pos); fx.update(dt);
-  place.update(aim(real), time, dt, match); drawHud(dt);
+  const eye = aim(real); place.update(eye, time, dt, match); ways.update(match, time, eye); drawHud(dt);
   if (playing && room?.ranked) {
     // here the referee has the last word, not this browser
     const o = room.outcome; if (o && !endShown && (o.why !== 'fight' || (match.winner !== -1 && match.tick > match.overAt + 45))) {
       endShown = true; const done = recorder.end(match), team = match.fighters.find(f => f.id === slots[0])?.team, me = o.who.find(w => w.seat === room!.seat), by = me ? me.to - me.from : 0; if (done) account.add(done);
       say(o.why === 'off' ? 'No match' : o.winner === -2 ? 'Draw' : o.winner === team ? 'You win' : 'You lose', true, o.why === 'left' ? 'Nobody left on the other side' : o.why === 'off' ? 'Somebody could not load it' : '', me && o.why !== 'off' ? `${me.to} points, ${by >= 0 ? '+' : ''}${by}. ${coarse ? 'Tap' : 'Enter'} to go on` : `${coarse ? 'Tap' : 'Enter'} to go on`);
     }
-  } else if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) {
+  } else if (match.winner !== -1 && match.tick > match.overAt + 45 && !endShown) { // after a way out the picture is dark by now
     endShown = true; const done = playing && recorder.end(match); if (done) account.add(done);
-    const on = !match.stage ? 'to go again' : match.winner === 0 ? (match.stage.n < STAGES.length - 1 ? `for stage ${actOf(match.stage.n + 1)}` : 'to start over') : `to start again at ${STAGES[startOf(actOf(match.stage.n))].name}`, next = goesOn() ? `Next: ${STAGES[match.stage!.n + 1].name} ${STAGES[match.stage!.n + 1].title}` : room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
-    if (playing) say(match.stage ? (match.winner === 0 ? (STAGES[match.stage.n].id === 'hall' ? 'The fortress is yours' : `${STAGES[match.stage.n].name} clear`) : 'Game over') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, '', next);
+    const on = !match.stage ? 'to go again' : match.winner === 0 ? (startOf(actOf(match.stage.n) + 1) > 0 ? `for stage ${actOf(match.stage.n) + 1}` : 'to start over') : `to start again at ${STAGES[startOf(actOf(match.stage.n))].name}`, next = goesOn() ? (q => `Next: ${q.name} ${q.title}`)(nextPart(match.stage!.n, match.stage!.way)!) : room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
+    if (playing) say(match.stage ? (match.winner === 0 ? (STAGES[match.stage.n].id === 'hall' ? 'The fortress is yours' : `${STAGES[match.stage.n].name} clear`) : 'Game over') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, match.stage && match.stage.way >= 0 && !goesOn() ? 'What lies behind it is still being built' : '', next);
+    if (playing && match.stage && match.winner === 0) reached(match.stage.n + 1);
   }
   if (!playing && match.winner !== -1 && match.tick > match.overAt + 120) restartDemo();
-  if (playing && !paused && goesOn() && match.tick > match.overAt + 130) again();
+  if (playing && !paused && goesOn() && match.tick > match.overAt + (match.stage!.way >= 0 ? 85 : 130)) again();
   if (render) composer.render(dt);
 }
 
@@ -286,7 +292,7 @@ function advance(real: number, render = true) {
     // the full-size drawings only where the screen can show them
     const half = coarse || Math.min(screen.width, screen.height) * devicePixelRatio < 1000 || renderer.capabilities.maxTextureSize < 4096 ? 0.5 : 1;
     loading.total = 8; loading.onStep = () => { const p = Math.min(100, Math.round((loading.done / loading.total) * 100)); $('#load b').style.width = p + '%'; };
-    const effects = await atlas(fxData, ['art/fx.webp'], 1, half), dark = await atlas(kfxData, ['art/kfx.webp'], 1, half); await street.load(effects, half); scene.add(street.group); fx = new Effects(effects, dark); scene.add(fx.group);
+    const effects = await atlas(fxData, ['art/fx.webp'], 1, half), dark = await atlas(kfxData, ['art/kfx.webp'], 1, half); await street.load(effects, half); scene.add(street.group); ways = new Ways(scene); fx = new Effects(effects, dark); scene.add(fx.group);
     for (const a of [effects, dark]) for (const t of a.tex) renderer.initTexture(t);
   } catch (e) { $('#load').textContent = 'The game could not start. Try another browser.'; throw e; }
   resize(); await start(null); sound.settled(); account.open(); { const on = () => { if (menus.invited) menus.online(); else menus.show(false); }; if (!sound.awake && location.hash !== '#test') menus.title(on); else if (menus.invited) on(); }

@@ -14,8 +14,12 @@ export interface Stage {
   go: boolean;           // the way is open
   next: number;          // tick for the next arrival
   beaten: number;
+  open: number;          // tick at which the ways out opened, 0 while they are shut
+  way: number;           // the one that was taken, -1 before that
   food: { id: number; kind: Food; x: number; z: number; t: number }[]; // only heroes can pick it up
 }
+/** A way out of a level, once the last wave is beaten. up: through a door in the wall, down: a hole in the floor, on: past the right end. */
+export interface Exit { to: string; how: 'up' | 'down' | 'on'; x: number; z: number }
 export type Food = 'meat' | 'orange'; // health, energy
 interface Wave { gate: number; one: string[]; each: string[]; food?: Food[]; health?: number; together?: boolean } // one: for one player, each: more for every other player, health: what every boss has here instead of his own, together: they all walk in at once
 const F = 'evsfan', H = 'evshunt', I = 'ironhide', U = 'urrbot', D = 'dss', B = 'benniwr', E = 'eisomarto';
@@ -31,7 +35,7 @@ const usual = (boss: string, more: number): Wave[] => [
   { gate: 2400, one: [boss, ...mix(4 + more, H)], each: [F, H, F] },
 ];
 /** tough: how much more health the ordinary enemies have than on 1-1. */
-export const STAGES: { id: string; name: string; title: string; width: number; tough: number; waves: Wave[] }[] = [
+export const STAGES: { id: string; name: string; title: string; width: number; tough: number; exits?: Exit[]; waves: Wave[] }[] = [
   { id: 'fort', name: '1-1', title: 'Fortress Gate', width: 2400, tough: 1, waves: [
     { gate: 960, one: [F, F, H], each: [F, F], food: ['orange'] },
     { gate: 960, one: [F, H, F, F], each: [F, H], food: ['meat'] },
@@ -50,8 +54,8 @@ export const STAGES: { id: string; name: string; title: string; width: number; t
     { gate: 1680, one: mix(6), each: [H, F], food: ['meat', 'meat', 'orange'] },
     { gate: 2400, one: [E, I, U, D, B], each: [F, H], health: 500, together: true },
   ] },
-  // stage 2: the KeeN clan in the forest
-  { id: 'village', name: '2-1', title: 'Lost Village', width: 2400, tough: 1, waves: [
+  // stage 2: the KeeN clan in the forest. From here on a level can have several ways out; to: '' is a level that is not built yet
+  { id: 'village', name: '2-1', title: 'Lost Village', width: 2400, tough: 1, exits: [{ to: '', how: 'on', x: 2400, z: 95 }, { to: '', how: 'up', x: 1946, z: 0 }, { to: '', how: 'down', x: 2150, z: 132 }], waves: [
     { gate: 960, one: [KB, KH, KB], each: [KB, KH], food: ['orange', 'meat'] },
     { gate: 960, one: [KB, KT, KH], each: [KB, KT], food: ['meat'] }, // the first kickboxer
     { gate: 960, one: [KW, KB, KH], each: [KB, KB, KH], food: ['meat', 'orange'] }, // the first brawler
@@ -63,6 +67,10 @@ export const STAGES: { id: string; name: string; title: string; width: number; t
 /** Stage 1 is one road, stage 2 the next: which one a part belongs to, and where that road starts. */
 export const actOf = (n: number) => Number(STAGES[n].name[0]);
 export const startOf = (act: number) => STAGES.findIndex((_, i) => actOf(i) === act);
+/** Where a cleared part leads: through the way that was taken, or simply on. -1: the stage is over. */
+export const onward = (n: number, way = -1) => { const e = STAGES[n].exits; return e ? STAGES.findIndex(s => s.id === e[Math.max(0, way)].to) : STAGES[n + 1] && actOf(n + 1) === actOf(n) ? n + 1 : -1; };
+/** Which way somebody stands in. */
+export const exitAt = (n: number, f: { x: number; y: number; z: number }) => (STAGES[n].exits ?? []).findIndex(e => e.how === 'on' ? f.x > STAGES[n].width - 60 : e.how === 'up' ? Math.abs(f.x - e.x) < 34 && f.z < 6 : f.y <= 4 && Math.abs(f.x - e.x) < 36 && Math.abs(f.z - e.z) < 15);
 export const ACTS = [...new Set(STAGES.map((_, i) => actOf(i)))];
 export const MEAT = 220, ORANGE = 220;
 const heroes = (m: Match) => m.fighters.filter(f => f.team === 0 && !f.summon);
@@ -75,12 +83,21 @@ function line(m: Match, s: Stage) {
   s.start = w.gate === s.gate ? 0 : s.gate + 30; s.go = s.start > 0; s.gate = w.gate; s.next = m.tick + 50;
 }
 export function enterStage(m: Match, n: number) {
-  m.width = STAGES[n].width; m.stage = { n, wave: 0, left: [], gate: STAGES[n].waves[0].gate, start: 0, go: false, next: 0, beaten: 0, food: [] };
+  m.width = STAGES[n].width; m.stage = { n, wave: 0, left: [], gate: STAGES[n].waves[0].gate, start: 0, go: false, next: 0, beaten: 0, open: 0, way: -1, food: [] };
   heroes(m).forEach((f, i, all) => { f.x = 170 - (i % 3) * 38; f.z = (m.depth * (i + 1)) / (all.length + 1); f.face = 1; }); line(m, m.stage); m.stage.next = 70;
 }
 
 /** How far a fighter may go: heroes and enemies who have arrived stay in front of the line. */
 export const wallAt = (m: Match, f: Fighter, edge: number) => !m.stage ? m.width - edge : f.x > m.stage.gate - edge + 0.5 ? m.width + 260 : m.stage.gate - edge;
+
+/** The level is won: the ways out open. Everybody who is still standing has to be in the same one, or nobody goes anywhere. */
+function ways(m: Match, s: Stage, up: Fighter[], tell: (kind: GameEvent['kind'], x: number, z: number, who: number) => void) {
+  const exits = STAGES[s.n].exits!; s.go = false;
+  if (!s.open) { s.open = m.tick; for (const e of exits) if (e.how === 'down') { tell('slam', e.x, e.z, -1); for (const f of up) if (Math.abs(f.x - e.x) < 44 && Math.abs(f.z - e.z) < 22) f.x = e.x + (f.x < e.x ? -46 : 46); } return; }
+  if (m.tick - s.open < 20) return;
+  const at = up.map(f => ['fall', 'lie', 'held', 'wall'].includes(f.state) ? -1 : exitAt(s.n, f)); if (at[0] < 0 || at.some(i => i !== at[0])) return;
+  s.way = at[0]; m.winner = 0; m.overAt = m.tick; for (const f of up) f.vx = f.vz = 0; tell('jump', exits[s.way].x, exits[s.way].z, up[0].id);
+}
 
 export function stageStep(m: Match, spawn: (char: string, x: number, z: number, face: 1 | -1) => Fighter, random: () => number, tell: (kind: GameEvent['kind'], x: number, z: number, who: number) => void) {
   const s = m.stage!, all = heroes(m), up = all.filter(f => f.hp > 0);
@@ -110,6 +127,7 @@ export function stageStep(m: Match, spawn: (char: string, x: number, z: number, 
   }
   if (!s.left.length && !foes) {
     const waves = STAGES[s.n].waves, w = waves[s.wave];
+    if (s.wave === waves.length - 1 && STAGES[s.n].exits) { ways(m, s, up, tell); return; }
     if (s.wave === waves.length - 1) { m.winner = 0; m.overAt = m.tick; s.go = false; return; }
     up.forEach((f, i) => (w.food ?? []).forEach((kind, k) => s.food.push({ id: m.nextId++, kind, x: Math.min(s.gate - 70 - k * 46, f.x + 70 + i * 30 + k * 46), z: 40 + ((i * 47 + k * 60) % 110), t: 0 })));
     s.wave++; line(m, s);
