@@ -19,14 +19,14 @@ export const MAX = 6;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PREFIX = 'dodfightervs-';
 declare const __BUILD__: string;
 export const isCode = (s: string) => new RegExp(`^[${LETTERS}]{4}$`).test(s);
-const levelOf = (v: unknown) => (Number(v) >= 0 && Number(v) <= 3 ? Math.floor(Number(v)) : 2);
+const levelOf = (v: unknown) => (Number(v) >= 0 && Number(v) <= 3 ? Math.floor(Number(v)) : 1);
 const cleanName = (s: unknown) => String(s ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) || 'Player';
 const testServer = (): PeerOptions => { const p = /[?&]peer=(\d+)/.exec(location.search); return p && location.hostname === '127.0.0.1' ? { host: '127.0.0.1', port: +p[1], path: '/' } : {}; };
 
 /** How large the sides are at least: as many as there are players, two or three. */
 export type Fill = 'even' | 'two' | 'full';
 export class Room {
-  code = ''; seat = 0; players: Guest[] = []; fill: Fill = 'even'; stage = -1; place = 'street'; level = 2; game: Rollback | null = null; playing = false; going = false;
+  code = ''; seat = 0; players: Guest[] = []; fill: Fill = 'even'; stage = -1; place = 'street'; level = 1; game: Rollback | null = null; playing = false; going = false;
   private peer!: Peer; private links = new Map<number, Link>(); private sums = new Map<number, number>(); private order: number[] = [];
   private beat = 0; private heard = new Map<number, number>(); private ahead = 0; private closed = false; private loaded = new Set<number>(); private fixedAt = 0;
   get host() { return this.seat === 0; }

@@ -47,7 +47,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const remember = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem(k) ?? ''; localStorage.setItem(k, v); } catch { /* not remembered */ } return v ?? ''; };
 /** How good the computer is, his choice (2026-12-26): kept between visits. */
 export const SKILLS = ['Beginner', 'Normal', 'Hard', 'Insane'];
-export const skill = (): number => { const n = Number(remember('dod-skill-1') || 2); return n >= 0 && n < SKILLS.length ? n : 2; };
+export const skill = (): number => { const n = Number(remember('dod-skill-1') || 1); return n >= 0 && n < SKILLS.length ? n : 1; };
 const skills = (now: number) => `<div class="row fill"><p>Computer</p>${SKILLS.map((t, n) => `<button data-do="skill" data-v="k${n}" aria-pressed="${now === n}">${t}</button>`).join('')}</div>`;
 const FAR = 'dod-far-1';
 /** How far somebody has come in stage mode, also with two players on one machine, which the profile does not count. */
