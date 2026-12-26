@@ -907,7 +907,7 @@ const keenbear: Character = { // slides into your feet, and a guard does not hel
 };
 // The boss of 2-1: half titan, half footballer. The stone arm for whoever is close, the ball for everybody else.
 const keentitan: Character = {
-  ...thug, name: 'TitanMD', boss: true, hp: 800, mp: 360, walk: 4.2, walkZ: 2.5, run: 9.6, runZ: 1.7, tall: 90,
+  ...thug, name: 'NeymarMD', boss: true, hp: 800, mp: 360, walk: 4.2, walkZ: 2.5, run: 9.6, runZ: 1.7, tall: 90,
   moves: {
     slash1: { ticks: 17, swing: [4], next: { move: 'slash2', from: 9 }, drive: [{ from: 3, to: 6, vx: 4 }], hits: [{ from: 5, to: 8, box: [0, 74, 40, 90], z: 17, dmg: 17, stagger: 20, push: 4, stop: 4 }] },
     slash2: { ticks: 25, swing: [6], next: { move: 'slash3', from: 13 }, drive: [{ from: 5, to: 10, vx: 6 }], hits: [{ from: 7, to: 11, box: [0, 90, 36, 92], z: 18, dmg: 27, stagger: 26, push: 6, stop: 7 }] },
