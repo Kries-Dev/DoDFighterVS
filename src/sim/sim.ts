@@ -51,7 +51,7 @@ function fighter(m: Match, e: Entry, x: number, z: number, face: 1 | -1): Fighte
   const c = CHARACTERS[e.char];
   return { id: m.nextId++, char: e.char, team: e.team, cpu: e.cpu, x, y: 0, z, vx: 0, vy: 0, vz: 0, face, state: 'idle', t: 0, move: '', hits: {},
     hp: c.hp, redHp: c.hp, mp: 200, guard: 0, stagger: 0, wall: 0, juggle: 0, invuln: 0, freeze: 0, buttons: 0, taps: [], buffer: 0, jumpBuf: 0, defBuf: 0, want: '', wantUntil: 0, landed: false,
-    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, grit: 0, gritT: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, rage: 0, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false, tok: '', k: 0, was: '', wt: 0, part: 0, best: '', last: '', top: 0, path: '', fresh: false } };
+    hurtSide: 0, charge: 0, shadow: null, slow: 0, hold: 0, ammo: c.magazine ?? 0, reload: 0, shot: 0, shotUntil: 0, grit: 0, gritT: 0, shield: 0, shieldLeft: 0, iced: 0, tally: 0, summon: 0, cash: 0, cashT: 0, combo: 0, room: 0, style: 0, gift: 0, giftT: 0, ache: 0, acheBy: 0, acheIs: 0, bubble: 0, jolt: 0, rep: {}, rage: 0, picked: 0, ai: { until: 0, buttons: 0, calm: false, seen: 0, seenT: 0, at: 0, plan: 0, cover: false, tok: '', k: 0, was: '', wt: 0, part: 0, best: '', last: '', top: 0, path: '', fresh: false, saw: '', sawT: 0, alarm: '', habits: {} } };
 }
 
 /** Stage mode: all players on one side against the waves of stage n. */

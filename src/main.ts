@@ -53,7 +53,7 @@ import type { Test } from './admin';
 import { ARENAS, LOOKS, Scene } from './view/scenes';
 import { Hud } from './hud';
 import { Room } from './net/room';
-import { Menu, reached, drill, pads } from './menu';
+import { Menu, reached, drill, pads, skill } from './menu';
 import { Coach } from './combos';
 import { Account } from './account/account';
 import { Recorder } from './account/record';
@@ -118,7 +118,7 @@ async function start(entries: Entry[] | null, train = false, net: Room | null = 
   try { await ways.ready(stage); } catch { /* it breaks open without a picture */ }
   busy = false; tested = test; playing = !!entries; lineup = next; paused = false; endShown = false; chosen = false; ways.clear();
   input.clear();
-  { const seed = (Math.random() * 4294967295) >>> 0; match = STAGES[stage] ? createStage(lineup, seed, stage) : createMatch(lineup, seed); }
+  { const seed = (Math.random() * 4294967295) >>> 0; match = STAGES[stage] ? createStage(lineup, seed, stage) : createMatch(lineup, seed); match.level = playing ? skill() : 2; }
   if (net?.game) match = net.game.match;
   if (test) { if (stage >= 0) toWave(match, test.wave); else if (!train) { const w = where === 'street' ? 1600 : where === 'fort' ? 2400 : LOOKS[where].width; for (const f of match.fighters) f.x += (w - match.width) / 2; match.width = w; } }
   if (train) practice(match, drill.does, drill.energy);
@@ -177,7 +177,7 @@ input.active = () => playing && !menus.open;
 const menus = new Menu(input, { account, fight: (e, train, stage, where, test) => { sound.unlock(); start(e, train, null, stage, where, test ?? null); }, resume,
   ranked: { find: async (mode, char, party) => { sound.unlock(); const r = newRoom(); room = r; try { await r.rank(mode, char, await account.token(), party); } catch (e) { if (room === r) room = null; r.close(); throw e; } }, stop: () => { const r = room; room = null; r?.close(); } },
   mine: () => slots.map(id => match.fighters.find(f => f.id === id)?.char ?? '').filter(c => c), practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => { if (!room) start(null); else if (room.host) room.stop(); else leaveRoom(); }, sound, pads: () => {},
-  online: { get room() { return room; }, host: async (n, c) => { sound.unlock(); const r = newRoom(); await r.open(n, c); room = r; }, join: async (code, n, c) => { sound.unlock(); const r = newRoom(); await r.join(code, n, c); room = r; if (r.playing) return; }, begin: () => room?.begin(), leave: () => leaveRoom() } });
+  online: { get room() { return room; }, host: async (n, c) => { sound.unlock(); const r = newRoom(); r.level = skill(); await r.open(n, c); room = r; }, join: async (code, n, c) => { sound.unlock(); const r = newRoom(); await r.join(code, n, c); room = r; if (r.playing) return; }, begin: () => room?.begin(), leave: () => leaveRoom() } });
 function newRoom(): Room {
   const r: Room = new Room({ changed: () => { if (r.ranked) menus.ranking(); else menus.lobby(); }, begin: async e => { await start(e, false, r); r.ready(); say('Ready?', true); }, go: () => { accumulator = 0; opening(); }, end: () => { if (playing) start(null); }, note: t => note(t),
     lost: why => { if (room !== r) return; room = null; if (r.ranked) { if (playing) start(null).then(() => menus.rankedPage(why)); else menus.rankedPage(why); return; } if (playing) start(null).then(() => menus.online(why)); else menus.online(why); } });
@@ -256,7 +256,7 @@ function aim(dt: number) {
   grade.uniforms.uPunch.value = Math.min(1, fx.zoom); return { x: X, y: Y, w: W, h: H };
 }
 // the fight behind the menu starts again without touching the menu
-function restartDemo() { for (const v of views) v.dispose(); fx.reset(); match = createMatch(demo, (Math.random() * 4294967295) >>> 0); views = []; sync(); accumulator = 0; endShown = false; combos.clear(); buildHud(); }
+function restartDemo() { for (const v of views) v.dispose(); fx.reset(); match = createMatch(demo, (Math.random() * 4294967295) >>> 0); match.level = 2; views = []; sync(); accumulator = 0; endShown = false; combos.clear(); buildHud(); }
 let frames = 0, spent = 0;
 function frame(now: number) {
   requestAnimationFrame(frame);

@@ -58,7 +58,7 @@ export interface Fighter {
   rep: Record<string, number>;            // how often a limited move has hit him in this combo
   rage: number;                           // a chief below half his health: 1 it is about to break out, 2 it has
   picked: number;                         // already lifted off the floor since he last stood
-  ai: { until: number; buttons: number; calm: boolean; seen: number; seenT: number; at: number; plan: number; cover: boolean; tok: string; k: number; was: string; wt: number; part: number; best: string; last: string; top: number; path: string; fresh: boolean }; // calm: the computer is catching its breath
+  ai: { until: number; buttons: number; calm: boolean; seen: number; seenT: number; at: number; plan: number; cover: boolean; tok: string; k: number; was: string; wt: number; part: number; best: string; last: string; top: number; path: string; fresh: boolean; saw: string; sawT: number; alarm: string; habits: Record<string, number> }; // calm: the computer is catching its breath
 }
 
 export interface Shot {
@@ -102,6 +102,7 @@ export interface Practice {
 export interface Money { id: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number }
 
 export interface Match {
+  level?: number;         // how good the computer is: 0 Beginner, 1 Normal, 2 Hard, 3 Insane
   practice?: Practice;
   stage?: import('./stage').Stage;
   tick: number;

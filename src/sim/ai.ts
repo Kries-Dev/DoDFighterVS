@@ -3,6 +3,7 @@ import { CHARACTERS, SHOTS } from './moves';
 import { ballOf, random } from './sim';
 import { exitAt, STAGES } from './stage';
 import { clever, type Skill } from './brain';
+import { LEVELS, master } from './master';
 
 // What the computer likes to do: keys, distance from and to, depth, MP it wants, chance per tick
 type Habit = [input: string, near: number, far: number, depth: number, mp: number, chance: number, when?: (f: Fighter, foe: Fighter, m: Match) => boolean];
@@ -109,7 +110,9 @@ function decide(m: Match, f: Fighter): number {
     f.ai.seenT = peril.t;
   } else f.ai.plan = 0;
 
-  if (head.mind && !waiting) { const b = clever(m, f, foe, head.mind, !!peril, !!peril && f.ai.plan > 0 && m.tick === f.ai.at, () => random(m)); if (b !== null) return b; }
+  const level = head.mind ? LEVELS[m.level ?? 0] : null;
+  if (level && !waiting) { const b = master(m, f, foe, level, () => random(m), m.fighters.filter(q => q.hp > 0 && !q.summon && q.cpu).length > 2); if (b !== null) return b; }
+  else if (head.mind && !waiting) { const b = clever(m, f, foe, head.mind, !!peril, !!peril && f.ai.plan > 0 && m.tick === f.ai.at, () => random(m)); if (b !== null) return b; }
   if (f.state === 'hurt' || f.state === 'getup') { // the next blow is coming: hold the guard, so that it is up the moment he can move
     if (f.t <= 1) f.ai.cover = ax < 130 && az < 30 && chance(head.guard);
     return f.ai.cover && f.t > 2 ? Btn.defend | (f.face * dx < 0 ? toward : 0) : 0;
