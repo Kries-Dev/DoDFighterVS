@@ -87,6 +87,11 @@ export function enterStage(m: Match, n: number) {
   heroes(m).forEach((f, i, all) => { f.x = 170 - (i % 3) * 38; f.z = (m.depth * (i + 1)) / (all.length + 1); f.face = 1; }); line(m, m.stage); m.stage.next = 70;
 }
 
+/** Straight to one wave, for testing: everybody already stands where it happens. */
+export function toWave(m: Match, wave: number) {
+  const s = m.stage!, all = STAGES[s.n].waves; if (wave <= 0 || !all[wave]) return; s.wave = wave; s.gate = all[wave].gate; for (const f of heroes(m)) f.x += s.gate - 700; line(m, s);
+}
+
 /** How far a fighter may go: heroes and enemies who have arrived stay in front of the line. */
 export const wallAt = (m: Match, f: Fighter, edge: number) => !m.stage ? m.width - edge : f.x > m.stage.gate - edge + 0.5 ? m.width + 260 : m.stage.gate - edge;
 
@@ -101,7 +106,7 @@ function ways(m: Match, s: Stage, up: Fighter[], tell: (kind: GameEvent['kind'],
 
 export function stageStep(m: Match, spawn: (char: string, x: number, z: number, face: 1 | -1) => Fighter, random: () => number, tell: (kind: GameEvent['kind'], x: number, z: number, who: number) => void) {
   const s = m.stage!, all = heroes(m), up = all.filter(f => f.hp > 0);
-  for (const f of m.fighters) if (f.state === 'dead' && f.t === 40 && CHARACTERS[f.char].boss && s.left.length + m.fighters.filter(o => o.team === 1 && o.hp > 0 && !o.summon).length) s.food.push({ id: m.nextId++, kind: 'meat', x: Math.max(60, Math.min(s.gate - 60, f.x)), z: f.z, t: 0 }); // a beaten boss leaves something for the next one
+  for (const f of m.fighters) if (f.team === 1 && f.state === 'dead' && f.t === 40 && CHARACTERS[f.char].boss && s.left.length + m.fighters.filter(o => o.team === 1 && o.hp > 0 && !o.summon).length) s.food.push({ id: m.nextId++, kind: 'meat', x: Math.max(60, Math.min(s.gate - 60, f.x)), z: f.z, t: 0 }); // a beaten boss leaves something for the next one
   const gone = m.fighters.filter(f => f.team === 1 && f.state === 'dead' && f.t >= 100).length; if (gone) { s.beaten += gone; m.fighters = m.fighters.filter(f => f.team === 0 || f.state !== 'dead' || f.t < 100); }
   if (m.winner !== -1) return;
   if (!up.length) { if (all.every(f => f.state === 'dead' || f.state === 'lie')) { m.winner = 1; m.overAt = m.tick; } return; }

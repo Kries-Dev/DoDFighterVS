@@ -3,6 +3,7 @@ import type { Entry } from './sim/sim';
 import { stats } from './stats';
 import type { Practice } from './sim/types';
 import { Action, ACTIONS, Input } from './view/input';
+import { adminAct, adminPage, setup, type Test } from './admin';
 import { isCode, LADDER, MAX, type Fill, type Room } from './net/room';
 import { ACTS, actOf, startOf, STAGES } from './sim/stage';
 import { FACES } from './faces';
@@ -53,8 +54,8 @@ export const drill: { does: Practice['does']; energy: boolean } = { does: 'stand
 /** Main menu, fighter choice and controls. */
 export class Menu {
   private armed = ''; private listed = 0;
-  private together = false; private road = 1; private taps = 0; private page = 'main'; private mode: Mode = 'duel'; private picks: string[] = []; private shown = ids[0]; paused = false;
-  constructor(private input: Input, private hooks: { account: Account; ranked: { find(mode: 'duel' | 'team', char: string, party: string): Promise<void>; stop(): void }; fight(entries: Entry[], practice: boolean, stage: number, where?: string): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; mine(): string[]; sound: { muted: boolean; music: boolean; unlock(): void; ui(what: 'move' | 'confirm' | 'back', click?: boolean): void }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
+  private together = false; private allies = Math.min(3, Number(remember('dod-allies-1')) || 0); private road = 1; private taps = 0; private page = 'main'; private mode: Mode = 'duel'; private picks: string[] = []; private shown = ids[0]; paused = false;
+  constructor(private input: Input, private hooks: { account: Account; ranked: { find(mode: 'duel' | 'team', char: string, party: string): Promise<void>; stop(): void }; fight(entries: Entry[], practice: boolean, stage: number, where?: string, test?: Test): void; practising(): boolean; drill(): void; middle(): void; resume(): void; quit(): void; mine(): string[]; sound: { muted: boolean; music: boolean; unlock(): void; ui(what: 'move' | 'confirm' | 'back', click?: boolean): void }; pads(): void; online: { room: Room | null; host(name: string, char: string): Promise<void>; join(code: string, name: string, char: string): Promise<void>; begin(): void; leave(): void } }) {
     input.onLabels = () => this.draw();
     $('#menu').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'); if (!b) return; const d = b.dataset.do!, v = b.dataset.v ?? '';
       const look = b.hasAttribute('aria-pressed') || (d === 'pick' && v !== 'random' && this.armed !== v && matchMedia('(pointer:coarse)').matches);
@@ -82,6 +83,7 @@ export class Menu {
   account() {
     const a = this.hooks.account; if (a.state === 'in' && a.name) remember('dod-name-1', a.name);
     if (this.open && (this.page === 'account' || this.page === 'profile')) { if (this.page === 'account' && a.state === 'in' && !(this.rename && (a.busy || a.trouble || a.name === this.rename))) { this.rename = ''; this.go('profile'); void this.fetchLadder(); } else if (this.page === 'profile' && (a.state === 'mail' || a.state === 'name')) this.go('account'); else this.draw(); }
+    else if (this.open && !this.paused && this.page === 'main' && a.admin) this.draw();
   }
   // ---------------------------------------------------------------- the ladder
   private kind: 'duel' | 'team' = remember('dod-rank-1') === 'team' ? 'team' : 'duel'; private party = ''; private table: Ladder | null = null; private finding = false; private asked = 0; private own: Ladder['me'] = null;
@@ -112,8 +114,10 @@ export class Menu {
     try { await (how === 'host' ? this.hooks.online.host(name, this.char) : this.hooks.online.join(this.code, name, this.char)); if (how === 'host' && this.together) this.hooks.online.room?.setStage(startOf(this.road)); this.online(); } catch (e) { if (this.page === 'online') this.online(WHY[(e as Error).message] ?? WHY.noway); else this.trying = ''; }
   }
   get open() { return !$('#menu').hidden; }
-  show(paused: boolean) { this.paused = paused; this.go('main'); $('#menu').hidden = false; }
+  show(paused: boolean, admin = false) { this.paused = paused; this.go(admin && this.boss ? 'admin' : 'main'); $('#menu').hidden = false; }
   hide() { this.input.cancel(); $('#menu').hidden = true; }
+  /** Admins only: with their own account, or in the private copy, which nobody else can open. */
+  private get boss() { return this.hooks.account.admin || !/thedodclan|github\.io/.test(location.hostname); }
   /** A stage is there once the one before it is beaten. */
   private acts() { const far = Math.max(this.hooks.account.stats.far, Number(remember(FAR)) || 0); return ACTS.filter(a => far >= startOf(a)); }
   back() { if (this.page !== 'main' || this.paused) this.hooks.sound.ui('back'); if (this.page === 'place') { this.picks.pop(); this.go('pick'); return; } if (this.page === 'room') { this.hooks.online.leave(); this.online(); return; } if (this.page === 'pick' && this.mode === 'online') { this.go('room'); return; } if (this.page === 'pick' && this.mode === 'ranked') { this.go('ranked'); return; } if (this.page === 'account' && this.rename) { this.rename = ''; this.go('profile'); return; } if (this.page === 'ranked') { if (this.finding) { this.finding = false; this.hooks.ranked.stop(); } this.trouble = ''; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('stage')) { this.go('stage'); return; } if (this.page === 'pick' && !this.picks.length && this.mode.startsWith('team')) { this.go('teams'); return; } if (this.page === 'main') { if (this.paused) this.hooks.resume(); } else if (this.page === 'pick' && this.picks.length) { this.picks.pop(); this.draw(); } else this.go('main'); }
@@ -130,6 +134,7 @@ export class Menu {
     if (what === 'team' && room) { room.choose(room.me.char, 1 - room.me.team); this.draw('team'); }
     if (what === 'play' && room) { room.setStage(v === 'g0' ? -1 : startOf(Number(v.slice(1)))); this.draw(v); }
     if (what === 'tap' && !/thedodclan|github\.io/.test(location.hostname) && ++this.taps >= 5) { this.taps = 0; reached(startOf(ACTS[ACTS.length - 1])); this.draw(); } // only in the private copy: five taps on the title open everything
+    if (what === 'allies') { this.allies = Number(v.slice(1)); remember('dod-allies-1', String(this.allies)); this.draw(v); }
     if (what === 'road') { this.road = Number(v.slice(1)); this.draw(v); }
     if (what === 'where' && room) { room.setPlace(v === 'random' ? anyPlace() : v); this.draw(v); }
     if (what === 'place') { remember('dod-place-1', v); this.fight(v === 'random' ? anyPlace() : v); return; }
@@ -141,6 +146,7 @@ export class Menu {
     if (what === 'ranked') {
       if (v === 'open') this.rankedPage(); else if (v === 'find') void this.find(); else if (v === 'stop') { this.finding = false; this.hooks.ranked.stop(); this.draw('find'); } else if (v === 'char') { this.mode = 'ranked'; this.go('pick'); } else { this.kind = v as 'duel' | 'team'; remember('dod-rank-1', v); this.draw(v); } return;
     }
+    if (what === 'admin') { if (!this.boss) return; const at = $('#menu').scrollTop; if (adminAct(v)) { const [us, them] = setup.teams, stage = setup.what === 'stage'; this.mode = setup.what === 'practice' ? 'practice' : 'duel'; this.hooks.fight([...us.map((char, i) => ({ char, team: 0, cpu: i > 0 })), ...(stage ? [] : (setup.what === 'practice' ? them.slice(0, 1) : them).map(char => ({ char, team: 1, cpu: true })))].filter(e => setup.what !== 'practice' || e.team || !e.cpu), setup.what === 'practice', stage ? setup.stage : -1, undefined, { place: setup.place, wave: stage ? setup.wave : 0, safe: setup.safe }); return; } this.draw(v.startsWith('slot') || v === 'off' ? `slot.${setup.side}.${setup.slot}` : v); $('#menu').scrollTop = at; return; }
     if (what === 'acc') { this.login(v); return; }
     if (what === 'page') { const a = this.hooks.account; this.sure = false; if (v === 'profile' || v === 'account') { a.trouble = a.said = ''; if (a.state === 'mail' || a.state === 'name') v = 'account'; } this.go(v); if (v === 'profile' && a.state === 'in') void this.fetchLadder(); }
     if (what === 'back') this.back();
@@ -149,16 +155,18 @@ export class Menu {
     if (what === 'energy') { drill.energy = v === 'endless'; this.hooks.drill(); this.draw(v); }
     if (what === 'middle') this.hooks.middle();
     if (what === 'quit') this.hooks.quit();
-    if (what === 'pick') { this.picks.push(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); if (this.picks.length === (this.mode.startsWith('team') || this.mode === 'stage' ? 1 : 2)) { if (this.mode.startsWith('stage')) this.fight(); else { this.go('place'); const last = remember('dod-place-1'); if (last) this.draw(last); } } else this.go('pick'); }
+    if (what === 'pick') { this.picks.push(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); if (this.picks.length === (this.mode.startsWith('stage') ? this.players + this.allies : this.mode.startsWith('team') ? 1 : 2)) { if (this.mode.startsWith('stage')) this.fight(); else { this.go('place'); const last = remember('dod-place-1'); if (last) this.draw(last); } } else this.go('pick'); }
     if (what === 'key') { const [p, a] = v.split('.'), el = $(`[data-v="${v}"]`); document.querySelectorAll('.wait').forEach(o => o.classList.remove('wait')); this.input.rebind(+p, a as Action).then(() => { if (this.page === 'keys') this.draw(v); }); el.classList.add('wait'); el.textContent = 'Press a key'; }
     if (what === 'reset') { this.input.reset(); this.draw(); }
     if (what === 'sound') { this.hooks.sound.muted = !this.hooks.sound.muted; this.draw('sound'); }
     if (what === 'music') { this.hooks.sound.music = !this.hooks.sound.music; this.draw('music'); }
     if (what === 'pads') { pads.set(v); this.hooks.pads(); this.draw(v); }
   }
+  /** Players on this device in stage mode; whoever is chosen after them is played by the computer. */
+  private get players() { return this.mode === 'stage2' ? 2 : 1; }
   private fight(where = 'street') {
     const [me, foe] = this.picks;
-    if (this.mode.startsWith('stage')) { this.hooks.fight(this.picks.map(char => ({ char, team: 0, cpu: false })), false, startOf(this.road)); return; }
+    if (this.mode.startsWith('stage')) { this.hooks.fight(this.picks.map((char, i) => ({ char, team: 0, cpu: i >= this.players })), false, startOf(this.road)); return; }
     const side = this.mode === 'team2' ? 2 : 3;
     this.hooks.fight(this.mode.startsWith('team') ? Array.from({ length: side * 2 }, (_, i) => ({ char: ids[(ids.indexOf(me) + (i < side ? i * 2 : (i - side) * 2 + 1)) % ids.length], team: i < side ? 0 : 1, cpu: i !== 0 }))
       : [{ char: me, team: 0, cpu: false }, { char: foe, team: 1, cpu: this.mode !== 'local' }], this.mode === 'practice', -1, where);
@@ -169,7 +177,7 @@ export class Menu {
     const a: Record<string, Action> = { D: 'defend', F: face as Action, U: 'up', A: 'attack', J: 'jump' };
     return [...code].map((c, i) => `<b>${this.key1(p, i === 1 && c === 'D' ? 'down' : a[c])}</b>`).join('');
   }
-  private moves(id: string, p: number) { const c = CHARACTERS[id]; return '<ul class="moves">' + Object.entries(c.specials).filter(([, m], i, all) => all.findIndex(([, n]) => n === m) === i).map(([k, m]) => `<li><span>${this.combo(p, k)}</span>${ROSTER[id].moves[m]}</li>`).join('') + '</ul>'; }
+  private moves(id: string, p: number) { const c = CHARACTERS[id]; return '<ul class="moves">' + Object.entries(c.specials).filter(([, m], i, all) => all.findIndex(([, n]) => n === m) === i).map(([k, m]) => `<li><span>${this.combo(p, k)}</span>${ROSTER[id]?.moves[m] ?? m[0].toUpperCase() + m.slice(1).replace(/([A-Z0-9]+)/g, ' $1').toLowerCase()}</li>`).join('') + '</ul>'; }
   /** What the chosen fighter is good at, and how he looks in the fight. */
   private info() {
     const el = document.querySelector('#info'); if (!el) return; const id = this.shown;
@@ -180,7 +188,7 @@ export class Menu {
   /** Easy combos to begin with; in practice every step lights up when it lands. */
   private starters(id: string, p: number) {
     const k = (a: Action) => `<b>${this.key1(p, a)}</b>`, step = (s: string) => (s === 'A' ? k('attack') : s === 'UA' ? k('up') + k('attack') : s === 'rA' ? k('right') + k('right') + k('attack') : s === 'jA' ? k('jump') + k('attack') : this.combo(p, s));
-    return `<h4>Combos</h4><ol class="starters">${(STARTERS[id] ?? []).map(l => `<li>${l.split(' ').map(s => `<span>${step(s)}</span>`).join('')}</li>`).join('')}</ol>`;
+    return !STARTERS[id] ? '' : `<h4>Combos</h4><ol class="starters">${(STARTERS[id] ?? []).map(l => `<li>${l.split(' ').map(s => `<span>${step(s)}</span>`).join('')}</li>`).join('')}</ol>`;
   }
   /** The move list that stays on screen in practice. */
   sheet(id: string) { return this.moves(id, 0) + this.starters(id, 0); }
@@ -191,15 +199,17 @@ export class Menu {
   draw(focus = '') {
     const m = $('#menu'); m.className = 'on-' + this.page; const L = (a: Action) => `<b>${this.input.label(0, a)}</b>`, back = '<button class="back" data-do="back">Back</button>';
     if (this.page === 'main') m.innerHTML = `${this.paused ? '' : '<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">' + '<i></i>'.repeat(16) + '</div>'}<h1>${this.paused ? 'Paused' : 'Deities of Death <span>FIGHTER</span>'}</h1><nav>${this.paused ? '<button data-do="resume">Continue</button>' + (this.hooks.practising() ? '<button data-do="middle">Back to the middle</button><button data-do="mode" data-v="practice">Other fighters</button>' : '') + `<button data-do="page" data-v="moves">Move list</button><button data-do="page" data-v="keys">Controls</button><button data-do="quit">${this.hooks.online.room ? (this.hooks.online.room.ranked ? 'Give up, this counts as a loss' : this.hooks.online.room.host ? 'Back to the room, everybody' : 'Leave the room') : this.hooks.practising() ? 'Stop practice' : 'Stop this fight'}</button>`
-      : '<button data-do="page" data-v="stage">Stage mode</button><button data-do="mode" data-v="duel">1 vs 1</button><button data-do="page" data-v="teams">Team games</button><button class="nokeys" data-do="mode" data-v="local">2 players</button><button data-do="online">Online</button><button data-do="ranked" data-v="open">Ranked</button><button data-do="mode" data-v="practice">Practice</button><button data-do="page" data-v="profile">Profile</button><button data-do="page" data-v="keys">Controls</button>'}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
+      : '<button data-do="page" data-v="stage">Stage mode</button><button data-do="mode" data-v="duel">1 vs 1</button><button data-do="page" data-v="teams">Team games</button><button class="nokeys" data-do="mode" data-v="local">2 players</button><button data-do="online">Online</button><button data-do="ranked" data-v="open">Ranked</button><button data-do="mode" data-v="practice">Practice</button><button data-do="page" data-v="profile">Profile</button><button data-do="page" data-v="keys">Controls</button>' + (this.boss ? '<button data-do="page" data-v="admin">Admin</button>' : '')}</nav>${this.paused && this.hooks.practising() ? this.drillRows() : ''}
       <p class="hint keys">${L('left')}${L('right')}${L('up')}${L('down')} move, tap a side twice to run. ${L('attack')} attack ${L('jump')} jump ${L('defend')} defend. Esc pauses.</p>`;
+    if (this.page === 'admin') { if (this.boss) m.innerHTML = back + adminPage(); else { this.go('main'); return; } }
     if (this.page === 'account') m.innerHTML = back + accountPage(this.hooks.account, { mail: this.mail, rename: !!this.rename });
     if (this.page === 'profile') m.innerHTML = back + profilePage(this.hooks.account, this.sure, this.own);
     if (this.page === 'ranked') m.innerHTML = back + rankedPage({ kind: this.kind, char: this.char, name: CHARACTERS[this.char].name, account: this.hooks.account, table: this.table, finding: this.finding, wait: this.finding ? this.hooks.online.room?.wait ?? null : null, party: this.party, trouble: this.trouble });
     if (this.page === 'title') m.innerHTML = `<div class="moon"></div><img class="reaper" src="art/reaper.webp" alt=""><div class="embers">${'<i></i>'.repeat(16)}</div><h1>Deities of Death <span>FIGHTER</span></h1><p class="press">${matchMedia('(pointer:coarse)').matches ? 'Tap to start' : 'Press any key'}</p>`;
     if (this.page === 'teams') m.innerHTML = `${back}<h2>Team games</h2><nav><button data-do="mode" data-v="team2">2 vs 2</button><button data-do="mode" data-v="team">3 vs 3</button></nav>`;
     if (this.page === 'stage') m.innerHTML = `${back}<h2 data-do="tap">${this.acts().length > 1 ? 'Stage mode' : 'Stage 1'}</h2><div class="row"${this.acts().length > 1 ? '' : ' hidden'}>${this.acts().map(a => `<button data-do="road" data-v="s${a}" aria-pressed="${this.road === a}">Stage ${a}</button>`).join('')}</div><ol class="road">${STAGES.filter((_, i) => actOf(i) === this.road).map(s => `<li><img src="${PICS[s.id]}" alt=""><span><small>${s.name}</small>${s.title}</span></li>`).join('')}</ol>
-      <nav><button data-do="mode" data-v="stage">Alone</button><button class="nokeys" data-do="mode" data-v="stage2">2 players</button><button data-do="online" data-v="together">With friends online</button></nav>`;
+      <div class="row fill"><p>Computer allies</p>${[0, 1, 2, 3].map(n => `<button data-do="allies" data-v="a${n}" aria-pressed="${this.allies === n}">${n || 'None'}</button>`).join('')}</div>
+      <nav><button data-do="mode" data-v="stage">1 player</button><button class="nokeys" data-do="mode" data-v="stage2">2 players</button><button data-do="online" data-v="together">With friends online</button></nav>`;
     if (this.page === 'place') m.innerHTML = `${back}<h2>Choose the place</h2><div class="places">${ARENAS.map(id => `<button data-do="place" data-v="${id}"><img src="${PICS[id]}" alt=""><span>${placeName(id)}</span></button>`).join('')}<button data-do="place" data-v="random"><i>?</i><span>Random</span></button></div>`;
     if (this.page === 'online') m.innerHTML = `${back}<h2>Online</h2><div class="join"><label>Your name <input id="name" maxlength="14" autocomplete="nickname" value="${esc(remember('dod-name-1'))}" placeholder="Player"></label>
       <div class="row"><button data-do="host" ${this.trying ? 'disabled' : ''}>Open a room</button></div>
@@ -215,12 +225,12 @@ export class Menu {
         <p class="hint">${room.players.length < 2 ? 'Send the link or the code to your friends.' : `${room.players.length} of ${MAX} players.`}</p>`;
     }
     if (this.page === 'pick') {
-      const n = this.mode === 'online' || this.mode === 'ranked' ? 0 : this.picks.length, title = this.mode === 'local' || this.mode === 'stage2' ? `Player ${n + 1}, choose your fighter` : n ? (this.mode === 'practice' ? 'Choose the dummy' : 'Choose your opponent') : 'Choose your fighter';
+      const n = this.mode === 'online' || this.mode === 'ranked' ? 0 : this.picks.length, title = this.mode.startsWith('stage') && n >= this.players ? (this.allies > 1 ? `Choose ally ${n - this.players + 1} of ${this.allies}` : 'Choose your ally') : this.mode === 'local' || this.mode === 'stage2' ? `Player ${n + 1}, choose your fighter` : n ? (this.mode === 'practice' ? 'Choose the dummy' : 'Choose your opponent') : 'Choose your fighter';
       m.innerHTML = `${back}<h2>${title}</h2><div class="cards">${ids.map(id => `<button data-do="pick" data-v="${id}"><img src="${FACES[id]}" alt=""><span>${CHARACTERS[id].name}</span></button>`).join('')}<button data-do="pick" data-v="random"><i>?</i><span>Random</span></button></div><div id="info"></div>`; this.info();
     }
     if (this.page === 'moves') {
       const all = this.hooks.mine(), n = Math.min(this.listed, all.length - 1), id = all[n] ?? ids[0], r = ROSTER[id];
-      m.innerHTML = `${back}<h2>Move list</h2>${all.length > 1 ? `<div class="row">${all.map((c, i) => `<button data-do="who" data-v="${i}" aria-pressed="${i === n}">Player ${i + 1}: ${CHARACTERS[c].name}</button>`).join('')}</div>` : ''}<div class="list"><img src="${FACES[id]}" alt=""><div><h3>${CHARACTERS[id].name}</h3><p>${r.line}</p>${this.moves(id, n)}${this.starters(id, n)}${r.hint ? `<p class="hint">${r.hint}</p>` : ''}</div></div>`;
+      m.innerHTML = `${back}<h2>Move list</h2>${all.length > 1 ? `<div class="row">${all.map((c, i) => `<button data-do="who" data-v="${i}" aria-pressed="${i === n}">Player ${i + 1}: ${CHARACTERS[c].name}</button>`).join('')}</div>` : ''}<div class="list"><img src="${FACES[id]}" alt=""><div><h3>${CHARACTERS[id].name}</h3><p>${r?.line ?? ''}</p>${this.moves(id, n)}${this.starters(id, n)}${r?.hint ? `<p class="hint">${r.hint}</p>` : ''}</div></div>`;
     }
     if (this.page === 'keys') m.innerHTML = `${back}<h2>Controls</h2><div class="keys"><p>Click a key, then press the one you want. A key that is already taken trades places.</p>
       <table><thead><tr><th></th><th>Player 1</th><th>Player 2</th></tr></thead><tbody>${ACTIONS.map(a => `<tr><th>${TITLES[a]}</th>${[0, 1].map(p => `<td><button data-do="key" data-v="${p}.${a}" aria-label="${TITLES[a]}, player ${p + 1}">${this.input.label(p, a)}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>

@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, GoogleAuthProvider, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type Auth, type User } from 'firebase/auth';
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore/lite';
+import { ADMINS } from '../admin';
 import { LADDER } from '../net/room';
 import { blank, merge, tidy, type Stats } from './record';
 
@@ -21,6 +22,8 @@ export class Account {
   state: 'wait' | 'out' | 'mail' | 'name' | 'in' = 'wait'; busy = false; trouble = ''; said = ''; name = ''; since = 0;
   private auth: Auth | null = null; private db!: Firestore; private user: User | null = null; private total = blank(); private fresh = blank(); private sending: Promise<void> | null = null;
   constructor(private changed: () => void) { try { this.fresh = tidy(JSON.parse(localStorage.getItem(KEEP) ?? 'null')); } catch { /* starts empty */ } }
+  /** May use the testing room. */
+  get admin() { return this.state === 'in' && ADMINS.includes(this.user?.uid ?? ''); }
   get email() { return this.user?.email ?? ''; }
   get stats(): Stats { return merge(this.total, this.fresh); }
   open() {

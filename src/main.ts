@@ -39,7 +39,7 @@ import bfxData from './assets/hd/bfx.json';
 import gfxData from './assets/hd/gfx.json';
 import { createMatch, createStage, practice, toMiddle, Entry, step } from './sim/sim';
 import { CHARACTERS, HEROES } from './sim/moves';
-import { actOf, onward, startOf, STAGES } from './sim/stage';
+import { actOf, onward, startOf, STAGES, toWave } from './sim/stage';
 import { Ways } from './view/ways';
 import { Btn, GameEvent, Match, TICK_RATE } from './sim/types';
 import { Effects } from './view/fx';
@@ -49,7 +49,8 @@ import { Input } from './view/input';
 import { Sound } from './view/audio';
 import { Street, type Place } from './view/street';
 import { Fort } from './view/fort';
-import { ARENAS, Scene } from './view/scenes';
+import type { Test } from './admin';
+import { ARENAS, LOOKS, Scene } from './view/scenes';
 import { Hud } from './hud';
 import { Room } from './net/room';
 import { Menu, reached, drill, pads } from './menu';
@@ -105,29 +106,30 @@ async function gather(chars: string[], where: string) {
 
 const pair = location.hash === '#test' ? ['darthnox', 'kries'] : [...HEROES].sort(() => Math.random() - 0.5);
 let demo: Entry[] = [{ char: pair[0], team: 0, cpu: true }, { char: pair[1], team: 1, cpu: true }];
-let lineup = demo, busy = false;
+let lineup = demo, busy = false, tested: Test | null = null; // tested: set up on the admin page, does not count
 
-async function start(entries: Entry[] | null, train = false, net: Room | null = null, stage = -1, where = arena) {
+async function start(entries: Entry[] | null, train = false, net: Room | null = null, stage = -1, where = arena, test: Test | null = null) {
   while (busy && net) await new Promise(r => setTimeout(r, 50));
-  if (busy) return; busy = true; if (net?.game) { stage = net.game.match.stage?.n ?? -1; where = net.place; } arena = ARENAS.includes(where) ? where : 'street'; where = STAGES[stage]?.id ?? (entries ? arena : 'street');
+  if (busy) return; busy = true; if (net?.game) { stage = net.game.match.stage?.n ?? -1; where = net.place; } if (!test) arena = ARENAS.includes(where) ? where : 'street'; where = STAGES[stage]?.id ?? (!entries ? 'street' : test ? test.place : arena);
   // behind the menu the last two keep fighting, so nothing needs loading there
-  if (entries) demo = [{ ...entries[0], cpu: true }, { char: HEROES.find(c => c !== entries[0].char)!, ...entries.find(e => e.team === 1), team: 1, cpu: true }];
-  const next = entries ?? demo; for (const v of views) v.dispose(); views = []; fx.reset();
+  if (entries && !test) demo = [{ ...entries[0], cpu: true }, { char: HEROES.find(c => c !== entries[0].char)!, ...entries.find(e => e.team === 1), team: 1, cpu: true }];
+  const next = entries ?? demo, back = !!tested && !entries; for (const v of views) v.dispose(); views = []; fx.reset();
   try { await gather([...next.map(e => e.char), ...(STAGES[stage]?.waves.flatMap(w => [...w.one, ...w.each]) ?? [])], where); } catch (e) { $('#load').innerHTML = '<div class="logo"></div><p>The drawings could not be loaded. Check the connection and reload.</p>'; throw e; }
   try { await ways.ready(stage); } catch { /* it breaks open without a picture */ }
-  busy = false; playing = !!entries; lineup = next; paused = false; endShown = false; chosen = false; ways.clear();
+  busy = false; tested = test; playing = !!entries; lineup = next; paused = false; endShown = false; chosen = false; ways.clear();
   input.clear();
   { const seed = (Math.random() * 4294967295) >>> 0; match = STAGES[stage] ? createStage(lineup, seed, stage) : createMatch(lineup, seed); }
   if (net?.game) match = net.game.match;
+  if (test) { if (stage >= 0) toWave(match, test.wave); else if (!train) { const w = where === 'street' ? 1600 : where === 'fort' ? 2400 : LOOKS[where].width; for (const f of match.fighters) f.x += (w - match.width) / 2; match.width = w; } }
   if (train) practice(match, drill.does, drill.energy);
   place = other?.id === where ? other.place : street; street.group.visible = place === street; if (other) other.place.group.visible = place === other.place; fx.wet = place.wet === 1; sound.setTrack(playing ? place.music : TITLE); if (playing && stage >= 0) void fetch(bossSong(stage)).catch(() => {}); // at hand when he walks in
  
   bosses.clear();
   views = []; sync();
   slots = net ? [net.myFighter] : match.fighters.filter(f => !f.cpu).map(f => f.id);
-  recorder.begin(match, playing && slots.length === 1 ? slots[0] : -1); accumulator = 0; combos.clear(); buildHud(); if (stage >= 0) { cam.x = 0; }
+  recorder.begin(match, playing && !test && slots.length === 1 ? slots[0] : -1); accumulator = 0; combos.clear(); buildHud(); if (stage >= 0) { cam.x = 0; }
   $('#hud').hidden = $('#pause').hidden = !playing; $('#touch').hidden = !(playing && coarse); $('#big').className = '';
-  if (playing) { menus.hide(); if (!net) opening(train); (document.activeElement as HTMLElement)?.blur(); } else if (room) menus.online(); else menus.show(false);
+  if (playing) { menus.hide(); if (!net) opening(train); (document.activeElement as HTMLElement)?.blur(); } else if (room) menus.online(); else menus.show(false, back);
 }
 /** One view for each fighter; helpers come and go during a match. */
 function sync() {
@@ -170,9 +172,9 @@ let ways: Ways, chosen = false;
 const goesOn = () => !!match.stage && match.winner === 0 && !!nextPart(match.stage.n, match.stage.way); // a stage leads on by itself: 1-1 to 1-2, and from stage 2 on to wherever they went
 const nextPart = (n: number, way = -1) => STAGES[onward(n, way)] ?? null; // what comes after this part
 const afterwards = (n: number) => { const to = onward(n, match.stage!.way), act = actOf(n); return match.winner !== 0 ? startOf(act) : to >= 0 ? to : Math.max(0, startOf(act + 1)); };
-function again() { if (room?.ranked) { if (endShown) leaveRoom(); return; } if (inRoom()) { if (room!.host && !menus.open) { if (match.stage) room!.setStage(afterwards(match.stage.n)); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1; start(lineup, false, null, n < 0 ? n : afterwards(n)); } }
+function again() { if (room?.ranked) { if (endShown) leaveRoom(); return; } if (inRoom()) { if (room!.host && !menus.open) { if (match.stage) room!.setStage(afterwards(match.stage.n)); room!.begin(); } } else if (!room) { const n = match.stage?.n ?? -1, to = n < 0 ? n : afterwards(n); start(lineup, false, null, to, arena, tested && { ...tested, wave: to === n ? tested.wave : 0 }); } }
 input.active = () => playing && !menus.open;
-const menus = new Menu(input, { account, fight: (e, train, stage, where) => { sound.unlock(); start(e, train, null, stage, where); }, resume,
+const menus = new Menu(input, { account, fight: (e, train, stage, where, test) => { sound.unlock(); start(e, train, null, stage, where, test ?? null); }, resume,
   ranked: { find: async (mode, char, party) => { sound.unlock(); const r = newRoom(); room = r; try { await r.rank(mode, char, await account.token(), party); } catch (e) { if (room === r) room = null; r.close(); throw e; } }, stop: () => { const r = room; room = null; r?.close(); } },
   mine: () => slots.map(id => match.fighters.find(f => f.id === id)?.char ?? '').filter(c => c), practising: () => playing && !!match.practice, drill: () => { if (match.practice) { match.practice.does = drill.does; match.practice.energy = drill.energy; } }, middle: () => { toMiddle(match); fx.reset(); combos.clear(); resume(); }, quit: () => { if (!room) start(null); else if (room.host) room.stop(); else leaveRoom(); }, sound, pads: () => {},
   online: { get room() { return room; }, host: async (n, c) => { sound.unlock(); const r = newRoom(); await r.open(n, c); room = r; }, join: async (code, n, c) => { sound.unlock(); const r = newRoom(); await r.join(code, n, c); room = r; if (r.playing) return; }, begin: () => room?.begin(), leave: () => leaveRoom() } });
@@ -214,10 +216,10 @@ function tick(): boolean {
     const news = room.tick(() => input.read(0));
     if (!news) { if (room.going && !waitSince) waitSince = performance.now(); if (waitSince && performance.now() - waitSince > 700) note(`Waiting for ${room.waiting || 'the others'}`); return false; }
     waitSince = 0; events = news; match = room.game.match;
-  } else { const inputs: Record<number, number> = {}; slots.forEach((id, i) => { inputs[id] = input.read(i); }); step(match, inputs); events = match.events; }
+  } else { const inputs: Record<number, number> = {}; slots.forEach((id, i) => { inputs[id] = input.read(i); }); step(match, inputs); events = match.events; if (tested?.safe) for (const f of match.fighters) if (slots.includes(f.id) && f.hp > 0) f.hp = f.redHp = CHARACTERS[f.char].hp; }
   if (views.length !== match.fighters.length || views.some((v, i) => v.id !== match.fighters[i].id || v.char !== match.fighters[i].char)) sync();
   if (match.stage && playing) {
-    for (const b of match.fighters) if (CHARACTERS[b.char].boss && !bosses.has(b.id)) { bosses.add(b.id); sound.setTrack(bossSong(match.stage.n)); hud.enter(match, b); if (!STAGES[match.stage.n].waves[match.stage.wave].together) say(CHARACTERS[b.char].name, false, 'Boss'); else if (match.stage.left.filter(c => CHARACTERS[c].boss).length === 4) say('EVS', false, 'All five bosses'); }
+    for (const b of match.fighters) if (b.team && CHARACTERS[b.char].boss && !bosses.has(b.id)) { bosses.add(b.id); sound.setTrack(bossSong(match.stage.n)); hud.enter(match, b); if (!STAGES[match.stage.n].waves[match.stage.wave].together) say(CHARACTERS[b.char].name, false, 'Boss'); else if (match.stage.left.filter(c => CHARACTERS[c].boss).length === 4) say('EVS', false, 'All five bosses'); }
     if (bosses.size && match.winner === -1 && match.stage.go && !match.fighters.some(f => bosses.has(f.id) && f.hp > 0)) sound.setTrack(place.music); // he came too early and is beaten: the stage goes on
   }
   if (playing) recorder.tick(match, events); if (playing && match.practice) coach.tick(match, slots[0]);
@@ -282,7 +284,7 @@ function advance(real: number, render = true) {
     endShown = true; const done = playing && recorder.end(match); if (done) account.add(done);
     const on = !match.stage ? 'to go again' : match.winner === 0 ? (startOf(actOf(match.stage.n) + 1) > 0 ? `for stage ${actOf(match.stage.n) + 1}` : 'to start over') : `to start again at ${STAGES[startOf(actOf(match.stage.n))].name}`, next = goesOn() ? (q => `Next: ${q.name} ${q.title}`)(nextPart(match.stage!.n, match.stage!.way)!) : room && !room.host ? 'The host starts another round' : coarse ? `Tap ${on}` : `Enter ${on}, Esc for the menu`;
     if (playing) say(match.stage ? (match.winner === 0 ? (STAGES[match.stage.n].id === 'hall' ? 'The fortress is yours' : `${STAGES[match.stage.n].name} clear`) : 'Game over') : match.winner === -2 ? 'Draw' : slots.length > 1 ? `Player ${match.winner + 1} wins` : match.winner === (match.fighters.find(f => f.id === slots[0])?.team ?? 0) ? 'You win' : 'You lose', true, match.stage && match.stage.way >= 0 && !goesOn() ? 'What lies behind it is still being built' : '', next);
-    if (playing && match.stage && match.winner === 0) reached(match.stage.n + 1);
+    if (playing && !tested && match.stage && match.winner === 0) reached(match.stage.n + 1);
   }
   if (!playing && match.winner !== -1 && match.tick > match.overAt + 120) restartDemo();
   if (playing && !paused && goesOn() && match.tick > match.overAt + (match.stage!.way >= 0 ? 85 : 130)) again();
