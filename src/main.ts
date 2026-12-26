@@ -17,6 +17,7 @@ import briefkeesData from './assets/hd/briefkees.json';
 import iamkaosData from './assets/hd/iamkaos.json';
 import efxData from './assets/hd/efx.json';
 import vfxData from './assets/hd/vfx.json';
+import tfxData from './assets/hd/tfx.json';
 import craggData from './assets/hd/cragg.json';
 import craggexData from './assets/hd/craggex.json';
 import evsfanData from './assets/hd/evsfan.json';
@@ -26,6 +27,7 @@ import keenbanData from './assets/hd/keenban.json';
 import keenhuntData from './assets/hd/keenhunt.json';
 import keenthaiData from './assets/hd/keenthai.json';
 import keenbearData from './assets/hd/keenbear.json';
+import keentitanData from './assets/hd/keentitan.json';
 import urrbotData from './assets/hd/urrbot.json';
 import dssData from './assets/hd/dss.json';
 import benniwrData from './assets/hd/benniwr.json';
@@ -81,8 +83,8 @@ let match: Match, views: FighterView[] = [], playing = false, paused = false, sl
 
 // The drawings of a fighter are heavy, so only those in the ring stay in memory.
 interface Pack { ppu?: number; pages: number; h: number[]; clips: unknown }
-const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, sjo: { file: 'sjo', data: sjoData }, jeth: { file: 'jeth', data: jethData, fx: 'jfx' }, briefkees: { file: 'briefkees', data: briefkeesData, fx: 'vfx' }, iamkaos: { file: 'iamkaos', data: iamkaosData, fx: 'efx' }, cragg: { file: 'cragg', data: craggData, fx: 'cfx' }, craggex: { file: 'craggex', data: craggexData, fx: 'cfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData }, urrbot: { file: 'urrbot', data: urrbotData, fx: 'bfx' }, dss: { file: 'dss', data: dssData, fx: 'bfx' }, benniwr: { file: 'benniwr', data: benniwrData, fx: 'bfx' }, eisomarto: { file: 'eisomarto', data: eisomartoData, fx: 'bfx' }, keenban: { file: 'keenban', data: keenbanData }, keenhunt: { file: 'keenhunt', data: keenhuntData }, keenthai: { file: 'keenthai', data: keenthaiData }, keenbear: { file: 'keenbear', data: keenbearData } };
-const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData, jfx: jfxData, cfx: cfxData, vfx: vfxData, efx: efxData, bfx: bfxData };
+const PACK: Record<string, { file: string; data: Pack; fx?: string }> = { darthnox: { file: 'nox', data: noxData }, kries: { file: 'kries', data: kriesData }, mathilde: { file: 'mathilde', data: mathildeData, fx: 'mfx' }, j4jc3: { file: 'j4jc3', data: j4jc3Data, fx: 'mfx' }, cod1eh: { file: 'cod1eh', data: cod1ehData, fx: 'gfx' }, godschalk: { file: 'godschalk', data: godschalkData, fx: 'gfx' }, sjo: { file: 'sjo', data: sjoData }, jeth: { file: 'jeth', data: jethData, fx: 'jfx' }, briefkees: { file: 'briefkees', data: briefkeesData, fx: 'vfx' }, iamkaos: { file: 'iamkaos', data: iamkaosData, fx: 'efx' }, cragg: { file: 'cragg', data: craggData, fx: 'cfx' }, craggex: { file: 'craggex', data: craggexData, fx: 'cfx' }, evsfan: { file: 'evsfan', data: evsfanData }, evshunt: { file: 'evshunt', data: evshuntData }, ironhide: { file: 'ironhide', data: ironhideData }, urrbot: { file: 'urrbot', data: urrbotData, fx: 'bfx' }, dss: { file: 'dss', data: dssData, fx: 'bfx' }, benniwr: { file: 'benniwr', data: benniwrData, fx: 'bfx' }, eisomarto: { file: 'eisomarto', data: eisomartoData, fx: 'bfx' }, keenban: { file: 'keenban', data: keenbanData }, keenhunt: { file: 'keenhunt', data: keenhuntData }, keenthai: { file: 'keenthai', data: keenthaiData }, keenbear: { file: 'keenbear', data: keenbearData }, keentitan: { file: 'keentitan', data: keentitanData, fx: 'tfx' } };
+const FX: Record<string, Pack> = { mfx: mfxData, gfx: gfxData, jfx: jfxData, cfx: cfxData, vfx: vfxData, tfx: tfxData, efx: efxData, bfx: bfxData };
 const sizes = new Map<Atlas, number>();
 /** How large the drawings need to be on this screen: 7.4 pixels a unit is the original. */
 const sharp = (crowd: number) => Math.min(1, Math.max(0.3, (Math.min(innerWidth, innerHeight, 1600) * quality * 1.25) / 290 / 7.4) * (crowd > 6 ? 0.6 : crowd > 2 ? 0.72 : 1));

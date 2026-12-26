@@ -17,9 +17,10 @@ import keenban from '../src/assets/hd/keenban.json';
 import keenhunt from '../src/assets/hd/keenhunt.json';
 import keenthai from '../src/assets/hd/keenthai.json';
 import keenbear from '../src/assets/hd/keenbear.json';
+import keentitan from '../src/assets/hd/keentitan.json';
 
-const ART: Record<string, { clips: unknown }> = { urrbot, dss, benniwr, eisomarto, ironhide, evsfan, evshunt, keenban, keenhunt, keenthai, keenbear };
-const FOES = Object.keys(CHARACTERS).filter(c => CHARACTERS[c].grunt), CHIEFS = FOES.filter(c => CHARACTERS[c].boss);
+const ART: Record<string, { clips: unknown }> = { urrbot, dss, benniwr, eisomarto, ironhide, evsfan, evshunt, keenban, keenhunt, keenthai, keenbear, keentitan };
+const FOES = Object.keys(CHARACTERS).filter(c => CHARACTERS[c].grunt), CHIEFS = FOES.filter(c => CHARACTERS[c].boss && !c.startsWith('keen'));
 const act = (char: string, move: string, gap: number, foe = 'kries') => { const m = createMatch([{ char, team: 1, cpu: false }, { char: foe, team: 0, cpu: false }], 3), [a, o] = m.fighters; for (let i = 0; i < 50; i++) step(m, {}); a.x = 600; o.x = 600 + gap; a.z = o.z = 90; a.face = 1; o.face = -1; a.mp = 999; a.state = 'move'; a.move = move; a.t = 0; return { m, a, o }; };
 
 describe('the chiefs of stage 1', () => {

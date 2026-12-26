@@ -23,7 +23,7 @@ export interface Exit { to: string; how: 'up' | 'down' | 'on'; x: number; z: num
 export type Food = 'meat' | 'orange'; // health, energy
 interface Wave { gate: number; one: string[]; each: string[]; food?: Food[]; health?: number; together?: boolean } // one: for one player, each: more for every other player, health: what every boss has here instead of his own, together: they all walk in at once
 const F = 'evsfan', H = 'evshunt', I = 'ironhide', U = 'urrbot', D = 'dss', B = 'benniwr', E = 'eisomarto';
-const KB = 'keenban', KH = 'keenhunt', KT = 'keenthai', KW = 'keenbear';
+const KB = 'keenban', KH = 'keenhunt', KT = 'keenthai', KW = 'keenbear', TI = 'keentitan';
 const mix = (n: number, first = F) => Array.from({ length: n }, (_, i) => ((i * 2 + (first === H ? 1 : 0)) % 5 < 2 ? H : F));
 /** Six waves as in the mod: three before the first line, two before the second, then the boss. */
 const usual = (boss: string, more: number): Wave[] => [
@@ -59,9 +59,9 @@ export const STAGES: { id: string; name: string; title: string; width: number; t
     { gate: 960, one: [KB, KH, KB], each: [KB, KH], food: ['orange', 'meat'] },
     { gate: 960, one: [KB, KT, KH], each: [KB, KT], food: ['meat'] }, // the first kickboxer
     { gate: 960, one: [KW, KB, KH], each: [KB, KB, KH], food: ['meat', 'orange'] }, // the first brawler
-    { gate: 1680, one: [KT, KB, KH, KT], each: [KT, KB, KH], food: ['meat', 'meat'] },
-    { gate: 1680, one: [KW, KH, KB, KT, KB], each: [KB, KT, KB], food: ['meat', 'meat', 'orange'] },
-    { gate: 2400, one: [KW, KT, KB, KH, KW, KT], each: [KW, KT, KB] },
+    { gate: 1680, one: [KT, KB, KH, KT], each: [KT, KB], food: ['meat', 'meat'] },
+    { gate: 1680, one: [KW, KH, KB, KT, KB], each: [KB, KT], food: ['meat', 'meat', 'orange'] },
+    { gate: 2400, one: [TI, KB, KH, KB], each: [KB, KT] },
   ] },
 ];
 /** Stage 1 is one road, stage 2 the next: which one a part belongs to, and where that road starts. */

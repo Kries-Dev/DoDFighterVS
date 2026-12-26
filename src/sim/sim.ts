@@ -29,7 +29,7 @@ const DAGGERS = 15;       // energy for the two daggers of a new shadow
 // Buttons pressed a little early still count, also when the blow lands on somebody and time stands still.
 const EARLY = { attack: 9, jump: 8, defend: 6, special: 12 };
 const GAIN = 9;           // energy for a plain blow that lands: fighting up close pays for the specials
-const SWAT = ['carrot', 'crescent', 'staff', 'star', 'kunai', 'arrow', 'gilt', 'skull', 'dagger', 'coin', 'edge', 'iceball', 'fireball', 'violet', 'slug', 'knife', 'kblast0', 'kblast1', 'kblast2', 'kdrop0', 'kdrop1', 'kdrop2', 'kball0', 'kball1', 'kball2']; // a blow knocks these out of the air
+const SWAT = ['carrot', 'crescent', 'staff', 'star', 'kunai', 'arrow', 'gilt', 'freekick', 'banana', 'smashball', 'skull', 'dagger', 'coin', 'edge', 'iceball', 'fireball', 'violet', 'slug', 'knife', 'kblast0', 'kblast1', 'kblast2', 'kdrop0', 'kdrop1', 'kdrop2', 'kball0', 'kball1', 'kball2']; // a blow knocks these out of the air
 const PLAIN = ['slash1', 'slash2', 'slash3', 'slash4', 'slash5', 'launch', 'runSlash'];
 
 export interface Entry { char: string; team: number; cpu: boolean }
@@ -212,10 +212,11 @@ function fly(m: Match, s: Shot) {
       if (Math.abs(s.vx) > 1) s.face = s.vx > 0 ? 1 : -1;
     }
   }
+  if (k.bends) { if (!s.hops) s.hops = s.vz < 0 ? -1 : 1; s.vz -= s.hops * k.bends * pace; }
   s.x += s.vx * pace; s.z = clamp(s.z + s.vz * pace, 0, m.depth);
   if (k.g) {
     s.y += s.vy * pace; s.vy -= k.g * pace;
-    if (s.y <= 0) { s.y = 0; s.dead = true; m.events.push({ kind: s.kind === 'safe' ? 'slam' : 'step', x: s.x, y: 0, z: s.z, face: 1, power: 1, who: s.owner }); }
+    if (s.y <= 0 && (s.hops ?? 0) < (k.bounces ?? 0)) { s.hops = (s.hops ?? 0) + 1; s.y = 0.1; s.vy = Math.min(10, Math.abs(s.vy) * 0.8); m.events.push({ kind: 'step', x: s.x, y: 0, z: s.z, face: 1, power: 0.8, who: s.owner }); } else if (s.y <= 0) { s.y = 0; s.dead = true; m.events.push({ kind: s.kind === 'safe' ? 'slam' : 'step', x: s.x, y: 0, z: s.z, face: 1, power: 1, who: s.owner }); }
   }
   if (k.creeps) {
     let goal: Fighter | null = null, best = 1e9;
@@ -492,7 +493,7 @@ function startMove(m: Match, f: Fighter, name: string) {
   if (!CHARACTERS[f.char].moves[name].air) { f.vx *= 0.3; f.vz = 0; }
 }
 
-const FIRED: Record<string, GameEvent['kind']> = { kblast: 'spit', kdrop: 'spit', kball0: 'fire', kball1: 'frost', kball2: 'jolt', kdisc: 'throw', ktotem: 'rise', case: 'throw', crash: 'slam', iceball: 'frost', icicle: 'frost', bigicicle: 'frost', fireball: 'fire', violet: 'fire', ray: 'beam', slug: 'gun', knife: 'throw', burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', carrot: 'throw', bigcarrot: 'throw', quake: 'slam', tremor: 'slam', crater: 'slam', spike: 'dig', boulder: 'throw', arrow: 'throw', gilt: 'throw', edge: 'tear', roar: 'slam', skull: 'fire', angel: 'heal' };
+const FIRED: Record<string, GameEvent['kind']> = { kblast: 'spit', kdrop: 'spit', kball0: 'fire', kball1: 'frost', kball2: 'jolt', kdisc: 'throw', ktotem: 'rise', case: 'throw', crash: 'slam', iceball: 'frost', icicle: 'frost', bigicicle: 'frost', fireball: 'fire', violet: 'fire', ray: 'beam', slug: 'gun', knife: 'throw', freekick: 'kick', banana: 'kick', smashball: 'kick', burst: 'burst', sphere: 'tear', cross: 'tear', rift: 'tear', bullet: 'gun', bolt: 'bolt', beam: 'beam', tornado: 'whirl', staff: 'throw', rope: 'rope', smoke: 'smoke', coin: 'coin', carrot: 'throw', bigcarrot: 'throw', quake: 'slam', tremor: 'slam', crater: 'slam', spike: 'dig', boulder: 'throw', arrow: 'throw', gilt: 'throw', edge: 'tear', roar: 'slam', skull: 'fire', angel: 'heal' };
 const leaveShadow = (f: Fighter) => { f.shadow = { x: f.x, z: f.z, face: f.face, t: 0 }; };
 
 /** Godschalk's skulls: two, and half a skull more for every enemy, rounded down: 3 against two, 4 against three, never more than 6. */
@@ -515,7 +516,7 @@ function fire(m: Match, f: Fighter, s: ShotSpec, from: { x: number; z: number; f
   const face: 1 | -1 = s.back ? (from.face === 1 ? -1 : 1) : from.face;
   if (s.back) x = from.x + face * s.x;
   if (kind.startsWith('ktotem')) for (const o of m.shots) if (o.owner === f.id && o.kind === kind) { o.dead = true; m.events.push({ kind: 'topple', x: o.x, y: 40, z: o.z, face: 1, power: 0.6, who: f.id }); } // one of each element
-  m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * k.vx, vy: k.vy ?? 0, vz: s.vz ?? 0, off: s.x, by: f.move, face, t: 0, hits: {}, power: power * might(f), dead: false, done: false, ...(aim ? { aim } : {}) });
+  m.shots.push({ id: m.nextId++, kind, owner: f.id, team: f.team, x, y: y + s.y, z, vx: face * k.vx, vy: k.vy ?? 0, vz: (s.vz ?? 0) * (k.bends && z > m.depth / 2 ? -1 : 1), off: s.x, by: f.move, face, t: 0, hits: {}, power: power * might(f), dead: false, done: false, ...(aim ? { aim } : {}) });
   const noise = FIRED[kind] ?? FIRED[kind.replace(/\d$/, '')];
   if (noise) m.events.push({ kind: noise, x: k.follow ? f.x + f.face * 40 : x, y: 40, z, face, power: kind === 'burst3' ? 3 : kind === 'burst2' ? 2 : kind === 'quake' ? 0.5 : kind === 'tremor' ? 0.7 : kind === 'crash1' ? 0.75 : kind === 'crash2' ? 1.1 : kind === 'crash3' ? 1.25 : noise === 'spit' ? 1 + f.style : 1, who: f.id });
 }
@@ -753,6 +754,7 @@ function shotHits(m: Match, s: Shot) {
       if (by && by.state === 'move') { startMove(m, by, 'reel'); by.hold = o.id; enter(o, 'held'); o.freeze = 0; }
     }
     if (k.drops) m.shots.push({ id: m.nextId++, kind: k.drops, owner: s.owner, team: s.team, x: o.x, y: 230, z: o.z, vx: 0, vy: 0, vz: 0, off: 0, by: '', face: s.face, t: 0, hits: {}, power: s.power, dead: false, done: false });
+    if (k.rebound) { const r = SHOTS[k.rebound]; m.shots.push({ id: m.nextId++, kind: k.rebound, owner: s.owner, team: s.team, x: s.x, y: s.y + 60 * (k.g ? 0.3 : 1), z: s.z, vx: -s.face * r.vx, vy: r.vy ?? 0, vz: 0, off: 0, by: s.by, face: s.face === 1 ? -1 : 1, t: 0, hits: {}, power: 1, dead: false, done: false }); }
     if (!k.pierce) { s.dead = true; return; }
   }
 }

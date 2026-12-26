@@ -6,7 +6,7 @@ export type Cue = [name: string, vol?: number, rate?: number, delay?: number];
 const WOMEN = ['mathilde', 'iamkaos'];
 const voice = (f: Fighter | undefined, what: 'effort' | 'hurt'): string => !f ? `${what}_m` : WOMEN.includes(f.char) ? `${what}_f` : `${what}_m`;
 /** J4Jc3 is a deep little barrel; everybody has his own height of voice. */
-const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, cragg: 0.78, craggex: 0.76, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72, urrbot: 0.84, dss: 1.02, benniwr: 0.96, eisomarto: 0.9, keenban: 1, keenhunt: 1.06, keenthai: 1.12, keenbear: 0.74, briefkees: 0.74, iamkaos: 0.9 };
+const PITCH: Record<string, number> = { darthnox: 1, kries: 0.94, mathilde: 1, cod1eh: 1.1, j4jc3: 0.82, godschalk: 1.03, sjo: 0.98, jeth: 0.9, cragg: 0.78, craggex: 0.76, evsfan: 1.08, evshunt: 0.92, ironhide: 0.72, urrbot: 0.84, dss: 1.02, benniwr: 0.96, eisomarto: 0.9, keenban: 1, keenhunt: 1.06, keenthai: 1.12, keenbear: 0.74, keentitan: 0.7, briefkees: 0.74, iamkaos: 0.9 };
 const FISTS = ['slash1', 'slash2', 'slash3', 'launch', 'air1', 'air2', 'air3', 'runSlash', 'airSlash', 'dashSlash'].map(m => `kries:${m}`);
 const BLADES = ['cut', 'sphere', 'cross', 'rift', 'crescent', 'star', 'kunai', 'arrow', 'gilt', 'dagger', 'edge', 'knife', 'iceball', 'icicle', 'bigicicle', 'kblast1', 'kball1', 'kmini', 'kdisc0', 'kdisc1', 'kdisc2'];
 const TICKING = ['flame', 'beam', 'sphere', 'cut', 'ray', 'kdisc0', 'kdisc1', 'kdisc2', 'ktotem0', 'kmini', 'spike'];
@@ -17,7 +17,7 @@ export function material(how: string): 'blade' | 'wood' | 'heavy' | 'fist' {
   if (!move) return BLADES.includes(char) ? 'blade' : char === 'pole' || char === 'staff' ? 'wood' : char === 'bullet' || char === 'slug' || char === 'carrot' || char === 'vine' ? 'fist' : 'heavy';
   if (char === 'darthnox' || char === 'ironhide' || (char === 'kries' && !FISTS.includes(how)) || move === 'behind' || how === 'eisomarto:blade') return 'blade';
   if (char === 'mathilde' || char === 'jeth' || char === 'iamkaos') return move === 'slash3' || move === 'scoop' ? 'heavy' : 'wood';
-  return char === 'j4jc3' || char === 'cragg' || char === 'keenbear' || (char === 'briefkees' && move !== 'slash1') || how === 'craggex:slash4' || how === 'craggex:runSlash' || how === 'craggex:landslide' || how === 'sjo:mach' || how === 'sjo:turn' || how === 'sjo:runSlash' ? 'heavy' : 'fist';
+  return char === 'j4jc3' || char === 'cragg' || char === 'keenbear' || char === 'keentitan' || (char === 'briefkees' && move !== 'slash1') || how === 'craggex:slash4' || how === 'craggex:runSlash' || how === 'craggex:landslide' || how === 'sjo:mach' || how === 'sjo:turn' || how === 'sjo:runSlash' ? 'heavy' : 'fist';
 }
 const swish = (f?: Fighter): Cue => {
   const m = material(`${f?.char}:${f?.move}`);
@@ -46,6 +46,7 @@ export function cues(e: GameEvent, f?: Fighter): Cue[] {
     case 'swap': return [['blink', 0.55]];
     case 'gun': return [['gun', 0.75]];
     case 'dry': return [['empty', 0.6]];
+    case 'kick': return [['hit_fist', 1, 0.62], ['throw', 0.8, 0.8]];
     case 'throw': return f?.char === 'mathilde' ? [['swish_staff', 0.8, 0.85]] : [['throw', 0.7]];
     case 'whirl': return [['wind', 0.8]];
     case 'bolt': return e.power < 1 ? [['thunder', 0.45, 1.5, 0.18]] : [['thunder', 1]];

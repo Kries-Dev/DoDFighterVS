@@ -11,6 +11,7 @@ const HABITS: Record<string, Habit[]> = {
   keenban: [['DFA', 80, 210, 14, 30, 0.02, low]],
   keenhunt: [['DFJ', 120, 300, 46, 60, 0.02, low]],
   keenthai: [['DUA', 0, 66, 16, 50, 0.08, up(20)], ['DUA', 0, 62, 15, 50, 0.01, low], ['DFJ', 105, 230, 15, 60, 0.022, low]],
+  keentitan: [['DUA', 0, 80, 18, 50, 0.12, up(20)], ['DUA', 0, 72, 16, 110, 0.01, low], ['DVA', 0, 72, 15, 80, 0.045, low], ['DFA', 120, 340, 12, 50, 0.03, low], ['DFJ', 130, 330, 34, 60, 0.026, low], ['DUJ', 110, 290, 16, 70, 0.02, low]],
   keenbear: [['DVA', 0, 66, 15, 60, 0.07, low], ['DFA', 90, 230, 15, 40, 0.022, low]],
   ironhide: [['DUA', 0, 82, 20, 50, 0.1, up(20)], ['DUA', 0, 82, 18, 50, 0.012, low], ['DVA', 0, 80, 34, 90, 0.012], ['DFJ', 130, 290, 16, 60, 0.035], ['DFA', 130, 340, 60, 70, 0.022]],
   urrbot: [['DUA', 0, 72, 18, 50, 0.1, up(20)], ['DUA', 0, 68, 16, 50, 0.012, low], ['DFJ', 60, 250, 18, 90, 0.028, low], ['DFA', 120, 340, 14, 50, 0.03]],
@@ -35,7 +36,7 @@ const HABITS: Record<string, Habit[]> = {
 /** How good he is. Everybody sees a blow only after `react` ticks, like a person, and presses the same buttons as a player;
  *  a better one reads more of them, uses every opening and carries on only when he hits. */
 const keys = (input: string, toward: number) => { const k = { D: Btn.defend, F: toward, U: Btn.up, V: Btn.down, A: Btn.attack, J: Btn.jump } as Record<string, number>; return [...input].map(c => k[c]); };
-const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', craggex: 'DUJ', briefkees: 'DVA', godschalk: 'DFJ', keenbear: 'DVA' }; // a guard does not help against these
+const GRABS: Record<string, string> = { sjo: 'DUA', cragg: 'DUJ', craggex: 'DUJ', briefkees: 'DVA', godschalk: 'DFJ', keenbear: 'DVA', keentitan: 'DVA' }; // a guard does not help against these
 interface Head { react: number; guard: number; wary: number; punish: number; string: number; special: number }
 const GRUNT: Head = { react: 8, guard: 0.45, wary: 0.05, punish: 0.1, string: 0.5, special: 0 }, HERO: Head = { react: 5, guard: 0.75, wary: 0.2, punish: 0.3, string: 0.85, special: 0.3 }, CHIEF: Head = { react: 5, guard: 0.8, wary: 0.22, punish: 0.42, string: 0.92, special: 0.55 }, RAGING: Head = { react: 4, guard: 0.85, wary: 0.22, punish: 0.6, string: 0.95, special: 0.75 };
 const headOf = (f: Fighter) => { const c = CHARACTERS[f.char]; return c.boss ? f.rage > 1 ? RAGING : CHIEF : c.grunt || f.summon ? GRUNT : HERO; };

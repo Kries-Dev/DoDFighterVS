@@ -20,6 +20,7 @@ import keenban from './assets/ui/keenban.webp?inline';
 import keenhunt from './assets/ui/keenhunt.webp?inline';
 import keenthai from './assets/ui/keenthai.webp?inline';
 import keenbear from './assets/ui/keenbear.webp?inline';
+import keentitan from './assets/ui/keentitan.webp?inline';
 import ironhide from './assets/ui/ironhide.webp?inline';
 /** Portraits, for the menu and the life bars. */
-export const FACES: Record<string, string> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto, keenban, keenhunt, keenthai, keenbear };
+export const FACES: Record<string, string> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto, keenban, keenhunt, keenthai, keenbear, keentitan };

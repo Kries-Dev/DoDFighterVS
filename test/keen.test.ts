@@ -4,7 +4,7 @@ import { createMatch, createStage, step } from '../src/sim/sim';
 import { actOf, ACTS, STAGES, startOf } from '../src/sim/stage';
 import { LOOKS } from '../src/view/scenes';
 
-const CLAN = ['keenban', 'keenhunt', 'keenthai', 'keenbear'];
+const CLAN = ['keenban', 'keenhunt', 'keenthai', 'keenbear', 'keentitan'];
 const meet = (char: string, move: string, gap: number, hold = 0) => { const m = createMatch([{ char, team: 1, cpu: false }, { char: 'kries', team: 0, cpu: false }], 3), [a, o] = m.fighters; for (let i = 0; i < 50; i++) step(m, {}); a.x = 600; o.x = 600 + gap; a.z = o.z = 90; a.face = 1; o.face = -1; a.mp = 999; for (let i = 0; i < 4; i++) step(m, { [o.id]: hold }); a.state = 'move'; a.move = move; a.t = 0; return { m, a, o }; };
 
 describe('stage 2, the KeeN clan', () => {
@@ -19,5 +19,11 @@ describe('stage 2, the KeeN clan', () => {
     const { m, o } = meet('keenbear', 'seize', 44, 0), x = o.x; let up = 0; for (let i = 0; i < 60; i++) { step(m, {}); up = Math.max(up, o.y); } expect(up).toBeGreaterThan(60); expect(o.x - x).toBeGreaterThan(90);
     const s = meet('keenbear', 'slide', 150); let fell = false; for (let i = 0; i < 40; i++) { step(s.m, {}); if (s.o.state === 'fall' || s.o.state === 'lie') fell = true; } expect(fell).toBe(true);
   });
-  it('the computer uses what they have', () => { const seen = new Set<string>(); for (let seed = 1; seed < 9; seed++) { const m = createStage([{ char: 'kries', team: 0, cpu: true }], seed, startOf(2)); m.stage!.wave = 4; m.stage!.gate = 1680; m.stage!.left = [...CLAN, ...CLAN]; for (let i = 0; i < 1500; i++) { step(m, {}); m.fighters[0].hp = 500; for (const f of m.fighters) if (f.team === 1) { f.hp = Math.max(f.hp, 90); if (f.state === 'move') seen.add(`${f.char} ${f.move}`); } } } for (const k of ['keenban elbow', 'keenhunt volley', 'keenhunt shoot', 'keenthai jaguar', 'keenthai knee', 'keenbear seize', 'keenbear slide', 'keenbear hurl']) expect([...seen].sort(), [...seen].join("|")).toContain(k); }, 60000);
+  it('the titan waits at the end of 2-1, hits faces with his ball and pummels whoever he gets hold of', () => {
+    expect(STAGES[startOf(2)].waves[5].one[0]).toBe('keentitan'); const T = CHARACTERS.keentitan; expect(T.boss).toBe(true);
+    for (const move of ['kick', 'curve', 'bicycle']) { let felt = false; for (const gap of [150, 200, 250, 300]) { const { m, o } = meet('keentitan', move, gap), hp = o.hp; let ball = false; for (let i = 0; i < 90; i++) { step(m, {}); if (m.shots.some(s => s.kind === 'loose')) ball = true; } if (o.hp < hp) { felt = true; expect(ball, `${move} springs off`).toBe(true); } } expect(felt, move).toBe(true); }
+    const { m, a, o } = meet('keentitan', 'seize', 50); let blows = 0, down = false; for (let i = 0; i < 100; i++) { const hp = o.hp; step(m, {}); if (o.hp < hp) blows++; if (o.state === 'held') down = true; } expect(down).toBe(true); expect(blows).toBeGreaterThan(4); expect(a.hold).toBe(0);
+    const h = meet('keentitan', 'slash3', 60); h.a.t = 0; h.o.state = 'move'; h.o.move = 'slash1'; h.o.t = 0; for (let i = 0; i < 12; i++) step(h.m, {}); expect(h.a.state).toBe('hurt'); // a blow stops him like anybody else
+  });
+  it('the computer uses what they have', () => { const seen = new Set<string>(); for (let seed = 1; seed < 9; seed++) { const m = createStage([{ char: 'kries', team: 0, cpu: true }], seed, startOf(2)); m.stage!.wave = 4; m.stage!.gate = 1680; m.stage!.left = seed % 2 ? [...CLAN, ...CLAN] : [...CLAN].reverse(); for (let i = 0; i < 1500; i++) { step(m, {}); m.fighters[0].hp = 500; for (const f of m.fighters) if (f.team === 1) { f.hp = Math.max(f.hp, 90); if (f.state === 'move') seen.add(`${f.char} ${f.move}`); } } } for (const k of ['keenban elbow', 'keenhunt volley', 'keenhunt shoot', 'keenthai jaguar', 'keenthai knee', 'keenbear seize', 'keenbear slide', 'keenbear hurl', 'keentitan kick', 'keentitan curve', 'keentitan bicycle', 'keentitan seize', 'keentitan pummel']) expect([...seen].sort(), [...seen].join("|")).toContain(k); }, 60000);
 });

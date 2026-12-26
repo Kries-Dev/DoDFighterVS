@@ -8,7 +8,7 @@ import type { Place } from './street';
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 // which colours each side wears (see atlas.ts)
-const LOOK: Record<string, [number, number]> = { darthnox: [0, 1], kries: [3, 4], mathilde: [0, 5], cod1eh: [8, 6], j4jc3: [0, 7], godschalk: [3, 4], sjo: [0, 9], jeth: [0, 10], briefkees: [0, 13], iamkaos: [0, 14], cragg: [0, 11], craggex: [0, 12], evsfan: [0, 0], evshunt: [0, 0], ironhide: [0, 0], urrbot: [0, 0], dss: [0, 0], benniwr: [0, 0], eisomarto: [0, 0], keenban: [0, 0], keenhunt: [0, 0], keenthai: [0, 0], keenbear: [0, 0] };
+const LOOK: Record<string, [number, number]> = { darthnox: [0, 1], kries: [3, 4], mathilde: [0, 5], cod1eh: [8, 6], j4jc3: [0, 7], godschalk: [3, 4], sjo: [0, 9], jeth: [0, 10], briefkees: [0, 13], iamkaos: [0, 14], cragg: [0, 11], craggex: [0, 12], evsfan: [0, 0], evshunt: [0, 0], ironhide: [0, 0], urrbot: [0, 0], dss: [0, 0], benniwr: [0, 0], eisomarto: [0, 0], keenban: [0, 0], keenhunt: [0, 0], keenthai: [0, 0], keenbear: [0, 0], keentitan: [0, 0] };
 const FAST = ['palm', 'flip2', 'chase', 'air1', 'air2', 'air3', 'launch', 'lunge', 'dashSlash', 'counter', 'runSlash', 'rising', 'rush', 'swap', 'dive', 'vault', 'vault2', 'launcher', 'launcher2', 'behind', 'mach', 'lariat', 'tiger', 'tiger2', 'takedown', 'headbutt', 'vanish', 'izunadrop', 'ram', 'rush', 'meteor', 'landslide', 'legslam', 'takeover', 'follow', 'flipkick', 'slash4'];
 
 export class FighterView {
@@ -32,7 +32,7 @@ export class FighterView {
   update(f: Fighter, part: number, dt: number, time: number, street: Place, glow: { x: number; c: THREE.Vector3 } | null, by?: Fighter) {
     const p = this.pos, k = f.freeze > 0 ? 1 : part; p.x = lerp(this.from.x, this.to.x, k); p.y = lerp(this.from.y, this.to.y, k); p.z = lerp(this.from.z, this.to.z, k);
     this.size += (sizeOf(f) - this.size) * (1 - Math.exp(-dt * 9)); this.flash = Math.max(0, this.flash - dt * 9); this.shake = Math.max(0, this.shake - dt * 7);
-    const pinned = f.state === 'held' && (by?.move === 'pound' || by?.move === 'stamp'), [clip, i] = pinned ? ['lie', 0] as [string, number] : drawing(f, f.t + (f.freeze > 0 ? 0 : part), time), ds = depthScale(p.z), s = ds * this.size, gy = ground(p.z), jx = f.freeze > 0 ? Math.sin(time * 130) * this.shake * 2.2 : 0;
+    const pinned = f.state === 'held' && (by?.move === 'pound' || by?.move === 'stamp' || by?.move === 'pummel'), [clip, i] = pinned ? ['lie', 0] as [string, number] : drawing(f, f.t + (f.freeze > 0 ? 0 : part), time), ds = depthScale(p.z), s = ds * this.size, gy = ground(p.z), jx = f.freeze > 0 ? Math.sin(time * 130) * this.shake * 2.2 : 0;
     const blink = f.invuln > 1 && (f.state === 'getup' || f.state === 'idle' || f.state === 'walk') ? 0.75 + 0.25 * Math.sin(time * 40) : 1;
     const upside = by?.move === 'izunadrop' && by.t > 9; // carried head down
     if (upside) this.body.set(clip, i, p.x + jx, gy + (p.y + 58) * ds, f.face, s, -1); else this.body.set(clip, i, p.x + jx, gy + p.y * ds, f.face, s); this.mirror.set(clip, i, p.x + jx, gy - p.y * ds * 0.8, f.face, s, -0.8);

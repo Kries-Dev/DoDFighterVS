@@ -96,6 +96,9 @@ export interface ShotKind {
   hook?: boolean;                         // catches: the owner reels the victim in
   drops?: string;                         // on a hit this falls on the victim
   ends?: string;                          // harms nobody; at the end of its life, or under the first enemy it reaches, this appears
+  bounces?: number;                       // comes up off the floor again this often
+  bends?: number;                         // a curve: goes out to one side and comes back, this much a tick
+  rebound?: string;                       // what springs off whoever it hits
   creeps?: boolean;                       // walks after the nearest foe, and only its time ends it
   cash?: number;                          // bundles of money that fall out of it
   clash?: boolean;                        // two of these break each other
@@ -167,6 +170,12 @@ export const SHOTS: Record<string, ShotKind> = {
   // Ironhide
   edge: { vx: 10, life: 34, dmg: 34, stagger: 90, push: 11, lift: 7, box: [-26, 26, 0, 70], z: 16, pierce: true, every: 99, clash: true },
   roar: { vx: 0, life: 10, dmg: 16, stagger: 90, push: 15, lift: 6, box: [-85, 85, 0, 110], z: 40, pierce: true, every: 99 },
+  // the titan of KeeN: his ball. tee: it lies ready at his foot, loose: it springs off somebody's face
+  tee: { vx: 0, life: 40, follow: true, dmg: 0, stagger: 0, push: 0, lift: 0, box: [0, 1, -60, -59], z: 0, pierce: true, every: 99 },
+  loose: { vx: 5, vy: 9, g: 0.9, bounces: 1, life: 46, dmg: 0, stagger: 0, push: 0, lift: 0, box: [0, 1, -60, -59], z: 0, pierce: true, every: 99 },
+  freekick: { vx: 19, life: 24, dmg: 32, stagger: 36, push: 8, lift: 0, rebound: 'loose', box: [-24, 20, 44, 84], z: 14, pierce: false, every: 99, clash: true },
+  banana: { vx: 14, life: 40, bends: 0.62, dmg: 28, stagger: 90, push: 8, lift: 7, rebound: 'loose', box: [-22, 22, 34, 78], z: 15, pierce: false, every: 99, clash: true },
+  smashball: { vx: 14, vy: -7, g: 0.95, bounces: 3, life: 56, dmg: 34, stagger: 90, push: 10, lift: 8, rebound: 'loose', box: [-22, 22, -14, 34], z: 17, pierce: false, every: 99 },
   // the bosses after him: ice, fire, violet light, bullets and knives
   iceball: { vx: 13, life: 32, ice: 40, dmg: 24, stagger: 24, push: 3, lift: 0, box: [-26, 26, 26, 78], z: 16, pierce: false, every: 99, clash: true },
   icicle: { vx: 0, life: 22, dmg: 34, stagger: 90, push: 4, lift: 12, box: [-30, 30, 0, 84], z: 22, pierce: true, every: 99 },
@@ -896,6 +905,25 @@ const keenbear: Character = { // slides into your feet, and a guard does not hel
   },
   specials: { DFA: 'slide', DDA: 'seize' },
 };
+// The boss of 2-1: half titan, half footballer. The stone arm for whoever is close, the ball for everybody else.
+const keentitan: Character = {
+  ...thug, name: 'TitanMD', boss: true, hp: 800, mp: 360, walk: 4.2, walkZ: 2.5, run: 9.6, runZ: 1.7, tall: 90,
+  moves: {
+    slash1: { ticks: 17, swing: [4], next: { move: 'slash2', from: 9 }, drive: [{ from: 3, to: 6, vx: 4 }], hits: [{ from: 5, to: 8, box: [0, 74, 40, 90], z: 17, dmg: 17, stagger: 20, push: 4, stop: 4 }] },
+    slash2: { ticks: 25, swing: [6], next: { move: 'slash3', from: 13 }, drive: [{ from: 5, to: 10, vx: 6 }], hits: [{ from: 7, to: 11, box: [0, 90, 36, 92], z: 18, dmg: 27, stagger: 26, push: 6, stop: 7 }] },
+    slash3: { ticks: 42, swing: [12], drive: [{ from: 10, to: 15, vx: 5 }], sounds: [[15, 'slam']], hits: [{ from: 14, to: 18, box: [0, 86, 0, 128], z: 20, dmg: 40, stagger: 90, push: 13, lift: 10, stop: 12 }] },
+    runSlash: { ticks: 36, swing: [6], drive: [{ from: 0, to: 15, vx: 12 }], hits: [{ from: 7, to: 16, box: [0, 92, 34, 88], z: 17, dmg: 35, stagger: 90, push: 18, lift: 7, stop: 11 }] },
+    airSlash: { ticks: 24, air: true, swing: [4], hits: [{ from: 5, to: 15, box: [0, 84, -6, 84], dmg: 29, stagger: 90, push: 12, lift: 7, stop: 8 }] },
+    dashSlash: { ticks: 26, air: true, swing: [4], hits: [{ from: 5, to: 16, box: [0, 86, -6, 84], dmg: 33, stagger: 90, push: 15, lift: 7, stop: 9 }] },
+    kick: { ticks: 38, mp: 50, swing: [15], shots: [{ at: 1, kind: 'tee', x: 44, y: 0 }, { at: 17, kind: 'freekick', x: 52, y: 0 }], hits: [] }, // straight at your face
+    curve: { ticks: 46, mp: 60, swing: [22], shots: [{ at: 5, kind: 'tee', x: 40, y: 0 }, { at: 24, kind: 'banana', x: 50, y: 0, vz: 5.6 }], hits: [] }, // flicks it up, turns round and bends it
+    bicycle: { ticks: 60, mp: 70, air: true, swing: [15], leap: { at: 6, vy: 14, vx: 1.5 }, shots: [{ at: 2, kind: 'tee', x: 30, y: 0 }, { at: 17, kind: 'smashball', x: 44, y: 92 }], hits: [{ from: 14, to: 19, box: [-6, 74, 40, 150], z: 18, dmg: 28, stagger: 90, push: 8, lift: 10, stop: 7 }] },
+    upper: { ticks: 42, mp: 50, swing: [10], drive: [{ from: 8, to: 13, vx: 5 }], hits: [{ from: 11, to: 17, box: [-6, 78, 10, 158], z: 19, dmg: 36, stagger: 90, push: 3, lift: 15, stop: 10 }] },
+    seize: { ticks: 34, mp: 80, swing: [9], drive: [{ from: 7, to: 13, vx: 7 }], grab: { from: 10, to: 15, box: [0, 60, 0, 92], z: 17, then: 'pummel' }, hits: [] },
+    pummel: { ticks: 62, carry: 'pin', invuln: [0, 12], swing: [5, 15, 25, 35, 45], sounds: [[7, 'slam'], [17, 'slam'], [27, 'slam'], [37, 'slam'], [47, 'slam']], pounds: { at: [7, 17, 27, 37], dmg: 13 }, release: { at: 47, dmg: 24, vx: 9, vy: 8 }, hits: [] },
+  },
+  specials: { DFA: 'kick', DFJ: 'curve', DUJ: 'bicycle', DUA: 'upper', DDA: 'seize' },
+};
 
-export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto, keenban, keenhunt, keenthai, keenbear };
+export const CHARACTERS: Record<string, Character> = { darthnox, kries, mathilde, cod1eh, j4jc3, godschalk, sjo, jeth, briefkees, iamkaos, cragg, craggex, evsfan, evshunt, ironhide, urrbot, dss, benniwr, eisomarto, keenban, keenhunt, keenthai, keenbear, keentitan };
 export const HEROES = Object.keys(CHARACTERS).filter(c => !CHARACTERS[c].grunt && !CHARACTERS[c].form);
